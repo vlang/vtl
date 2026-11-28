@@ -79,6 +79,10 @@ pub fn (t &CooTensor[T]) to_dense() !&vtl.Tensor[T] {
 	if t.shape[0] != 0 && t.shape[1] > max_int / t.shape[0] {
 		return error('COO shape overflows dense size')
 	}
+	elements := i64(t.shape[0]) * i64(t.shape[1])
+	if elements > i64(max_int) / i64(sizeof(T)) {
+		return error('COO shape overflows dense allocation')
+	}
 	mut data := []T{len: t.shape[0] * t.shape[1]}
 	for i in 0 .. t.values.len {
 		data[t.rows[i] * t.shape[1] + t.cols[i]] += t.values[i]
