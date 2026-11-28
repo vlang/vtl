@@ -15,8 +15,11 @@ borrowed := view.as_borrowed_tensor()!     // zero-copy, guarded
 
 - `borrow(data, shape, strides, offset, mutable)` validates rank, non-negative
   dimensions and offset, positive strides, buffer bounds, and non-overlapping
-  layouts. Overlapping strides are rejected rather than aliased.
+  layouts. Overlapping strides are rejected rather than aliased. Shapes whose
+  element count is not representable are rejected before iterating.
 - `contiguous(data, shape)` builds a row-major view over the whole buffer.
+- `BufferView` fields are private; inspect a view through `shape()`,
+  `strides()`, `offset()`, `is_mutable()`, or `metadata()`.
 - `values()` gathers logical elements in row-major order; `to_tensor()` uses it
   as a safe copy fallback for any layout.
 - `as_borrowed_tensor()` is allowed only for views that cover the entire

@@ -5,9 +5,9 @@ import vtl.interop as buffer
 fn test_contiguous_view_metadata_and_values() ! {
 	backing := [f64(1), 2, 3, 4]
 	view := buffer.contiguous(backing, [2, 2])!
-	assert view.strides == [2, 1]
-	assert view.offset == 0
-	assert view.mutable
+	assert view.strides() == [2, 1]
+	assert view.offset() == 0
+	assert view.is_mutable()
 	assert view.values() == [f64(1), 2, 3, 4]
 	assert view.is_zero_copy_eligible()
 
@@ -22,7 +22,7 @@ fn test_borrow_supports_strided_and_offset_views() ! {
 	backing := [f64(1), 2, 3, 4, 5, 6, 7, 8]
 	view := buffer.borrow(backing, [2, 2], [4, 1], 0, false)!
 	assert view.values() == [f64(1), 2, 5, 6]
-	assert !view.mutable
+	assert !view.is_mutable()
 	assert !view.is_zero_copy_eligible()
 
 	offset_view := buffer.borrow(backing, [2], [2], 1, true)!
@@ -96,7 +96,24 @@ fn test_non_eligible_view_rejects_zero_copy() ! {
 
 fn test_empty_shape_has_zero_elements() ! {
 	view := buffer.contiguous([]f64{}, [0, 3])!
-	assert buffer.element_count([0, 3]) == 0
+	assert buffer.element_count([0, 3])! == 0
 	assert view.values().len == 0
 	assert view.is_zero_copy_eligible()
+}
+
+fn test_element_count_rejects_unrepresentable_shapes() {
+	big := [9223372036854775807, 2]
+	buffer.element_count(big) or {
+		assert err.msg().contains('overflow')
+		return
+	}
+	assert false, 'overflowing element count should be rejected'
+}
+
+fn test_contiguous_rejects_unrepresentable_shapes() {
+	buffer.contiguous([]f64{}, [9223372036854775807, 2]) or {
+		assert err.msg().contains('overflow')
+		return
+	}
+	assert false, 'overflowing contiguous shape should be rejected'
 }
