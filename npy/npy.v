@@ -339,7 +339,7 @@ fn parse_descriptor(header string) !NpyDescriptor {
 	colon := header[key..].index(':') or { return error('npy.read: malformed descr field') }
 	value := header[key + colon + 1..].trim_space()
 	if value.len > 0 && value[0] == u8(`[`) {
-		return error('npy.read: structured dtype descriptors are not supported')
+		return error('npy.read: structured dtype descriptors are not supported by VTL tensors; use a companion table/array package')
 	}
 	if value.len < 4 || value[0] != u8(`'`) {
 		return error('npy.read: malformed dtype descriptor')

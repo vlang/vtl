@@ -55,6 +55,7 @@ fn test_npy_read_rejects_structured_descr_with_policy_message() {
 	])
 	read[f64](path) or {
 		assert err.msg().contains('structured')
+		assert err.msg().contains('companion table/array package')
 		return
 	}
 	assert false, 'structured dtype should be rejected explicitly'

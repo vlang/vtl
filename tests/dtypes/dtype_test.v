@@ -110,6 +110,19 @@ fn test_parse_rejects_trailing_data_after_datetime_unit() ! {
 	assert false, 'trailing data after datetime unit should be rejected'
 }
 
+fn test_parse_rejects_pipe_byte_order_for_multibyte_numeric() ! {
+	for descriptor in ['|i4', '|u2', '|f8', '|c16'] {
+		dt.parse(descriptor) or {
+			assert err.msg().contains('invalid byte order')
+			continue
+		}
+		assert false, '${descriptor} should be rejected'
+	}
+	// Single-byte pipe descriptors remain valid.
+	dt.parse('|i1')!.ensure_supported()!
+	dt.parse('|b1')!.ensure_supported()!
+}
+
 fn test_family_lists_are_disjoint() ! {
 	supported := dt.supported_families()
 	excluded := dt.excluded_families()

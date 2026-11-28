@@ -68,6 +68,9 @@ pub fn parse(text string) !Descriptor {
 	if family == .unknown {
 		return error('dtype: unknown kind `${rune(kind)}` in ${text}')
 	}
+	if order == `|` && family in [.integer, .unsigned, .float, .complex] && width != 1 {
+		return error('dtype: invalid byte order `|` for multi-byte numeric descriptor ${text}')
+	}
 	return Descriptor{
 		raw:        text
 		byte_order: order
