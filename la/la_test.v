@@ -550,3 +550,41 @@ fn test_matmul_non_contiguous_rank_two_operands() {
 	assert result.shape == [2, 2]
 	assert result.to_array() == [1.0, 3.0, 2.0, 4.0]
 }
+
+fn test_matmul_complex128_bound_avoids_underflow_for_tiny_row() {
+	// factor*row underflows to zero for a ~2^-1027 row beside a ~2^1023
+	// column; multiplying the magnitudes first keeps the bound in range,
+	// so the unreliable three-product Im (2^-98, exact 0) is rejected.
+	ar := math.pow(2.0, 47.0) * math.pow(2.0, -1074.0)
+	ai := math.pow(2.0, -1074.0)
+	br := math.pow(2.0, 47.0) * math.pow(2.0, 976.0)
+	bi := -math.pow(2.0, 976.0)
+	bound := complex_term_bound([ar], [ai], [br], [bi], 1, 1, 1)
+	assert bound[0] > 0.0
+	a := vtl.from_array[vcomplex.Complex]([vcomplex.Complex{ re: ar, im: ai }], [1, 1])!
+	b := vtl.from_array[vcomplex.Complex]([vcomplex.Complex{ re: br, im: bi }], [1, 1])!
+	result := matmul(a, b)!
+	value := result.to_array()[0]
+	assert value.re == math.pow(2.0, -4.0)
+	assert value.im == 0.0
+}
+
+fn test_matmul_complex128_fallback_avoids_nan_from_opposite_infinities() {
+	// x=2^512, y=2^511: the per-pair imaginary sums overflow to +Inf and
+	// -Inf while the exact imaginary part is 0. The fallback must not
+	// return NaN for a representable exact result.
+	x := math.pow(2.0, 512.0)
+	y := math.pow(2.0, 511.0)
+	a := vtl.from_array[vcomplex.Complex]([
+		vcomplex.Complex{ re: x, im: x },
+		vcomplex.Complex{ re: x, im: -x },
+	], [1, 2])!
+	b := vtl.from_array[vcomplex.Complex]([
+		vcomplex.Complex{ re: y, im: y },
+		vcomplex.Complex{ re: y, im: -y },
+	], [2, 1])!
+	result := matmul(a, b)!
+	value := result.to_array()[0]
+	assert value.re == 0.0
+	assert value.im == 0.0
+}

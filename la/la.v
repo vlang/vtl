@@ -240,7 +240,11 @@ fn complex_term_bound(a_re []f64, a_im []f64, b_re []f64, b_im []f64, rows int, 
 	mut bound := []f64{len: rows * columns}
 	for i in 0 .. rows {
 		for j in 0 .. columns {
-			bound[i * columns + j] = factor * row_abs_sums[i] * col_abs_maxs[j]
+			// Multiply the magnitudes first: factor*row can underflow to
+			// zero for a tiny row beside a huge column, hiding an
+			// unreliable result behind a zero bound. row*col overflowing
+			// only ever rejects (safe direction: the fallback is exact).
+			bound[i * columns + j] = factor * (row_abs_sums[i] * col_abs_maxs[j])
 		}
 	}
 	return bound
@@ -265,6 +269,25 @@ fn three_product_accurate(p1 []f64, p2 []f64, p3 []f64, term_bound []f64) bool {
 		}
 	}
 	return true
+}
+
+// regroup_fallback_component re-sums entry (i, j) with the four-product
+// grouping: each real/cross product is summed on its own before the final
+// subtraction/addition. Terms that overflowed in opposite directions inside
+// one term-wise pair cancel here before meeting, rescuing representable
+// results the sequential accumulation turned into NaN.
+fn regroup_fallback_component(a_re []f64, a_im []f64, b_re []f64, b_im []f64, inner int, columns int, i int, j int) vcomplex.Complex {
+	mut rr := 0.0
+	mut ii := 0.0
+	mut ri := 0.0
+	mut ir := 0.0
+	for k in 0 .. inner {
+		rr += a_re[i * inner + k] * b_re[k * columns + j]
+		ii += a_im[i * inner + k] * b_im[k * columns + j]
+		ri += a_re[i * inner + k] * b_im[k * columns + j]
+		ir += a_im[i * inner + k] * b_re[k * columns + j]
+	}
+	return vcomplex.Complex{ re: rr - ii, im: ri + ir }
 }
 
 fn matmul_complex(a &vtl.Tensor[vcomplex.Complex], b &vtl.Tensor[vcomplex.Complex]) !&vtl.Tensor[vcomplex.Complex] {
@@ -348,6 +371,13 @@ fn matmul_complex(a &vtl.Tensor[vcomplex.Complex], b &vtl.Tensor[vcomplex.Comple
 			// absorb a small imaginary part into a large one. This form is
 			// the same one used before this PR, including when p1 or p2
 			// overflowed to Inf.
+			//
+			// A term-wise sum can still return NaN while the exact result is
+			// representable: per-pair sums overflowing to +Inf and -Inf add
+			// to NaN (x=2^512 against y=2^511 pairs +2^1024 with -2^1024).
+			// Re-summing the same terms with the four-product grouping adds
+			// the cancelling terms before the opposite infinities meet, so
+			// a NaN component is recomputed that way and kept when finite.
 			for i in 0 .. rows {
 				for j in 0 .. columns {
 					mut re := 0.0
@@ -359,6 +389,15 @@ fn matmul_complex(a &vtl.Tensor[vcomplex.Complex], b &vtl.Tensor[vcomplex.Comple
 						bi := b_im[b_start + k * columns + j]
 						re += ar * br - ai * bi
 						im += ar * bi + ai * br
+					}
+					if math.is_nan(re) || math.is_nan(im) {
+						regrouped := regroup_fallback_component(a_re[a_start..a_start + rows * inner], a_im[a_start..a_start + rows * inner], b_re[b_start..b_start + inner * columns], b_im[b_start..b_start + inner * columns], inner, columns, i, j)
+						if math.is_nan(re) && math.is_finite(regrouped.re) {
+							re = regrouped.re
+						}
+						if math.is_nan(im) && math.is_finite(regrouped.im) {
+							im = regrouped.im
+						}
 					}
 					result_data[result_start + i * columns + j] = vcomplex.Complex{ re: re, im: im }
 				}
