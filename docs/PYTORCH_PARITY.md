@@ -46,8 +46,9 @@ tensor planes and propagate gradients through the inverse rotation.
 `Variable.tile` reduces gradients from each repeated block to the input.
 `Variable.pad` routes gradients according to its constant, edge, wrap, reflect,
 or symmetric boundary mode. `Tensor.view` shares storage, while `Tensor.clone`
-returns an owning copy with the same shape, strides, and memory format,
-including for non-contiguous views.
+returns an owning contiguous copy preserving logical values, shape, and memory
+format: non-contiguous views are materialized with recalculated contiguous
+strides rather than duplicated source strides.
 
 **Next:** Audit operator coverage and semantics against `torch.Tensor`, including
 dtype promotion, scalar behavior, strides, views, in-place operations, and error
