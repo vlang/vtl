@@ -165,7 +165,10 @@ fn contiguous_strides(shape []int) ![]int {
 			return error('shape dimensions must be non-negative')
 		}
 		strides[i] = acc
-		if shape[i] != 0 && acc > max_int / shape[i] {
+		if shape[i] == 0 {
+			continue
+		}
+		if acc > max_int / shape[i] {
 			return error('shape overflows the representable element count')
 		}
 		acc *= shape[i]
@@ -191,8 +194,13 @@ pub fn (v &BufferView[T]) to_tensor() !&vtl.Tensor[T] {
 
 // as_borrowed_tensor wraps eligible buffers without copying. The caller must
 // keep the backing array alive and refrain from mutating it for the tensor's
-// lifetime; call to_tensor otherwise.
+// lifetime; call to_tensor otherwise. Read-only views are never eligible:
+// wrapping one would hand out a mutable Tensor over a buffer declared
+// read-only.
 pub fn (v &BufferView[T]) as_borrowed_tensor() !&vtl.Tensor[T] {
+	if !v.mutable {
+		return error('read-only view is not eligible for zero-copy; use to_tensor instead')
+	}
 	if !v.is_zero_copy_eligible() {
 		return error('view is not eligible for zero-copy; use to_tensor instead')
 	}

@@ -24,7 +24,9 @@ borrowed := view.as_borrowed_tensor()!     // zero-copy, guarded
   as a safe copy fallback for any layout.
 - `as_borrowed_tensor()` is allowed only for views that cover the entire
   buffer, start at offset zero, and are row-major contiguous. Other layouts
-  must use `to_tensor()`.
+  must use `to_tensor()`. Read-only views are never eligible for zero-copy.
+- `contiguous(data, shape)` builds a row-major view over the whole buffer,
+  preserving positive strides for empty shapes.
 - `metadata()` exposes shape, strides, offset, element size, and mutability as
   a plain struct suitable for an ABI boundary.
 - A borrowed tensor shares the backing array. The caller must keep that array

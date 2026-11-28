@@ -117,3 +117,23 @@ fn test_contiguous_rejects_unrepresentable_shapes() {
 	}
 	assert false, 'overflowing contiguous shape should be rejected'
 }
+
+fn test_contiguous_preserves_positive_strides_for_empty_shapes() ! {
+	backing := []f64{}
+	view := buffer.contiguous(backing, [2, 0, 3])!
+	assert view.strides() == [3, 3, 1]
+	assert view.values().len == 0
+	assert view.is_zero_copy_eligible()
+	assert view.to_tensor()!.shape == [2, 0, 3]
+}
+
+fn test_read_only_view_rejects_zero_copy() ! {
+	backing := [f64(1), 2, 3, 4]
+	view := buffer.borrow(backing, [2, 2], [2, 1], 0, false)!
+	assert view.values() == [f64(1), 2, 3, 4]
+	view.as_borrowed_tensor() or {
+		assert err.msg().contains('read-only')
+		return
+	}
+	assert false, 'read-only view should require a copy'
+}
