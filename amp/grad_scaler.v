@@ -88,7 +88,7 @@ pub fn (mut s GradScaler) unscale[T](mut gradients []&vtl.Tensor[T]) !bool {
 	if !s.enabled {
 		return true
 	}
-	factor := 1.0 / s.scale
+	factor := s.scale
 	mut overflow := false
 	for tensor in gradients {
 		for i in 0 .. tensor.size {
@@ -98,7 +98,7 @@ pub fn (mut s GradScaler) unscale[T](mut gradients []&vtl.Tensor[T]) !bool {
 				overflow = true
 				continue
 			}
-			candidate := as_f64 * factor
+			candidate := as_f64 / factor
 			if !math.is_finite(candidate) {
 				overflow = true
 				continue
@@ -123,13 +123,19 @@ pub fn (mut s GradScaler) update(overflow bool) {
 		return
 	}
 	if overflow {
-		s.scale *= s.backoff_factor
+		proposal := s.scale * s.backoff_factor
+		if math.is_finite(proposal) && proposal > 0.0 {
+			s.scale = proposal
+		}
 		s.good_steps = 0
 		return
 	}
 	s.good_steps++
 	if s.good_steps >= s.growth_interval {
-		s.scale *= s.growth_factor
+		proposal := s.scale * s.growth_factor
+		if math.is_finite(proposal) && proposal > 0.0 {
+			s.scale = proposal
+		}
 		s.good_steps = 0
 	}
 }
@@ -154,7 +160,9 @@ pub fn from_state(state GradScalerState, config GradScalerConfig) !&GradScaler {
 	if state.good_steps < 0 {
 		return error('amp: restored good_steps must be non-negative')
 	}
-	mut scaler := new(config)!
+	mut cfg := config
+	cfg.enabled = state.enabled
+	mut scaler := new(cfg)!
 	scaler.scale = state.scale
 	scaler.good_steps = state.good_steps
 	scaler.enabled = state.enabled

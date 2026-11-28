@@ -114,3 +114,55 @@ fn test_disabled_state_round_trip_restores_disabled() ! {
 	assert restored.scale_loss(3.0) == 3.0
 	assert restored.state().scale == state.scale
 }
+
+fn test_unscale_with_tiny_scale_divides_directly() ! {
+	// init_scale 1e-309 is accepted but its reciprocal overflows; dividing
+	// directly must still handle zero and matching-scale gradients.
+	mut scaler := amp.new(amp.GradScalerConfig{ init_scale: 1e-309 })!
+	mut zero := vtl.from_array([f64(0)], [1])!
+	mut gradients := [zero]
+	assert scaler.unscale(mut gradients)!
+	assert zero.get_nth[f64](0) == 0
+	assert math.is_finite(zero.get_nth[f64](0))
+
+	mut scaler2 := amp.new(amp.GradScalerConfig{ init_scale: 1e-309 })!
+	mut matching := vtl.from_array([1e-309], [1])!
+	mut gradients2 := [matching]
+	assert scaler2.unscale(mut gradients2)!
+	assert matching.get_nth[f64](0) == 1.0
+}
+
+fn test_update_preserves_scale_on_invalid_proposal() ! {
+	mut grow := amp.new(amp.GradScalerConfig{
+		init_scale:      1e308
+		growth_factor:   2.0
+		growth_interval: 1
+	})!
+	grow.update(false)
+	assert grow.scale_factor() == 1e308
+	assert grow.state().good_steps == 0
+
+	mut backoff := amp.new(amp.GradScalerConfig{
+		init_scale:      1e-300
+		backoff_factor:  1e-100
+		growth_interval: 1000000
+	})!
+	backoff.update(true)
+	assert backoff.scale_factor() == 1e-300
+	assert backoff.state().good_steps == 0
+}
+
+fn test_from_state_validates_restored_enabled_params() ! {
+	enabled := amp.GradScalerState{ scale: 4.0, good_steps: 0, enabled: true }
+	// Restoring an enabled checkpoint with an invalid active growth factor
+	// must fail even when the passed config is disabled.
+	amp.from_state(enabled, amp.GradScalerConfig{ enabled: false, growth_factor: 0.5 }) or {
+		assert err.msg().contains('growth_factor')
+		return
+	}
+	assert false, 'invalid active growth factor should be rejected'
+
+	disabled := amp.GradScalerState{ scale: 1.0, good_steps: 0, enabled: false }
+	restored := amp.from_state(disabled, amp.GradScalerConfig{ enabled: false, growth_factor: 0.5 })!
+	assert restored.state().enabled == false
+}
