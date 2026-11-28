@@ -25,7 +25,7 @@ fn test_view_shares_storage_while_clone_does_not() ! {
 	assert original.get_nth[f64](0) == 42
 }
 
-fn test_clone_preserves_non_contiguous_strides_and_values() ! {
+fn test_clone_materializes_non_contiguous_view_contiguously() ! {
 	original := vtl.from_array([f64(1), 2, 3, 4, 5, 6], [2, 3])!
 	transposed := original.transpose([1, 0])!
 	assert !transposed.is_row_major_contiguous()
