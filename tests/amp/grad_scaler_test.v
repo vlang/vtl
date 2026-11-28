@@ -161,7 +161,9 @@ fn test_from_state_validates_restored_enabled_params() ! {
 		return
 	}
 	assert false, 'invalid active growth factor should be rejected'
+}
 
+fn test_from_state_accepts_disabled_with_inactive_invalid_params() ! {
 	disabled := amp.GradScalerState{ scale: 1.0, good_steps: 0, enabled: false }
 	restored := amp.from_state(disabled, amp.GradScalerConfig{ enabled: false, growth_factor: 0.5 })!
 	assert restored.state().enabled == false
