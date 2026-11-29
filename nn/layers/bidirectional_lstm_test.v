@@ -21,6 +21,15 @@ fn bidirectional_test_input(ctx &autograd.Context[f64]) !&autograd.Variable[f64]
 	], [2, 3, 2])!, requires_grad: true)
 }
 
+fn bidirectional_direction_has_grad(variables []&autograd.Variable[f64]) bool {
+	for variable in variables {
+		if variable.grad.to_array().any(math.is_finite(it) && it != 0) {
+			return true
+		}
+	}
+	return false
+}
+
 fn test_bidirectional_lstm_forward_shape_and_variables() ! {
 	ctx := autograd.ctx[f64]()
 	layer := new_bidirectional_lstm_layer[f64](ctx, 2, 4, 2)!
@@ -41,7 +50,8 @@ fn test_bidirectional_lstm_propagates_gradients() ! {
 	loss.backprop()!
 	assert input.grad.shape == input.value.shape
 	assert input.grad.to_array().any(it != 0)
-	assert layer.variables().any(it.grad.to_array().any(it != 0))
+	assert bidirectional_direction_has_grad(layer.forward_layer.variables()), 'forward direction must receive parameter gradients'
+	assert bidirectional_direction_has_grad(layer.backward_layer.variables()), 'backward direction must receive parameter gradients'
 }
 
 fn test_bidirectional_lstm_is_deterministic() ! {

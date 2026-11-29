@@ -5,8 +5,9 @@ import vtl.autograd
 
 // BidirectionalLSTMLayer runs one forward and one backward stacked LSTM over
 // the same sequence and concatenates their outputs on the feature axis. Each
-// direction owns half of the requested hidden size, so the output width is
-// exactly `hidden_size`, matching PyTorch's bidirectional convention.
+// direction owns half of the requested hidden size, so `hidden_size` is the
+// TOTAL output width. This differs from PyTorch, where the hidden size is per
+// direction: an unprojected bidirectional PyTorch LSTM emits twice that width.
 pub struct BidirectionalLSTMLayer[T] {
 pub:
 	ctx         &autograd.Context[T]
