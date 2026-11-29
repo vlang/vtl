@@ -80,22 +80,34 @@ pub fn (p &Plan[T]) steps_copy() []Step {
 // order for replay. It returns the number of removed steps.
 pub fn (mut p Plan[T]) optimize() int {
 	mut fused := []Step{}
+	mut group_kind := StepKind.add_scalar
+	mut group_value := 0.0
+	mut group_values := []f64{}
+	mut has_group := false
 	for step in p.steps {
-		if fused.len > 0 && fused.last().kind == step.kind {
-			previous := fused.last()
-			value := if step.kind == .add_scalar {
-				previous.value + step.value
+		if has_group && group_kind == step.kind {
+			group_value = if group_kind == .add_scalar {
+				group_value + step.value
 			} else {
-				previous.value * step.value
+				group_value * step.value
 			}
-			mut values := previous.values.clone()
-			for scalar in step.values {
-				values << scalar
-			}
-			fused[fused.len - 1] = Step{ kind: previous.kind, value: value, values: values }
 		} else {
-			fused << step
+			// Emit the completed group; each group allocates its scalar buffer
+			// only once instead of cloning the accumulated prefix per merge.
+			if has_group {
+				fused << Step{ kind: group_kind, value: group_value, values: group_values }
+			}
+			has_group = true
+			group_kind = step.kind
+			group_value = step.value
+			group_values = []f64{}
 		}
+		for scalar in step.values {
+			group_values << scalar
+		}
+	}
+	if has_group {
+		fused << Step{ kind: group_kind, value: group_value, values: group_values }
 	}
 	removed := p.steps.len - fused.len
 	p.steps = fused

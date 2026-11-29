@@ -34,6 +34,24 @@ fn test_optimize_fuses_adjacent_steps() ! {
 	assert plan.run(input)!.to_array() == before.to_array()
 }
 
+fn test_optimize_keeps_long_scalar_group_order() ! {
+	input := vtl.from_array([f64(0)], [1])!
+	mut plan := graph.new_plan[f64]([1])!
+	for i in 1 .. 101 {
+		plan.add_scalar(f64(i))!
+	}
+	before := plan.run(input)!.to_array()
+	assert plan.optimize() == 99
+	steps := plan.steps_copy()
+	assert steps.len == 1
+	assert steps[0].values.len == 100
+	for i, value in steps[0].values {
+		assert value == f64(i + 1), 'scalar ${i} out of replay order'
+	}
+	assert steps[0].value == 5050.0
+	assert plan.run(input)!.to_array() == before
+}
+
 fn test_plan_validates_input_shape() ! {
 	input := vtl.from_array([f64(1), 2], [2])!
 	plan := graph.new_plan[f64]([3])!
