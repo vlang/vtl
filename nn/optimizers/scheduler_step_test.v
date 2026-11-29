@@ -18,6 +18,19 @@ fn test_step_group_learning_rates_uses_each_groups_base_rate() ! {
 	assert applied == [0.05, 0.005]
 }
 
+fn test_step_group_learning_rates_keeps_stable_rate_between_decay_steps() ! {
+	scheduler := step_lr[f64](2, 0.5)
+	base_rates := [0.1]
+	apply := fn (group int, lr f64) ! {}
+	next := fn [scheduler] (base f64, step int) f64 {
+		return scheduler.next_lr(base, step)
+	}
+
+	assert step_group_learning_rates(base_rates, 2, next, apply)! == [0.05]
+	assert step_group_learning_rates(base_rates, 3, next, apply)! == [0.05]
+	assert step_group_learning_rates(base_rates, 4, next, apply)! == [0.025]
+}
+
 fn test_step_group_learning_rates_rejects_empty_group_list() ! {
 	step_group_learning_rates([]f64{}, 0,
 		fn (lr f64, step int) f64 {
@@ -30,7 +43,7 @@ fn test_step_group_learning_rates_rejects_empty_group_list() ! {
 	assert false, 'an empty group list should be rejected'
 }
 
-fn test_step_group_learning_rates_rejects_invalid_current_rate() ! {
+fn test_step_group_learning_rates_rejects_invalid_base_rate() ! {
 	mut calls := 0
 	step_group_learning_rates([0.1, -0.1], 0,
 		fn (lr f64, step int) f64 {
@@ -39,7 +52,7 @@ fn test_step_group_learning_rates_rejects_invalid_current_rate() ! {
 		fn [mut calls] (group int, lr f64) ! {
 			calls++
 		}) or {
-		assert err.msg().contains('invalid current learning rate')
+		assert err.msg().contains('invalid base learning rate')
 		assert calls == 0
 		return
 	}
@@ -72,7 +85,7 @@ fn test_step_group_learning_rates_rejects_non_finite_current_rates() ! {
 			fn [mut calls] (group int, lr f64) ! {
 				calls++
 			}) or {
-			assert err.msg().contains('invalid current learning rate')
+			assert err.msg().contains('invalid base learning rate')
 			assert calls == 0
 			continue
 		}
@@ -124,10 +137,7 @@ fn test_step_group_learning_rates_updates_adam_groups() ! {
 	slow_group := opt.add_param_group([p1], learning_rate: 0.01)!
 	scheduler := step_lr[f64](2, 0.5)
 
-	step_group_learning_rates([
-		opt.group_learning_rate(fast_group)!
-		opt.group_learning_rate(slow_group)!,
-	], 2,
+	step_group_learning_rates([0.1, 0.01], 2,
 		fn [scheduler] (lr f64, step int) f64 {
 			return scheduler.next_lr(lr, step)
 		},

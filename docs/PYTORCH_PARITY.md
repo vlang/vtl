@@ -186,9 +186,12 @@ All seven optimizers (`SgdOptimizer`, `AdamOptimizer`, `AdamWOptimizer`,
 `add_param_group`, each with its own learning rate and optimizer-specific
 settings and independent state buffers (including per-group step counters
 and NAdam momentum products); `set_group_learning_rate` is the scheduler
-integration point. `step_group_learning_rates(current_lrs, step, next_lr,
-apply)` advances a scheduler across groups, preserving each group's own base
-rate and validating every computed rate before any group is updated.
+integration point. `step_group_learning_rates(base_lrs, step, next_lr, apply)`
+advances a scheduler across groups from each group's retained base rate and an
+absolute training step, validating every computed rate before any group is
+updated. Absolute-step callbacks such as `StepLR.next_lr` carry their cumulative
+decay exponent, so a decayed current rate must not be passed back in; doing so
+compounds the decay between milestones.
 
 `nll_loss` supports weighted class-index and one-hot/soft targets, mean and sum
 reductions, per-position `none` reduction, and `ignore_index` for class-index

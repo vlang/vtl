@@ -13,7 +13,11 @@ optimizer.update()!
 
 `step_group_learning_rates` advances a scheduler across parameter groups. It
 computes and validates every group's new rate before applying any of them, and
-an apply callback writes each rate to the concrete optimizer.
+an apply callback writes each rate to the concrete optimizer. Pass each group's
+fixed base rate (not its already-decayed current rate) and an absolute training
+step: schedulers such as `StepLR.next_lr` include the cumulative decay exponent,
+so feeding them a decayed rate would compound the decay on consecutive steps.
+Retain the base rates across calls, as PyTorch does.
 
 See the [optimizer tutorial](../../docs/TUTORIAL_OPTIMIZERS.md) for end-to-end
 training examples and [neural network tutorial](../../docs/TUTORIAL_NEURAL_NETWORKS.md)
