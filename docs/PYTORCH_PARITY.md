@@ -99,7 +99,10 @@ and pooling (`pad1d`/`pad2d`/`pad3d`, `avgpool1d`/`avgpool2d`/`avgpool3d`,
 `adaptive_avgpool2d`/`adaptive_avgpool3d` and `adaptive_maxpool1d`/
 `adaptive_maxpool2d`/`adaptive_maxpool3d`), recurrent, attention, and
 normalization layers. Typed CPU LSTM layers support
-stacked hidden/cell state through `forward_with_state`; typed CPU GRU layers
+stacked hidden/cell state through `forward_with_state`; the typed
+`BidirectionalLSTMLayer` composes two stacked directions and concatenates their
+outputs on the feature axis, with each direction owning half of the hidden
+size; see [#734](https://github.com/vlang/vtl/issues/734). Typed CPU GRU layers
 support an explicit initial and final hidden state. Their default input layouts
 differ: LSTM is `[batch, sequence, features]`, while GRU is
 `[sequence, batch, features]`. The typed GRU API also provides
