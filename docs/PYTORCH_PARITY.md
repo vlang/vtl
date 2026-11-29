@@ -278,6 +278,11 @@ profiler in `vtl.profiler` reports operation timing and peak/active bytes for
 caller-attributed buffers; see
 [#741](https://github.com/vlang/vtl/issues/741).
 
+`vtl.graph.Plan` provides an explicit replayable elementwise plan with fixed
+shape validation and adjacent-step fusion; see
+[#740](https://github.com/vlang/vtl/issues/740). It is not automatic capture
+and has no autograd or device dispatch yet.
+
 **Next:** Add graph capture or compilation, operator fusion, reusable-buffer
 planning, in-kernel instrumentation, accelerator memory attribution, and
 profiling examples before comparing with `torch.compile` or graph execution.
