@@ -1,0 +1,153 @@
+module sparse
+
+import vtl
+
+// CsrTensor is a two-dimensional sparse tensor in compressed sparse row
+// format. `row_ptr` has `rows + 1` entries; row i owns entries
+// `[row_ptr[i], row_ptr[i + 1])`. Columns within a row are sorted and unique.
+pub struct CsrTensor[T] {
+pub:
+	shape   []int
+	row_ptr []int
+	col_idx []int
+	values  []T
+}
+
+// from_dense builds a CSR tensor from a 2-D dense tensor, skipping zeros.
+pub fn from_dense[T](dense &vtl.Tensor[T]) !CsrTensor[T] {
+	if dense.rank() != 2 {
+		return error('csr: from_dense requires a 2-D tensor')
+	}
+	mut entries := []Coordinate[T]{}
+	for row in 0 .. dense.shape[0] {
+		for column in 0 .. dense.shape[1] {
+			value := dense.get[T]([row, column])
+			if value != T(0) {
+				entries << Coordinate[T]{row, column, value}
+			}
+		}
+	}
+	return from_coordinates[T](dense.shape, entries)
+}
+
+// from_coo_arrays builds a CSR tensor from parallel COO arrays. Duplicate
+// coordinates are summed; explicit zeros are retained.
+pub fn from_coo_arrays[T](shape []int, rows []int, cols []int, values []T) !CsrTensor[T] {
+	if shape.len != 2 {
+		return error('csr: shape must be 2-D')
+	}
+	if shape[0] < 0 || shape[1] < 0 {
+		return error('csr: shape dimensions must be non-negative')
+	}
+	if rows.len != cols.len || rows.len != values.len {
+		return error('csr: rows, cols, and values must have the same length')
+	}
+	mut entries := []Coordinate[T]{len: rows.len}
+	for i in 0 .. rows.len {
+		if rows[i] < 0 || rows[i] >= shape[0] {
+			return error('csr: row index ${rows[i]} is outside shape[0]')
+		}
+		if cols[i] < 0 || cols[i] >= shape[1] {
+			return error('csr: column index ${cols[i]} is outside shape[1]')
+		}
+		entries[i] = Coordinate[T]{rows[i], cols[i], values[i]}
+	}
+	return from_coordinates[T](shape, entries)
+}
+
+struct Coordinate[T] {
+	row    int
+	column int
+	value  T
+}
+
+fn from_coordinates[T](shape []int, entries []Coordinate[T]) !CsrTensor[T] {
+	mut sorted := entries.clone()
+	for i in 1 .. sorted.len {
+		current := sorted[i]
+		mut j := i - 1
+		for j >= 0 && coordinate_after(sorted[j], current) {
+			sorted[j + 1] = sorted[j]
+			j--
+		}
+		sorted[j + 1] = current
+	}
+
+	mut row_ptr := []int{len: shape[0] + 1, init: 0}
+	mut col_idx := []int{}
+	mut values := []T{}
+	mut finalized := 0
+	for entry in sorted {
+		for row := finalized + 1; row <= entry.row; row++ {
+			row_ptr[row] = col_idx.len
+		}
+		finalized = entry.row
+		if col_idx.len > row_ptr[entry.row] && col_idx.last() == entry.column {
+			values[values.len - 1] = values[values.len - 1] + entry.value
+		} else {
+			col_idx << entry.column
+			values << entry.value
+		}
+	}
+	for row := finalized + 1; row < row_ptr.len; row++ {
+		row_ptr[row] = col_idx.len
+	}
+
+	tensor := CsrTensor[T]{ shape: shape.clone(), row_ptr: row_ptr, col_idx: col_idx, values: values }
+	validate[T](tensor)!
+	return tensor
+}
+
+fn coordinate_after[T](a Coordinate[T], b Coordinate[T]) bool {
+	if a.row != b.row {
+		return a.row > b.row
+	}
+	return a.column > b.column
+}
+
+// validate checks all CSR invariants: shape, pointer monotonicity, column
+// bounds and ordering, and storage lengths.
+pub fn validate[T](t &CsrTensor[T]) ! {
+	if t.shape.len != 2 || t.shape[0] < 0 || t.shape[1] < 0 {
+		return error('csr: shape must be 2-D with non-negative dimensions')
+	}
+	if t.row_ptr.len != t.shape[0] + 1 || t.col_idx.len != t.values.len {
+		return error('csr: storage arrays have inconsistent lengths')
+	}
+	if t.row_ptr[0] != 0 || t.row_ptr.last() != t.values.len {
+		return error('csr: row_ptr must start at zero and end at nnz')
+	}
+	for row in 0 .. t.shape[0] {
+		if t.row_ptr[row + 1] < t.row_ptr[row] {
+			return error('csr: row_ptr must be non-decreasing')
+		}
+		previous := -1
+		for k in t.row_ptr[row] .. t.row_ptr[row + 1] {
+			column := t.col_idx[k]
+			if column < 0 || column >= t.shape[1] {
+				return error('csr: column index ${column} is out of bounds')
+			}
+			if column <= previous {
+				return error('csr: column indices must be sorted and unique within a row')
+			}
+			previous = column
+		}
+	}
+}
+
+// nnz reports the number of stored values.
+pub fn (t &CsrTensor[T]) nnz() int {
+	return t.values.len
+}
+
+// to_dense expands the CSR tensor into a dense row-major tensor.
+pub fn (t &CsrTensor[T]) to_dense() !&vtl.Tensor[T] {
+	validate[T](t)!
+	mut data := []T{len: t.shape[0] * t.shape[1], init: T(0)}
+	for row in 0 .. t.shape[0] {
+		for k in t.row_ptr[row] .. t.row_ptr[row + 1] {
+			data[row * t.shape[1] + t.col_idx[k]] += t.values[k]
+		}
+	}
+	return vtl.from_array(data, t.shape.clone())
+}
