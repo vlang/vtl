@@ -676,7 +676,10 @@ and complex128 values;
 offset diagonal construction and extraction; solve, least squares,
 QR/LU/Cholesky, pseudoinverse, trace, matrix norms,
 flattened, single-axis, and tuple-axis p-norms, and covariance/correlation
-matrices.
+matrices. `la.qr_complex` adds reduced complex QR via modified
+Gram-Schmidt, with unitary `Q`, upper-triangular `R`, and explicit rejection of
+rank-deficient or empty inputs; see
+[#722](https://github.com/vlang/vtl/issues/722).
 
 `la.vector_norm_axes(t, ord, axes, keepdims)` reduces any non-empty tuple of
 unique axes in one operation. It accepts negative axes, preserves retained
