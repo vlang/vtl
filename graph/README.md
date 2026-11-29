@@ -9,15 +9,17 @@ repeated workloads.
 mut plan := graph.new_plan[f64]([1024])!
 plan.add_scalar(1.0)!
 plan.multiply_scalar(0.5)!
-plan.optimize()!
+plan.optimize()
 output := plan.run(input)!
 ```
 
 - `Plan[T]` is bound to a fixed input shape; `run` validates shape before
   replay and matches the equivalent eager scalar operations.
 - Supported steps are `add_scalar` and `multiply_scalar`.
-- `optimize()` fuses adjacent same-kind steps (additions sum, multiplications
-  multiply) and reports how many steps were removed.
+- `optimize()` fuses adjacent same-kind steps into one replay step (additions
+  sum, multiplications multiply for inspection) and reports how many steps were
+  removed; replay still applies the original scalars in order, preserving
+  per-step casts and floating-point rounding.
 - `steps_copy()` exposes the recorded plan for inspection.
 
 This is pure-tensor only. Autograd variables, reductions, matrix operations,

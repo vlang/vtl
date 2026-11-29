@@ -60,3 +60,31 @@ fn test_plan_rejects_invalid_shape() ! {
 	}
 	assert false, 'scalar shape should be rejected'
 }
+
+fn test_optimize_preserves_floating_point_evaluation_order() ! {
+	input := vtl.from_array([f64(1e16)], [1])!
+	expected := vtl.add_scalar_promoted[f64, f64, f64](vtl.add_scalar_promoted[f64, f64, f64](input,
+		-1e16)!, 1.0)!
+	assert expected.to_array() == [f64(1)], 'eager chain should be [1], got ${expected.to_array()}'
+
+	mut plan := graph.new_plan[f64]([1])!
+	plan.add_scalar(-1e16)!
+	plan.add_scalar(1.0)!
+	before := plan.run(input)!.to_array()
+	assert before == expected.to_array(), 'unfused plan should match eager chain'
+	assert plan.optimize() == 1
+	after := plan.run(input)!.to_array()
+	assert after == before, 'fusion changed floating-point order: got ${after}, want ${before}'
+}
+
+fn test_optimize_preserves_per_step_scalar_cast() ! {
+	input := vtl.from_array([int(10)], [1])!
+	mut plan := graph.new_plan[int]([1])!
+	plan.add_scalar(0.75)!
+	plan.add_scalar(0.75)!
+	before := plan.run(input)!.to_array()
+	assert before == [int(10)], 'each 0.75 should cast to 0, got ${before}'
+	assert plan.optimize() == 1
+	after := plan.run(input)!.to_array()
+	assert after == before, 'fusion changed per-step scalar cast: got ${after}, want ${before}'
+}

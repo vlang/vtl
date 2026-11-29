@@ -4,18 +4,21 @@ import math
 import vtl
 
 // StepKind identifies a replayable elementwise operation. This initial slice
-// covers scalar arithmetic chains, which can be fused without changing
-// numerical order for the supported operations.
+// covers scalar arithmetic chains, which can be fused into one replay step
+// without dropping the original per-step scalars or their evaluation order.
 pub enum StepKind {
 	add_scalar
 	multiply_scalar
 }
 
-// Step records one operation in a plan.
+// Step records one operation in a plan. value is the f64 fold of the scalars,
+// exposed for inspection; values holds the original scalars in replay order so
+// each cast and rounding step is preserved.
 pub struct Step {
 pub:
-	kind  StepKind
-	value f64
+	kind   StepKind
+	value  f64
+	values []f64
 }
 
 // Plan is an explicit, replayable execution graph over a fixed input shape.
@@ -46,7 +49,7 @@ pub fn (mut p Plan[T]) add_scalar(value f64) ! {
 	if !is_finite_value(value) {
 		return error('graph: scalar must be finite')
 	}
-	p.steps << Step{ kind: .add_scalar, value: value }
+	p.steps << Step{ kind: .add_scalar, value: value, values: [value] }
 }
 
 // multiply_scalar appends scalar multiplication.
@@ -54,7 +57,7 @@ pub fn (mut p Plan[T]) multiply_scalar(value f64) ! {
 	if !is_finite_value(value) {
 		return error('graph: scalar must be finite')
 	}
-	p.steps << Step{ kind: .multiply_scalar, value: value }
+	p.steps << Step{ kind: .multiply_scalar, value: value, values: [value] }
 }
 
 fn is_finite_value(value f64) bool {
@@ -71,9 +74,10 @@ pub fn (p &Plan[T]) steps_copy() []Step {
 	return p.steps.clone()
 }
 
-// optimize fuses adjacent steps of the same kind. Addition chains combine by
-// addition and multiplication chains by multiplication. It returns the number
-// of removed steps.
+// optimize groups adjacent steps of the same kind into a single replay step.
+// Addition chains combine by addition and multiplication chains by
+// multiplication for the inspected value, while the original scalars stay in
+// order for replay. It returns the number of removed steps.
 pub fn (mut p Plan[T]) optimize() int {
 	mut fused := []Step{}
 	for step in p.steps {
@@ -84,7 +88,11 @@ pub fn (mut p Plan[T]) optimize() int {
 			} else {
 				previous.value * step.value
 			}
-			fused[fused.len - 1] = Step{ kind: previous.kind, value: value }
+			mut values := previous.values.clone()
+			for scalar in step.values {
+				values << scalar
+			}
+			fused[fused.len - 1] = Step{ kind: previous.kind, value: value, values: values }
 		} else {
 			fused << step
 		}
@@ -95,20 +103,24 @@ pub fn (mut p Plan[T]) optimize() int {
 }
 
 // run validates the input shape and replays the plan. Outputs match the
-// equivalent eager scalar operations in the same order.
+// equivalent eager scalar operations in the same order, including per-step
+// scalar conversion and floating-point rounding.
 pub fn (p &Plan[T]) run(input &vtl.Tensor[T]) !&vtl.Tensor[T] {
 	if input.shape != p.input_shape {
 		return error('graph: input shape ${input.shape} does not match plan shape ${p.input_shape}')
 	}
 	mut current := input
 	for step in p.steps {
-		scalar := vtl.cast[T](step.value)
-		match step.kind {
-			.add_scalar {
-				current = vtl.add_scalar_promoted[T, T, T](current, scalar)!
-			}
-			.multiply_scalar {
-				current = vtl.multiply_scalar_promoted[T, T, T](current, scalar)!
+		values := if step.values.len > 0 { step.values } else { [step.value] }
+		for scalar_value in values {
+			scalar := vtl.cast[T](scalar_value)
+			match step.kind {
+				.add_scalar {
+					current = vtl.add_scalar_promoted[T, T, T](current, scalar)!
+				}
+				.multiply_scalar {
+					current = vtl.multiply_scalar_promoted[T, T, T](current, scalar)!
+				}
 			}
 		}
 	}
