@@ -11,10 +11,18 @@ VTL provides dataset loaders and batching utilities for ML examples and tests.
 | CIFAR-10 | `datasets.load_cifar10(...)` | Image classification examples |
 | DataLoader | `datasets.DataLoader[T]` | Batch, shuffle, and iterate tensors/labels |
 | IterableDataLoader | `datasets.IterableDataLoader[T]` | Stream and batch samples on demand |
+| PrefetchLoader | `datasets.PrefetchLoader[T]` | Bounded worker queue over a DataLoader |
 
 DataLoader returns a view when a batch's sample indices form a contiguous range.
 Shuffled, non-contiguous batches allocate tensors to preserve the requested
 sample order. A non-positive `batch_size` produces an empty loader.
+
+`new_prefetch_loader(loader, capacity)` starts one producer that walks batch
+indices in order through a bounded queue. `next()` returns a `PrefetchStep`
+with either a batch or `done: true`; worker errors are reported at the position
+where they occurred. `close()` drains the queue so the worker cannot remain
+blocked on a full channel. Pinning and device transfer remain explicit caller
+responsibilities; see [#738](https://github.com/vlang/vtl/issues/738).
 
 `DataLoaderConfig` defaults to `batch_size: 32`, `shuffle: true`, and
 `drop_last: true`. These differ from PyTorch's defaults (`1`, `false`, and

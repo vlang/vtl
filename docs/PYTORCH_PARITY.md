@@ -227,7 +227,10 @@ and `drop_last`. `DataLoader.set_collate_fn`, `collated_batch`, and
 rows and optional labels.
 `vtl.datasets.TransformPipeline` composes fallible CPU tensor transforms in
 order for individual samples or batches; custom collation can use it for batch
-transforms.
+transforms. `new_prefetch_loader` adds a bounded single-worker queue with
+deterministic batch order, positional error propagation, and drain-on-close;
+pinned memory and multi-worker seeding remain tracked in
+[#738](https://github.com/vlang/vtl/issues/738).
 The dense tensor API returns feature and label tensors; it does not represent
 arbitrary Python objects or nested sample structures. Iterable datasets,
 worker processes, and pinned-memory loading remain unavailable.
