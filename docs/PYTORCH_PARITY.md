@@ -252,8 +252,14 @@ squared gradients. NAdam checkpoints preserve the scheduled momentum product;
 RAdam checkpoints preserve the rectification step. Both persist configuration
 and first/second moments.
 
-**Next:** Add device remapping, version migration, and safe loading behavior.
-PyTorch pickle compatibility is not implied.
+`models.migrate_checkpoint` upgrades legacy (version 0) inference checkpoints
+to the current schema and validates the result before use; `models.parse_map_location`
+accepts only `cpu`, so accelerator remapping fails explicitly; see
+[#739](https://github.com/vlang/vtl/issues/739).
+
+**Next:** Add multi-version migration coverage beyond v0→v1, device remapping
+to accelerators, and broader hostile-payload fixtures. PyTorch pickle
+compatibility is not implied.
 
 ### Compilation and execution
 
