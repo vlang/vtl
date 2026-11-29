@@ -160,8 +160,13 @@ pub fn from_state(state GradScalerState, config GradScalerConfig) !&GradScaler {
 	if state.good_steps < 0 {
 		return error('amp: restored good_steps must be non-negative')
 	}
-	mut cfg := config
-	cfg.enabled = state.enabled
+	cfg := GradScalerConfig{
+		init_scale:      config.init_scale
+		growth_factor:   config.growth_factor
+		backoff_factor:  config.backoff_factor
+		growth_interval: config.growth_interval
+		enabled:         state.enabled
+	}
 	mut scaler := new(cfg)!
 	scaler.scale = state.scale
 	scaler.good_steps = state.good_steps
