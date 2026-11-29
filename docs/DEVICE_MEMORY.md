@@ -65,6 +65,12 @@ coverage but does not keep this operation device-resident.
 - **Follow-up**: f64 Dropout backward uses cuBLAS when CUDA backward is enabled; other layers remain tracked in [#161](https://github.com/vlang/vtl/issues/161)
 - **Phase 4**: Adam on GPU with persistent m/v/θ in `DeviceSession` — done
 
+A Phase 4 follow-up is tracked in [#758](https://github.com/vlang/vtl/issues/758):
+opt-in `VTL_CUDA_OPTIMIZER_RESIDENT=1` keeps Adam m/v/theta on the device
+between steps, and `optimizers.sync_optimizer_state_f64(session, slot, mut m,
+mut v, mut theta)` is the explicit checkpoint/CPU-access sync. Without the
+flag, the legacy per-step download remains.
+
 See [DEV_LIGHTWEIGHT.md](DEV_LIGHTWEIGHT.md) for safe test commands.
 
 ## Vulkan (f32, opt-in)

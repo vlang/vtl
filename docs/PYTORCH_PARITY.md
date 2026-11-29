@@ -174,6 +174,9 @@ non-negative limit. Both update
 trainable gradients in place; norm clipping supports f32/f64 gradients and
 rejects non-finite values. Optimizer integration and PyTorch's foreach/device
 behavior remain gaps.
+For CUDA Adam, `VTL_CUDA_OPTIMIZER_RESIDENT=1` keeps moments and parameters on
+the device between steps; `optimizers.sync_optimizer_state_f64` is the explicit
+checkpoint sync, tracked in [#758](https://github.com/vlang/vtl/issues/758).
 `get_total_grad_norm` computes the norm without mutation, and
 `clip_grads_with_norm` applies a previously computed norm, matching the split
 offered by PyTorch's `get_total_norm` and `clip_grads_with_norm_` APIs.

@@ -105,7 +105,11 @@ pub fn adam_step_f64(grad []f64, mut theta []f64, mut m []f64, mut v []f64, p Ad
 		adam_step_f64_cpu(grad, mut theta, mut m, mut v, p)
 		return
 	}
-	// Sync back to CPU tensors (checkpointing / serialization)
+	// In resident mode m/v/theta stay on the device across steps. CPU tensors
+	// are refreshed only by an explicit optimizer checkpoint sync.
+	if autograd_cuda.cuda_optimizer_resident() {
+		return
+	}
 	sl.d_m.download(mut m) or {
 		adam_step_f64_cpu(grad, mut theta, mut m, mut v, p)
 		return

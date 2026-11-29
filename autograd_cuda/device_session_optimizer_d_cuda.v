@@ -57,3 +57,24 @@ pub fn (mut s DeviceSession) reset_optimizer_state() {
 		s.optimizer_state = unsafe { nil }
 	}
 }
+
+// sync_optimizer_slot_f64 downloads a resident slot's moment and parameter
+// buffers for checkpointing or CPU access. It is the explicit synchronization
+// point that resident-mode training uses instead of a per-step download.
+pub fn (mut s DeviceSession) sync_optimizer_slot_f64(slot int, mut m []f64, mut v []f64,
+	mut theta []f64) ! {
+	st := s.opt_state_mut()
+	if slot < 0 || slot >= st.slots.len {
+		return error('device session: optimizer slot ${slot} is not registered')
+	}
+	mut sl := &st.slots[slot]
+	if sl.n <= 0 {
+		return error('device session: optimizer slot ${slot} has no buffers')
+	}
+	if m.len != sl.n || v.len != sl.n || theta.len != sl.n {
+		return error('device session: expected buffers of length ${sl.n} for optimizer slot ${slot}')
+	}
+	sl.d_m.download(mut m)!
+	sl.d_v.download(mut v)!
+	sl.d_theta.download(mut theta)!
+}
