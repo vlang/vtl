@@ -2,6 +2,8 @@ module models
 
 import json2
 import os
+import vtl
+import vtl.autograd
 import vtl.npy
 
 const portable_weights_format = 'vtl-portable-weights'
@@ -47,6 +49,10 @@ fn portable_dtype[T]() !string {
 pub fn export_weights[T](nn &Sequential[T], directory string) !PortableManifest {
 	dtype := portable_dtype[T]()!
 	os.mkdir_all(directory)!
+	manifest_path := os.join_path(directory, 'manifest.json')
+	if os.exists(manifest_path) {
+		return error('portable weights: directory already contains a bundle')
+	}
 	mut layer_types := []string{cap: nn.info.layers.len}
 	mut weights := []PortableWeight{}
 	for i, layer in nn.info.layers {
@@ -69,7 +75,7 @@ pub fn export_weights[T](nn &Sequential[T], directory string) !PortableManifest 
 		layer_types: layer_types
 		weights:     weights
 	}
-	os.write_file(os.join_path(directory, 'manifest.json'), json2.encode(manifest))!
+	os.write_file(manifest_path, json2.encode(manifest))!
 	return manifest
 }
 
@@ -102,7 +108,7 @@ pub fn load_weights[T](mut nn Sequential[T], manifest_path string) ! {
 		return error('portable weights: layer count mismatch')
 	}
 	for i, layer_type in manifest.layer_types {
-		if i < nn.info.layer_types.len && layer_type != '' && layer_type != nn.info.layer_types[i] {
+		if i < nn.info.layer_types.len && layer_type != '' && nn.info.layer_types[i] != '' && layer_type != nn.info.layer_types[i] {
 			return error('portable weights: layer type mismatch at index ${i}')
 		}
 	}
@@ -116,6 +122,10 @@ pub fn load_weights[T](mut nn Sequential[T], manifest_path string) ! {
 	}
 
 	directory := os.dir(manifest_path)
+	// Read and validate every parameter tensor before touching a live weight.
+	// A failure on a later file must not leave the model partly restored.
+	mut destinations := []&autograd.Variable[T]{}
+	mut tensors := []&vtl.Tensor[T]{}
 	mut index := 0
 	for layer in nn.info.layers {
 		for variable in layer.variables() {
@@ -131,9 +141,14 @@ pub fn load_weights[T](mut nn Sequential[T], manifest_path string) ! {
 			if tensor.shape != variable.value.shape {
 				return error('portable weights: file shape mismatch for ${entry.name}')
 			}
-			for position in 0 .. variable.value.size() {
-				variable.value.set_nth(position, tensor.get_nth[T](position))
-			}
+			destinations << variable
+			tensors << tensor
+		}
+	}
+	for i, variable in destinations {
+		tensor := tensors[i]
+		for position in 0 .. variable.value.size() {
+			variable.value.set_nth(position, tensor.get_nth[T](position))
 		}
 	}
 }

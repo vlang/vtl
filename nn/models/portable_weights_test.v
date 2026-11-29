@@ -3,6 +3,8 @@ module models
 import json2
 import os
 import vtl.autograd
+import vtl.nn.layers
+import vtl.npy
 
 fn portable_test_dir() !string {
 	dir := os.join_path(os.temp_dir(), 'vtl_portable_weights_${os.getpid()}')
@@ -127,4 +129,81 @@ fn test_load_rejects_parameter_count_mismatch() ! {
 		return
 	}
 	assert false, 'truncated weight list should be rejected'
+}
+
+fn test_export_rejects_existing_bundle() ! {
+	dir := portable_test_dir()!
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	ctx := autograd.ctx[f64]()
+	mut model := portable_test_model(ctx)
+	export_weights(model, dir)!
+
+	// A second export must be rejected instead of overwriting part of the
+	// first bundle while leaving its old manifest in place.
+	variables := model.info.layers[1].variables()
+	variables[0].value.set_nth(0, 0.9)
+	_ := export_weights(model, dir) or {
+		assert err.msg().contains('already contains a bundle')
+		tensor := npy.read[f64](os.join_path(dir, 'layer_1_param_0.npy'))!
+		assert tensor.get_nth[f64](0) == 0.25
+		return
+	}
+	assert false, 'export into an existing bundle should be rejected'
+}
+
+fn test_load_accepts_unknown_destination_layer_type() ! {
+	dir := portable_test_dir()!
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	ctx := autograd.ctx[f64]()
+	mut src := portable_test_model(ctx)
+	export_weights(src, dir)!
+
+	ctx_dst := autograd.ctx[f64]()
+	dst_layers := [
+		layers.input_layer[f64](ctx_dst, [2]),
+		layers.linear_layer[f64](ctx_dst, 2, 1),
+		layers.relu_layer[f64](ctx_dst, [1]),
+	]
+	mut dst := sequential_from_ctx_with_layers[f64](ctx_dst, dst_layers)
+	assert dst.info.layer_types == ['', '', '']
+
+	for variable in dst.info.layers[1].variables() {
+		for i in 0 .. variable.value.size() {
+			variable.value.set_nth(i, 0.0)
+		}
+	}
+
+	load_weights(mut dst, os.join_path(dir, 'manifest.json'))!
+	assert dst.info.layers[1].variables()[0].value.to_array() == [0.25, -0.5]
+	assert dst.info.layers[1].variables()[1].value.to_array() == [0.1]
+}
+
+fn test_load_does_not_partially_restore_on_file_error() ! {
+	dir := portable_test_dir()!
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	ctx := autograd.ctx[f64]()
+	mut model := portable_test_model(ctx)
+	export_weights(model, dir)!
+	// Make the second parameter file unreadable while the first stays valid.
+	os.rm(os.join_path(dir, 'layer_1_param_1.npy'))!
+
+	variables := model.info.layers[1].variables()
+	for variable in variables {
+		for i in 0 .. variable.value.size() {
+			variable.value.set_nth(i, 0.0)
+		}
+	}
+
+	load_weights(mut model, os.join_path(dir, 'manifest.json')) or {
+		assert variables[0].value.to_array() == [0.0, 0.0]
+		assert variables[1].value.to_array() == [0.0]
+		return
+	}
+	assert false, 'load with a missing parameter file should fail'
 }
