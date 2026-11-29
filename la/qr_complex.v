@@ -32,6 +32,10 @@ pub fn qr_complex(input &vtl.Tensor[vcomplex.Complex]) !(&vtl.Tensor[vcomplex.Co
 		for k in 0 .. rows {
 			column[k] = input.get_nth[vcomplex.Complex](k * columns + j)
 		}
+		column_norm := complex_column_norm(column)
+		if column_norm == 0.0 {
+			return error('qr_complex: columns are linearly dependent')
+		}
 		for i in 0 .. j {
 			mut projection := vcomplex.Complex{}
 			for k in 0 .. rows {
@@ -43,21 +47,46 @@ pub fn qr_complex(input &vtl.Tensor[vcomplex.Complex]) !(&vtl.Tensor[vcomplex.Co
 			}
 		}
 
-		mut norm_squared := 0.0
-		for value in column {
-			norm_squared += value.abs() * value.abs()
-		}
-		if norm_squared <= 1e-24 {
+		residual_norm := complex_column_norm(column)
+		if residual_norm <= 1e-12 * column_norm {
 			return error('qr_complex: columns are linearly dependent')
 		}
-		diagonal := vcomplex.complex(math.sqrt(norm_squared), 0.0)
+		diagonal := vcomplex.complex(residual_norm, 0.0)
 		r_data[j * columns + j] = diagonal
 		for k in 0 .. rows {
-			q_data[k * columns + j] = column[k] / diagonal
+			q_data[k * columns + j] = vcomplex.complex(column[k].re / residual_norm, column[k].im / residual_norm)
 		}
 	}
 
 	q := vtl.from_array(q_data, [rows, columns])!
 	r := vtl.from_array(r_data, [columns, columns])!
 	return q, r
+}
+
+// complex_column_norm computes the Euclidean norm of a complex vector using
+// scaled accumulation: each component is divided by the largest real/imaginary
+// magnitude before squaring. This avoids overflow for large finite magnitudes
+// (where squaring directly would produce infinity) and underflow for tiny ones.
+fn complex_column_norm(values []vcomplex.Complex) f64 {
+	mut scale := 0.0
+	for value in values {
+		re := math.abs(value.re)
+		im := math.abs(value.im)
+		if re > scale {
+			scale = re
+		}
+		if im > scale {
+			scale = im
+		}
+	}
+	if scale == 0.0 {
+		return 0.0
+	}
+	mut sum := 0.0
+	for value in values {
+		re := value.re / scale
+		im := value.im / scale
+		sum += re * re + im * im
+	}
+	return scale * math.sqrt(sum)
 }

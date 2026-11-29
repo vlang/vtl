@@ -98,3 +98,62 @@ fn test_qr_complex_rejects_dependent_columns() ! {
 	}
 	assert false, 'dependent columns should be rejected'
 }
+
+fn qr_close_relative(a vcomplex.Complex, b vcomplex.Complex, rel_tolerance f64) bool {
+	mut scale := math.abs(b.re)
+	if math.abs(b.im) > scale {
+		scale = math.abs(b.im)
+	}
+	if scale == 0.0 {
+		return qr_close(a, b, rel_tolerance)
+	}
+	tolerance := rel_tolerance * scale
+	return math.abs(a.re - b.re) < tolerance && math.abs(a.im - b.im) < tolerance
+}
+
+fn test_qr_complex_handles_large_finite_scalar() ! {
+	input := vtl.from_array([vcomplex.complex(1e200, 0)], [1, 1])!
+	q, r := qr_complex(input)!
+	assert q.shape == [1, 1]
+	assert r.shape == [1, 1]
+
+	q0 := q.get_nth[vcomplex.Complex](0)
+	r0 := r.get_nth[vcomplex.Complex](0)
+	assert qr_close(q0, vcomplex.complex(1, 0), 1e-12), 'Q not finite/normalized: ${q0}'
+	assert qr_close_relative(r0, vcomplex.complex(1e200, 0), 1e-12), 'R not finite: ${r0}'
+
+	product := q0 * r0
+	assert qr_close_relative(product, vcomplex.complex(1e200, 0), 1e-12), 'QR reconstruction invalid: ${product}'
+}
+
+fn test_qr_complex_handles_tiny_finite_scalar() ! {
+	input := vtl.from_array([vcomplex.complex(1e-13, 0)], [1, 1])!
+	q, r := qr_complex(input) or {
+		assert false, 'tiny finite scalar must not be rejected as dependent: ${err.msg()}'
+		return
+	}
+	assert q.shape == [1, 1]
+	assert r.shape == [1, 1]
+
+	q0 := q.get_nth[vcomplex.Complex](0)
+	r0 := r.get_nth[vcomplex.Complex](0)
+	assert qr_close(q0, vcomplex.complex(1, 0), 1e-12), 'Q not normalized: ${q0}'
+	assert math.abs(r0.re - 1e-13) < 1e-15, 'R not expected tiny magnitude: ${r0}'
+
+	product := q0 * r0
+	assert math.abs(product.re - 1e-13) < 1e-15, 'QR reconstruction invalid: ${product}'
+}
+
+fn test_qr_complex_rejects_equal_large_columns() ! {
+	input := vtl.from_array([
+		vcomplex.complex(1e10, 0),
+		vcomplex.complex(1e10, 0)
+		vcomplex.complex(1e10, 0),
+		vcomplex.complex(1e10, 0),
+	], [2, 2])!
+	qr_complex(input) or {
+		assert err.msg().contains('linearly dependent')
+		return
+	}
+	assert false, 'equal large columns should be rejected as dependent'
+}
