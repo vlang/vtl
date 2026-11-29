@@ -1,5 +1,6 @@
 module sparse_test
 
+import time
 import vtl
 import vtl.sparse
 
@@ -70,4 +71,66 @@ fn test_csr_validate_rejects_unsorted_columns() ! {
 		return
 	}
 	assert false, 'unsorted columns should be rejected'
+}
+
+fn test_csr_validate_checks_row_ptr_bounds_before_traversal() ! {
+	bad := sparse.CsrTensor[f64]{
+		shape:   [2, 3]
+		row_ptr: [0, 3, 2]
+		col_idx: [1, 2]
+		values:  [f64(1), 2]
+	}
+	sparse.validate(bad) or {
+		assert err.msg().contains('row_ptr')
+		return
+	}
+	assert false, 'decreasing row_ptr must be rejected before reading columns'
+}
+
+fn test_csr_to_dense_rejects_row_ptr_out_of_bounds() ! {
+	bad := sparse.CsrTensor[f64]{
+		shape:   [2, 3]
+		row_ptr: [0, 3, 2]
+		col_idx: [1, 2]
+		values:  [f64(1), 2]
+	}
+	bad.to_dense() or {
+		assert err.msg().contains('row_ptr')
+		return
+	}
+	assert false, 'to_dense must reject a row_ptr interval beyond nnz'
+}
+
+fn test_csr_coalescing_keeps_duplicate_accumulation_order() ! {
+	csr := sparse.from_coo_arrays[f64]([1, 1], [0, 0, 0], [0, 0, 0], [1e16, -1e16, 1.0])!
+	assert csr.values == [f64(1)]
+}
+
+fn test_csr_from_coo_arrays_sorts_large_unordered_input() ! {
+	n := 20000
+	mut rows := []int{len: n}
+	mut cols := []int{len: n}
+	mut values := []f64{len: n}
+	for i in 0 .. n {
+		rows[i] = i % 4
+		cols[i] = n - 1 - i
+		values[i] = f64(i + 1)
+	}
+
+	start := time.now()
+	csr := sparse.from_coo_arrays[f64]([4, n], rows, cols, values)!
+	elapsed := time.now() - start
+
+	assert elapsed < time.second, 'sorting ${n} entries took ${elapsed}'
+	assert csr.nnz() == n
+	assert csr.row_ptr == [0, n / 4, n / 2, 3 * n / 4, n]
+	for row in 0 .. 4 {
+		mut expected_col := 3 - row
+		for k in csr.row_ptr[row] .. csr.row_ptr[row + 1] {
+			assert csr.col_idx[k] == expected_col
+			original := row + 4 * (n / 4 - 1 - (k - csr.row_ptr[row]))
+			assert csr.values[k] == f64(original + 1)
+			expected_col += 4
+		}
+	}
 }

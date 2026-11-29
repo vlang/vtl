@@ -62,16 +62,7 @@ struct Coordinate[T] {
 }
 
 fn from_coordinates[T](shape []int, entries []Coordinate[T]) !CsrTensor[T] {
-	mut sorted := entries.clone()
-	for i in 1 .. sorted.len {
-		current := sorted[i]
-		mut j := i - 1
-		for j >= 0 && coordinate_after(sorted[j], current) {
-			sorted[j + 1] = sorted[j]
-			j--
-		}
-		sorted[j + 1] = current
-	}
+	sorted := entries.sorted_with_compare(compare_coordinates[T])
 
 	mut row_ptr := []int{len: shape[0] + 1, init: 0}
 	mut col_idx := []int{}
@@ -98,11 +89,20 @@ fn from_coordinates[T](shape []int, entries []Coordinate[T]) !CsrTensor[T] {
 	return tensor
 }
 
-fn coordinate_after[T](a Coordinate[T], b Coordinate[T]) bool {
-	if a.row != b.row {
-		return a.row > b.row
+fn compare_coordinates[T](a &Coordinate[T], b &Coordinate[T]) int {
+	if a.row < b.row {
+		return -1
 	}
-	return a.column > b.column
+	if a.row > b.row {
+		return 1
+	}
+	if a.column < b.column {
+		return -1
+	}
+	if a.column > b.column {
+		return 1
+	}
+	return 0
 }
 
 // validate checks all CSR invariants: shape, pointer monotonicity, column
@@ -121,6 +121,11 @@ pub fn validate[T](t &CsrTensor[T]) ! {
 		if t.row_ptr[row + 1] < t.row_ptr[row] {
 			return error('csr: row_ptr must be non-decreasing')
 		}
+		if t.row_ptr[row] < 0 || t.row_ptr[row + 1] > t.values.len {
+			return error('csr: row_ptr entries must be within [0, nnz]')
+		}
+	}
+	for row in 0 .. t.shape[0] {
 		previous := -1
 		for k in t.row_ptr[row] .. t.row_ptr[row + 1] {
 			column := t.col_idx[k]
