@@ -1,0 +1,130 @@
+module models
+
+import json2
+import os
+import vtl.autograd
+
+fn portable_test_dir() !string {
+	dir := os.join_path(os.temp_dir(), 'vtl_portable_weights_${os.getpid()}')
+	os.mkdir_all(dir)!
+	return dir
+}
+
+fn portable_test_model(ctx &autograd.Context[f64]) &Sequential[f64] {
+	mut model := sequential_from_ctx[f64](ctx)
+	model.input([2])
+	model.linear(1)
+	model.relu()
+	variables := model.info.layers[1].variables()
+	variables[0].value.set_nth(0, 0.25)
+	variables[0].value.set_nth(1, -0.5)
+	variables[1].value.set_nth(0, 0.1)
+	return model
+}
+
+fn test_export_and_load_weights_round_trip() ! {
+	dir := portable_test_dir()!
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	ctx := autograd.ctx[f64]()
+	mut model := portable_test_model(ctx)
+
+	manifest := export_weights(model, dir)!
+	assert manifest.format == 'vtl-portable-weights'
+	assert manifest.version == '1.0'
+	assert manifest.dtype == 'f64'
+	assert manifest.layer_types.len == 3
+	assert manifest.weights.len == 2
+	assert manifest.weights[0].shape == [1, 2]
+	assert os.exists(os.join_path(dir, 'manifest.json'))
+	assert os.exists(os.join_path(dir, 'layer_1_param_0.npy'))
+
+	expected_weight := model.info.layers[1].variables()[0].value.to_array()
+	expected_bias := model.info.layers[1].variables()[1].value.to_array()
+	for variable in model.info.layers[1].variables() {
+		for i in 0 .. variable.value.size() {
+			variable.value.set_nth(i, 0.0)
+		}
+	}
+
+	load_weights(mut model, os.join_path(dir, 'manifest.json'))!
+	assert model.info.layers[1].variables()[0].value.to_array() == expected_weight
+	assert model.info.layers[1].variables()[1].value.to_array() == expected_bias
+}
+
+fn test_load_rejects_dtype_mismatch() ! {
+	dir := portable_test_dir()!
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	ctx_f64 := autograd.ctx[f64]()
+	export_weights(portable_test_model(ctx_f64), dir)!
+
+	ctx_f32 := autograd.ctx[f32]()
+	mut model := sequential_from_ctx[f32](ctx_f32)
+	model.input([2])
+	model.linear(1)
+	model.relu()
+	load_weights(mut model, os.join_path(dir, 'manifest.json')) or {
+		assert err.msg().contains('dtype mismatch')
+		return
+	}
+	assert false, 'f64 weights should not load into an f32 model'
+}
+
+fn test_read_manifest_rejects_unknown_version() ! {
+	dir := portable_test_dir()!
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	ctx := autograd.ctx[f64]()
+	mut manifest := export_weights(portable_test_model(ctx), dir)!
+	manifest.version = '9.9'
+	path := os.join_path(dir, 'bad_manifest.json')
+	os.write_file(path, json2.encode(manifest))!
+
+	read_manifest(path) or {
+		assert err.msg().contains('unsupported format or version')
+		return
+	}
+	assert false, 'unknown version should be rejected'
+}
+
+fn test_load_rejects_shape_mismatch() ! {
+	dir := portable_test_dir()!
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	ctx := autograd.ctx[f64]()
+	mut model := portable_test_model(ctx)
+	mut manifest := export_weights(model, dir)!
+	manifest.weights[0].shape = [1, 3]
+	path := os.join_path(dir, 'bad_shape_manifest.json')
+	os.write_file(path, json2.encode(manifest))!
+
+	load_weights(mut model, path) or {
+		assert err.msg().contains('shape mismatch')
+		return
+	}
+	assert false, 'shape mismatch should be rejected'
+}
+
+fn test_load_rejects_parameter_count_mismatch() ! {
+	dir := portable_test_dir()!
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	ctx := autograd.ctx[f64]()
+	mut model := portable_test_model(ctx)
+	mut manifest := export_weights(model, dir)!
+	manifest.weights = manifest.weights[..1]
+	path := os.join_path(dir, 'short_manifest.json')
+	os.write_file(path, json2.encode(manifest))!
+
+	load_weights(mut model, path) or {
+		assert err.msg().contains('parameter count mismatch')
+		return
+	}
+	assert false, 'truncated weight list should be rejected'
+}
