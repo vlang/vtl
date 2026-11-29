@@ -18,7 +18,7 @@ pub fn input_layer[T](ctx &autograd.Context[T], shape []int) types.Layer[T] {
 		shape: shape.clone()
 	}
 	return types.layer[T](voidptr(layer), input_layer_output_shape_dispatch[T],
-		input_layer_variables_dispatch[T], input_layer_forward_dispatch[T])
+		input_layer_variables_dispatch[T], input_layer_forward_dispatch[T], 'InputLayer')
 }
 
 // output_shape exposes this operation as part of the public API.

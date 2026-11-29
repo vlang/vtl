@@ -34,7 +34,11 @@ pub fn quantize_sequential_f32(nn &models.Sequential[f32], input_params Quantiza
 	validate_params(input_params)!
 	mut steps := []QuantizedStep{}
 	for i, layer in nn.info.layers {
-		layer_type := if i < nn.info.layer_types.len { nn.info.layer_types[i] } else { '' }
+		layer_type := if i < nn.info.layer_types.len && nn.info.layer_types[i] != '' {
+			nn.info.layer_types[i]
+		} else {
+			layer.type_name
+		}
 		match layer_type {
 			'InputLayer' { continue }
 			'LinearLayer' {

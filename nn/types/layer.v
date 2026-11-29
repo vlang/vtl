@@ -24,6 +24,17 @@ pub struct Layer[T] {
 	has_forward_mode bool
 	module_state     &Module[T] = unsafe { nil }
 	has_module_state bool
+pub:
+	// type_name carries the concrete layer identity for containers built from
+	// given layers, where the opaque wrapper cannot be reflected at runtime.
+	type_name string
+}
+
+fn first_type_name(names []string) string {
+	if names.len > 0 {
+		return names[0]
+	}
+	return ''
 }
 
 // layer_with_module_state attaches registered custom-module state to a layer.
@@ -36,8 +47,9 @@ pub fn layer_with_module_state[T](layer Layer[T], module &Module[T]) Layer[T] {
 }
 
 // layer_with_mode creates a typed wrapper for a layer whose behavior depends
-// on whether its model is training or evaluating.
-pub fn layer_with_mode[T](ptr voidptr, output_shape_fn LayerOutputShapeFn, variables_fn LayerVariablesFn, forward_fn LayerForwardFn, forward_mode_fn LayerForwardModeFn) Layer[T] {
+// on whether its model is training or evaluating. An optional type_name keeps
+// the concrete layer identity available to containers built from given layers.
+pub fn layer_with_mode[T](ptr voidptr, output_shape_fn LayerOutputShapeFn, variables_fn LayerVariablesFn, forward_fn LayerForwardFn, forward_mode_fn LayerForwardModeFn, type_name ...string) Layer[T] {
 	return Layer[T]{
 		ptr:              ptr
 		output_shape_fn:  output_shape_fn
@@ -45,16 +57,20 @@ pub fn layer_with_mode[T](ptr voidptr, output_shape_fn LayerOutputShapeFn, varia
 		forward_fn:       forward_fn
 		forward_mode_fn:  forward_mode_fn
 		has_forward_mode: true
+		type_name:        first_type_name(type_name)
 	}
 }
 
-// layer creates a typed wrapper around a concrete neural network layer.
-pub fn layer[T](ptr voidptr, output_shape_fn LayerOutputShapeFn, variables_fn LayerVariablesFn, forward_fn LayerForwardFn) Layer[T] {
+// layer creates a typed wrapper around a concrete neural network layer. An
+// optional type_name keeps the concrete layer identity available to containers
+// built from given layers.
+pub fn layer[T](ptr voidptr, output_shape_fn LayerOutputShapeFn, variables_fn LayerVariablesFn, forward_fn LayerForwardFn, type_name ...string) Layer[T] {
 	return Layer[T]{
 		ptr:             ptr
 		output_shape_fn: output_shape_fn
 		variables_fn:    variables_fn
 		forward_fn:      forward_fn
+		type_name:       first_type_name(type_name)
 	}
 }
 

@@ -21,8 +21,8 @@ pub mut:
 pub fn sequential_info[T](ctx &autograd.Context[T], layers_ []types.Layer[T]) &SequentialInfo[T] {
 	mut layer_types := []string{cap: layers_.len}
 	mut layer_configs := []map[string]int{cap: layers_.len}
-	for _ in layers_ {
-		layer_types << ''
+	for layer in layers_ {
+		layer_types << layer.type_name
 		layer_configs << map[string]int{}
 	}
 	return &SequentialInfo[T]{
