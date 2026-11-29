@@ -143,5 +143,19 @@ systemd-run --user --scope --quiet --property=MemoryMax=768M \
   v -prod test ./vtl/nn/optimizers
 ```
 
+To run just the scheduler-step tests from the same V module workspace:
+
+```sh
+cd ~/.vmodules
+VJOBS=1 v -cc gcc test ./vtl/nn/optimizers/scheduler_step_test.v
+```
+
+Use the `vtl/...` path from the module workspace (install the checkout as
+`~/.vmodules/vtl` first). Invoking the same file by its in-repository path
+(`nn/optimizers/scheduler_step_test.v`) from the checkout root is not a
+supported invocation: V then treats the checkout itself as the imported `vtl`
+module, and generated C can reference undefined `vtl__storage__CpuStorage_*`
+types (or fail to resolve the `vtl` imports) before any test executes.
+
 In constrained environments, run each command under a systemd scope with an
 appropriate `MemoryMax`.
