@@ -137,3 +137,11 @@ fn test_read_only_view_rejects_zero_copy() ! {
 	}
 	assert false, 'read-only view should require a copy'
 }
+
+fn test_empty_shape_with_huge_dimensions_is_usable() ! {
+	view := buffer.contiguous([]f64{}, [max_int, 2, 0])!
+	assert view.values().len == 0
+	assert view.is_zero_copy_eligible()
+	assert view.metadata().shape == [max_int, 2, 0]
+	assert buffer.element_count([max_int])! == max_int
+}

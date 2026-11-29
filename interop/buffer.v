@@ -99,14 +99,20 @@ pub fn contiguous[T](data []T, shape []int) !BufferView[T] {
 // element_count returns the number of logical elements in a shape, rejecting
 // shapes whose product is not representable as an int.
 pub fn element_count(shape []int) !int {
-	mut count := 1
+	// A zero-sized axis makes the shape empty regardless of how large the
+	// other dimensions are, so it must be detected before multiplying them.
+	for dim in shape {
+		if dim < 0 {
+			return error('shape dimensions must be non-negative')
+		}
+	}
 	for dim in shape {
 		if dim == 0 {
 			return 0
 		}
-		if dim < 0 {
-			return error('shape dimensions must be non-negative')
-		}
+	}
+	mut count := 1
+	for dim in shape {
 		if count > max_int / dim {
 			return error('shape overflows the representable element count')
 		}
@@ -165,6 +171,11 @@ fn contiguous_strides(shape []int) ![]int {
 			return error('shape dimensions must be non-negative')
 		}
 		strides[i] = acc
+		if i == 0 {
+			// The product through axis 0 is the element count, not a stride.
+			// element_count already rejects an unrepresentable product.
+			break
+		}
 		if shape[i] == 0 {
 			continue
 		}
