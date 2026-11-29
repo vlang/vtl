@@ -107,6 +107,12 @@ selected through each constructor's generic type argument. Constructors that
 accept `TensorData`, `LinspaceData`, or `LogspaceData` accept a memory format;
 creation tests verify column-major layout for scalar-fill, sequence, coordinate,
 label, and Vandermonde constructors.
+`vtl.creation` records the shared creation contract: dtype is chosen by the
+generic type argument (no runtime dtype option), the only creation device is
+`cpu`, and backend tensors must use backend-specific APIs rather than a silent
+fallback. Validated `zeros_on`/`ones_on`/`full_on` helpers and shape/device
+checks cover boundary values, empty dimensions, and invalid options; see
+[#718](https://github.com/vlang/vtl/issues/718).
 Flat `from_array` values follow the requested physical memory order; nested
 `from_2d` rows remain logical row-major values and are rearranged for
 column-major storage.
