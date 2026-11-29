@@ -157,3 +157,37 @@ fn test_qr_complex_rejects_equal_large_columns() ! {
 	}
 	assert false, 'equal large columns should be rejected as dependent'
 }
+
+// The third column is 2^26 times the difference of the first two, so the
+// matrix has rank two. A single projection leaves a cancellation residual far
+// above the dependency cutoff; rejecting the matrix or returning orthonormal
+// columns are both acceptable, but a non-orthogonal Q is not.
+fn test_qr_complex_rejects_cancellation_dependent_columns() ! {
+	step := 1.0 / 67108864.0 // 2^-26
+	input := vtl.from_array([
+		vcomplex.complex(1, 0),
+		vcomplex.complex(1, 0),
+		vcomplex.complex(0, 0),
+		vcomplex.complex(1, 0),
+		vcomplex.complex(1 + step, 0),
+		vcomplex.complex(1, 0),
+		vcomplex.complex(0, 0),
+		vcomplex.complex(0, 0),
+		vcomplex.complex(0, 0),
+	], [3, 3])!
+
+	q, _ := qr_complex(input) or {
+		return
+	}
+	for i in 0 .. 3 {
+		for j in 0 .. 3 {
+			mut inner := vcomplex.Complex{}
+			for k in 0 .. 3 {
+				inner = inner + q.get_nth[vcomplex.Complex](k * 3 + i).conjugate() *
+					q.get_nth[vcomplex.Complex](k * 3 + j)
+			}
+			expected := if i == j { vcomplex.complex(1, 0) } else { vcomplex.Complex{} }
+			assert qr_close(inner, expected, 1e-10), 'Q not orthonormal at ${i},${j}: ${inner}'
+		}
+	}
+}

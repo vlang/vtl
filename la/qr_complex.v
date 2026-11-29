@@ -45,6 +45,18 @@ pub fn qr_complex(input &vtl.Tensor[vcomplex.Complex]) !(&vtl.Tensor[vcomplex.Co
 			for k in 0 .. rows {
 				column[k] = column[k] - q_data[k * columns + i] * projection
 			}
+			// Reorthogonalize: the first projection can itself lose low-order
+			// bits to cancellation, leaving a residual aligned with q_i that
+			// the fixed cutoff below mistakes for an independent direction.
+			// A second pass removes it and folds the correction into R.
+			mut correction := vcomplex.Complex{}
+			for k in 0 .. rows {
+				correction = correction + q_data[k * columns + i].conjugate() * column[k]
+			}
+			r_data[i * columns + j] = r_data[i * columns + j] + correction
+			for k in 0 .. rows {
+				column[k] = column[k] - q_data[k * columns + i] * correction
+			}
 		}
 
 		residual_norm := complex_column_norm(column)
