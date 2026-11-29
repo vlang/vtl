@@ -85,6 +85,10 @@ tensor or differentiable-variable functions over an input axis, with
 negative-axis support, output-axis insertion relative to the callback result,
 shape validation, and functions that return either vectors or scalar-shaped
 tensors. They intentionally do not yet transform module state or randomness.
+`autograd.jvp` computes a Jacobian-vector product by evaluating each output
+element on a fresh graph and contracting the resulting rows with the tangent;
+see [#784](https://github.com/vlang/vtl/issues/784). It is analytic but not
+vectorized and does not transform module state or randomness.
 
 **Next:** Expand operation coverage and add gradient APIs and graph controls
 comparable to `torch.autograd`, including higher-order gradients and retained
