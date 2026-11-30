@@ -8,9 +8,9 @@ working on `vlang/vtl`. Read it alongside [`docs/ARCHITECTURE.md`](docs/ARCHITEC
 
 ## 1. Purpose & Ecosystem Boundary (`vsl` vs `vtl`)
 
-`vtl` (`v.mod`: `name: 'vtl'`, `version: '0.2.0-beta.2'`) is the pure-V tensor, autograd,
+`vtl` (`v.mod`: `name: 'vtl'`, `version: '0.2.0-beta.3'`) is the pure-V tensor, autograd,
 neural-network, linear-algebra wrapper, quantization, sparse, and dataset library built on
-[`vlang/vsl`](https://github.com/vlang/vsl) (`dependencies: ['vsl@v0.2.0-beta.2']`).
+[`vlang/vsl`](https://github.com/vlang/vsl) (`dependencies: ['vsl@v0.2.0-beta.3']`).
 
 - **`vsl` (Foundation Layer, `dependencies: []`)** owns BLAS/LAPACK (`blas/`, `lapack/`),
   scalar/matrix linear algebra (`la/`), special functions (`fun/`), ODEs, quadrature, roots,

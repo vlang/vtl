@@ -32,7 +32,7 @@ Source diagram: [`assets/vtl-architecture.svg`](assets/vtl-architecture.svg).
 
 ### Lockstep Dependency Contract
 - `vtl/v.mod` pins `dependencies: ['vsl@v<version>']` to match `vtl`'s own release version
-  (`0.2.0-beta.2` on `main`).
+  (`0.2.0-beta.3` on `main`).
 - [`PAIRED_RELEASES.md`](PAIRED_RELEASES.md) and
   [`../tools/check_paired_release.py`](../tools/check_paired_release.py) enforce exact parity
   across the VTL release tag, `vtl/v.mod`, the `vsl@v<version>` dependency, and `vsl/v.mod`.
