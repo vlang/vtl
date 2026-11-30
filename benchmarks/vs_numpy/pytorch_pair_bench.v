@@ -7,6 +7,11 @@ import time
 import vtl
 import vtl.stats
 import vtl.la as vtl_la
+import vtl.autograd
+import vtl.datasets
+import vtl.nn.layers
+import vtl.nn.loss
+import vtl.nn.types
 import vtl.benchmarks.util as bu
 
 const warmup_runs = 3
@@ -28,6 +33,11 @@ fn main() {
 	for n in [128, 256, 512] {
 		bench_gemm(n)!
 	}
+	for batch in [32, 64] {
+		bench_train_step(batch)!
+	}
+	bench_dataload(false)!
+	bench_dataload(true)!
 	println('\nPyTorch reference: python3 pytorch_pair_baseline.py all')
 }
 
@@ -117,4 +127,166 @@ fn bench_gemm(n int) ! {
 	median := median_time_ms(samples)
 	stddev := bu.stddev_time_ms(samples, bu.mean_time_ms(mut samples))
 	println('vtl | gemm | ${n}x${n} | ${median:.4f} | ${stddev:.4f} | ${checksum:.6f}')
+}
+
+// Training-step workload: forward + MSE loss + backward of a 128-64-64-32 ReLU
+// MLP (f64, no optimizer update). Weights, inputs and targets are deterministic
+// closed-form patterns shared with pytorch_pair_baseline.py so that the loss and
+// gradient checksums are comparable across libraries.
+const mlp_dims = [128, 64, 64, 32]
+
+fn mlp_weight(out int, inp int) []f64 {
+	mut values := []f64{len: out * inp}
+	for o in 0 .. out {
+		for i in 0 .. inp {
+			values[o * inp + i] = f64((o * 13 + i * 7) % 101 - 50) / 500.0
+		}
+	}
+	return values
+}
+
+fn mlp_bias(out int) []f64 {
+	mut values := []f64{len: out}
+	for o in 0 .. out {
+		values[o] = f64(o % 7 - 3) / 100.0
+	}
+	return values
+}
+
+fn mlp_linear(ctx &autograd.Context[f64], idx int) !&layers.LinearLayer[f64] {
+	inp := mlp_dims[idx]
+	out := mlp_dims[idx + 1]
+	weights := ctx.variable(vtl.from_array(mlp_weight(out, inp), [out, inp])!)
+	bias := ctx.variable(vtl.from_array(mlp_bias(out), [1, out])!)
+	return &layers.LinearLayer[f64]{
+		weights: weights
+		bias:    bias
+	}
+}
+
+fn zero_grad(mut variable autograd.Variable[f64]) {
+	mut gradient := variable.grad
+	gradient.fill(0.0)
+}
+
+fn grad_checksum(variable &autograd.Variable[f64]) f64 {
+	mut total := 0.0
+	for i in 0 .. variable.grad.size {
+		total += variable.grad.get_nth(i)
+	}
+	return total
+}
+
+fn bench_train_step(batch int) ! {
+	ctx := autograd.ctx[f64]()
+	objective := loss.mse_loss[f64]()
+	first := mlp_linear(ctx, 0)!
+	second := mlp_linear(ctx, 1)!
+	third := mlp_linear(ctx, 2)!
+	relu1 := layers.relu_layer[f64](ctx, [mlp_dims[1]])
+	relu2 := layers.relu_layer[f64](ctx, [mlp_dims[2]])
+	mut x_values := []f64{len: batch * mlp_dims[0]}
+	for b in 0 .. batch {
+		for i in 0 .. mlp_dims[0] {
+			x_values[b * mlp_dims[0] + i] = f64((b * 3 + i * 5) % 17) / 17.0
+		}
+	}
+	mut y_values := []f64{len: batch * mlp_dims[3]}
+	for b in 0 .. batch {
+		for o in 0 .. mlp_dims[3] {
+			y_values[b * mlp_dims[3] + o] = f64((b + o) % 5) / 5.0
+		}
+	}
+	x := ctx.variable(vtl.from_array(x_values, [batch, mlp_dims[0]])!)
+	target := vtl.from_array(y_values, [batch, mlp_dims[3]])!
+	mut loss_value := 0.0
+	for _ in 0 .. warmup_runs {
+		loss_value = train_step(first, second, third, relu1, relu2, objective, x, target)!
+	}
+	mut samples := []f64{len: iterations}
+	for i in 0 .. iterations {
+		started := time.sys_mono_now()
+		loss_value = train_step(first, second, third, relu1, relu2, objective, x, target)!
+		samples[i] = f64(time.sys_mono_now() - started) / 1_000_000.0
+	}
+	// Checksum: loss + sum of the first-layer weight gradient + last-layer bias gradient.
+	checksum := loss_value + grad_checksum(first.weights) + grad_checksum(third.bias)
+	median := median_time_ms(samples)
+	stddev := bu.stddev_time_ms(samples, bu.mean_time_ms(mut samples))
+	println('vtl | mlp_train_step | ${batch}x128-64-64-32 | ${median:.4f} | ${stddev:.4f} | ${checksum:.6f}')
+}
+
+fn train_step(first &layers.LinearLayer[f64], second &layers.LinearLayer[f64], third &layers.LinearLayer[f64], relu1 types.Layer[f64], relu2 types.Layer[f64], objective types.Loss[f64], x &autograd.Variable[f64], target &vtl.Tensor[f64]) !f64 {
+	mut first_weights := first.weights
+	mut first_bias := first.bias
+	mut second_weights := second.weights
+	mut second_bias := second.bias
+	mut third_weights := third.weights
+	mut third_bias := third.bias
+	zero_grad(mut first_weights)
+	zero_grad(mut first_bias)
+	zero_grad(mut second_weights)
+	zero_grad(mut second_bias)
+	zero_grad(mut third_weights)
+	zero_grad(mut third_bias)
+	hidden1 := relu1.forward(first.forward(x)!)!
+	hidden2 := relu2.forward(second.forward(hidden1)!)!
+	prediction := third.forward(hidden2)!
+	mut loss_result := objective.loss(prediction, target)!
+	loss_result.backprop()!
+	return loss_result.value.get_nth(0)
+}
+
+// Data-loading workload: one epoch over a [16384, 64] f64 dataset in batches
+// of 256. Sequential batches are zero-copy views in VTL and PyTorch; permuted
+// batches use the deterministic order (j * 7919) % 16384 and gather a copy.
+// Only batch production is timed; the checksum (first and last element of each
+// batch) is computed outside the timed region.
+const dl_samples = 16384
+const dl_features = 64
+const dl_batch = 256
+
+fn bench_dataload(permuted bool) ! {
+	mut values := []f64{len: dl_samples * dl_features}
+	for i in 0 .. dl_samples {
+		for k in 0 .. dl_features {
+			values[i * dl_features + k] = f64((i * 31 + k * 17) % 1009) / 1009.0
+		}
+	}
+	dataset := vtl.from_array(values, [dl_samples, dl_features])!
+	mut loader := datasets.new_data_loader[f64](dataset, datasets.DataLoaderConfig{
+		batch_size: dl_batch
+		shuffle:    false
+		drop_last:  true
+	})
+	if permuted {
+		mut order := []int{len: dl_samples}
+		for j in 0 .. dl_samples {
+			order[j] = (j * 7919) % dl_samples
+		}
+		loader.indices = order
+	}
+	batches := loader.len()
+	for _ in 0 .. warmup_runs {
+		for b in 0 .. batches {
+			_ = loader.batch(b) or { return error('missing batch ${b}') }
+		}
+	}
+	mut samples := []f64{len: iterations}
+	for i in 0 .. iterations {
+		started := time.sys_mono_now()
+		for b in 0 .. batches {
+			_ = loader.batch(b) or { return error('missing batch ${b}') }
+		}
+		samples[i] = f64(time.sys_mono_now() - started) / 1_000_000.0
+	}
+	mut checksum := 0.0
+	for b in 0 .. batches {
+		batch := loader.batch(b) or { return error('missing batch ${b}') }
+		checksum += batch.get_nth(0) + batch.get_nth(batch.size - 1)
+	}
+	name := if permuted { 'dataload_permuted' } else { 'dataload_sequential' }
+	median := median_time_ms(samples)
+	stddev := bu.stddev_time_ms(samples, bu.mean_time_ms(mut samples))
+	println('vtl | ${name} | ${dl_samples}x${dl_features} b${dl_batch} | ${median:.4f} | ${stddev:.4f} | ${checksum:.6f}')
 }

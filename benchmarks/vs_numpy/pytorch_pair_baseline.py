@@ -93,6 +93,84 @@ def bench_gemm(n):
     report("gemm", f"{n}x{n}", samples, checksum)
 
 
+MLP_DIMS = (128, 64, 64, 32)
+
+
+def mlp_weight(out, inp):
+    o = torch.arange(out, device=device).view(out, 1)
+    i = torch.arange(inp, device=device).view(1, inp)
+    return ((((o * 13 + i * 7) % 101) - 50).double() / 500.0).requires_grad_(True)
+
+
+def mlp_bias(out):
+    o = torch.arange(out, device=device)
+    return ((((o % 7) - 3).double()) / 100.0).view(1, out).clone().requires_grad_(True)
+
+
+def bench_train_step(batch):
+    """Forward + MSE loss + backward of a 128-64-64-32 ReLU MLP (no optimizer)."""
+    params = []
+    for idx in range(3):
+        params.append((mlp_weight(MLP_DIMS[idx + 1], MLP_DIMS[idx]), mlp_bias(MLP_DIMS[idx + 1])))
+    b = torch.arange(batch, device=device).view(batch, 1)
+    x = (((b * 3 + torch.arange(MLP_DIMS[0], device=device).view(1, -1) * 5) % 17).double() / 17.0)
+    y = (((b + torch.arange(MLP_DIMS[3], device=device).view(1, -1)) % 5).double() / 5.0)
+
+    def step():
+        for weight, bias in params:
+            weight.grad = None
+            bias.grad = None
+        hidden = x
+        for idx, (weight, bias) in enumerate(params):
+            hidden = hidden @ weight.t() + bias
+            if idx < 2:
+                hidden = torch.relu(hidden)
+        loss = torch.mean((hidden - y) ** 2)
+        loss.backward()
+        return float(loss)
+
+    loss_value = 0.0
+    for _ in range(WARMUP):
+        loss_value = step()
+    samples, _ = time_op(step)
+    loss_value = step()
+    # Same checksum as the VTL side: loss + sum(dW1) + sum(db3).
+    checksum = loss_value + float(params[0][0].grad.sum()) + float(params[2][1].grad.sum())
+    report("mlp_train_step", f"{batch}x128-64-64-32", samples, checksum)
+
+
+DL_SAMPLES, DL_FEATURES, DL_BATCH = 16384, 64, 256
+
+
+def bench_dataload(permuted):
+    """One epoch of batch production; checksum computed outside the timed region."""
+    i = torch.arange(DL_SAMPLES, device=device).view(-1, 1)
+    k = torch.arange(DL_FEATURES, device=device).view(1, -1)
+    data = (((i * 31 + k * 17) % 1009).double() / 1009.0).contiguous()
+    order = (torch.arange(DL_SAMPLES, device=device) * 7919) % DL_SAMPLES
+    batches = DL_SAMPLES // DL_BATCH
+
+    def epoch():
+        out = []
+        for b in range(batches):
+            lo = b * DL_BATCH
+            if permuted:
+                out.append(data[order[lo:lo + DL_BATCH]])
+            else:
+                out.append(data[lo:lo + DL_BATCH])
+        return out
+
+    for _ in range(WARMUP):
+        epoch()
+    samples, _ = time_op(epoch)
+    checksum = 0.0
+    for batch in epoch():
+        flat = batch.reshape(-1)
+        checksum += float(flat[0]) + float(flat[-1])
+    name = "dataload_permuted" if permuted else "dataload_sequential"
+    report(name, f"{DL_SAMPLES}x{DL_FEATURES} b{DL_BATCH}", samples, checksum)
+
+
 def main():
     global device
     name = os.getenv("PYTORCH_BENCH_DEVICE", "cpu")
@@ -114,6 +192,8 @@ def main():
         "mean": lambda: [bench_stat("mean", n) for n in (100_000, 1_000_000)],
         "tanh": lambda: [bench_tanh(n) for n in (100_000, 1_000_000)],
         "gemm": lambda: [bench_gemm(n) for n in (128, 256, 512)],
+        "train_step": lambda: [bench_train_step(n) for n in (32, 64)],
+        "dataload": lambda: [bench_dataload(False), bench_dataload(True)],
     }
     if command == "all":
         for run in workloads.values():
