@@ -50,6 +50,12 @@ pub fn migrate_checkpoint(data []u8, target_version int) !MigrationResult {
 	}
 	mut applied := []string{}
 	if from_version == 0 {
+		if 'format' in root {
+			existing_format := inference_checkpoint_string(root['format']!, 'format')!
+			if existing_format != inference_checkpoint_format {
+				return error('checkpoint: unsupported format ${existing_format}')
+			}
+		}
 		root['format'] = inference_checkpoint_format
 		root['version'] = inference_checkpoint_version
 		layers := inference_checkpoint_array(inference_checkpoint_field(root, 'layers', 'root')!,

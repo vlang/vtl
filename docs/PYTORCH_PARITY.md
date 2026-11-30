@@ -254,7 +254,9 @@ and first/second moments.
 
 `models.migrate_checkpoint` upgrades legacy (version 0) inference checkpoints
 to the current schema and validates the result before use; `models.parse_map_location`
-accepts only `cpu`, so accelerator remapping fails explicitly; see
+accepts only `cpu`, so accelerator remapping fails explicitly. The inference
+checkpoint load path checks the location and migrates bytes in memory, so a
+legacy payload can be loaded without writing a temporary file; see
 [#739](https://github.com/vlang/vtl/issues/739).
 
 **Next:** Add multi-version migration coverage beyond v0→v1, device remapping
