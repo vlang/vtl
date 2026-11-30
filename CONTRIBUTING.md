@@ -17,9 +17,11 @@ issue BEFORE opening a PR.**
    [`.github/ISSUE_TEMPLATE/feature-request.yml`](.github/ISSUE_TEMPLATE/feature-request.yml)
    (or `bug-report.yml` / `documentation.yml`) so maintainers can align on scope, API shape, and
    target module placement.
-3. **Danger.js Enforcement:** Automated PR checks require every pull request to reference a
-   GitHub issue in its title or description (for example, `Closes #123` or `Refs #123`). PRs
-   without a linked issue fail the Danger check automatically.
+3. **Danger.js Enforcement:** the PR description must contain a closing or reference keyword
+   followed by an issue, for example `Closes #123`, `Fixes #123`, `Resolves #123`, `Refs #123`,
+   `Part of #123`, `owner/repo#123`, or a full issue URL. A bare `#123` (or a PR number in the
+   title) does not count, and neither does text inside HTML comments. PRs without a linked issue
+   fail the Danger check automatically.
 
 ---
 
