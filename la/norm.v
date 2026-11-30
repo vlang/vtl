@@ -207,7 +207,36 @@ fn accumulate_norm2(value f64, scale f64, sum_squares f64) (f64, f64) {
 	return scale, sum_squares + ratio * ratio
 }
 
+@[direct_array_access]
 fn vector_norm2_f64(values []f64) f64 {
+	// Single pass with four independent accumulators. The unscaled sum of
+	// squares is only trusted when it stays comfortably inside the normal range
+	// (this also excludes NaN and infinities); everything else, including
+	// overflow and underflow, falls back to the scaled BLAS routine.
+	n := values.len
+	mut s0 := 0.0
+	mut s1 := 0.0
+	mut s2 := 0.0
+	mut s3 := 0.0
+	mut i := 0
+	for ; i + 4 <= n; i += 4 {
+		a := values[i]
+		b := values[i + 1]
+		c := values[i + 2]
+		d := values[i + 3]
+		s0 += a * a
+		s1 += b * b
+		s2 += c * c
+		s3 += d * d
+	}
+	for ; i < n; i++ {
+		v := values[i]
+		s0 += v * v
+	}
+	total := (s0 + s1) + (s2 + s3)
+	if total >= 1e-280 && total <= 1e280 {
+		return math.sqrt(total)
+	}
 	return blas.dnrm2(values.len, values, 1)
 }
 

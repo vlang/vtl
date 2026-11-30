@@ -140,3 +140,30 @@ fn test_vector_norm_zero_order_counts_nan_as_nonzero() ! {
 	assert vector_norm(values, 0)!.get_nth(0) == 2.0
 	assert math.is_nan(vector_norm(values, 2)!.get_nth(0))
 }
+
+fn test_vector_norm2_single_pass_matches_scaled_reference_and_falls_back() ! {
+	// Lengths straddle the four-way unrolled block and its tail.
+	for n in [1, 2, 3, 4, 5, 8, 13, 100] {
+		mut values := []f64{len: n}
+		mut expected := 0.0
+		for i in 0 .. n {
+			values[i] = f64(i % 7) - 3.5
+			expected += values[i] * values[i]
+		}
+		got := vector_norm_axes(vtl.from_1d[f64](values)!, 2, [0], false)!.get([])
+		assert math.abs(got - math.sqrt(expected)) <= 1e-12 * math.sqrt(expected)
+	}
+	// All-zero input falls below the fast-path range and still returns zero.
+	assert vector_norm_axes(vtl.from_1d[f64]([0.0, 0.0, 0.0])!, 2, [0], false)!.get([]) == 0.0
+	// Mixed tiny and huge entries must not overflow or lose the small part.
+	mixed := vtl.from_1d[f64]([3e-200, 4e-200])!
+	assert math.abs(vector_norm_axes(mixed, 2, [0], false)!.get([]) / 5e-200 - 1.0) < 1e-12
+	// NaN anywhere (also past the unrolled block) propagates; infinity wins otherwise.
+	nan_tail := vtl.from_1d[f64]([1.0, 2.0, 3.0, 4.0, math.nan()])!
+	assert math.is_nan(vector_norm_axes(nan_tail, 2, [0], false)!.get([]))
+	inf_tail := vtl.from_1d[f64]([1.0, 2.0, 3.0, 4.0, math.inf(-1)])!
+	assert math.is_inf(vector_norm_axes(inf_tail, 2, [0], false)!.get([]), 1)
+	// A strided view takes the generic path and agrees with the dense result.
+	base := vtl.from_array[f64]([3.0, 0.0, 4.0, 0.0], [2, 2])!
+	assert vector_norm_axes(base.transpose([1, 0])!, 2, [0, 1], false)!.get([]) == 5.0
+}
