@@ -1,29 +1,42 @@
 # Contributing to VTL
 
-Thank you for contributing to `vlang/vtl`! Please read this guide carefully before writing code or opening a pull request.
+Thank you for contributing to `vlang/vtl`! Please read this guide carefully before writing code
+or opening a pull request.
 
 ---
 
 ## Step 0 — Issue First (Mandatory Policy)
 
-**Every new feature, refactor, API addition, or module change must be discussed in a GitHub issue BEFORE opening a PR.**
+**Every new feature, refactor, API addition, or module change must be discussed in a GitHub
+issue BEFORE opening a PR.**
 
-1. Check [`ROADMAP.md`](ROADMAP.md) and [GitHub Project #8 (Vlang ML Roadmap)](https://github.com/orgs/vlang/projects/8) for an existing scoped issue you can claim.
-2. If no issue exists yet, open one first using [`.github/ISSUE_TEMPLATE/feature-request.yml`](.github/ISSUE_TEMPLATE/feature-request.yml) (or `bug-report.yml` / `documentation.yml`) so maintainers can align on scope, API shape, and target module placement.
-3. **Danger.js Enforcement:** Automated PR checks require every pull request to reference a GitHub issue in its title or description (for example, `Closes #123` or `Refs #123`). PRs without a linked issue fail the Danger check automatically.
+1. Check [`ROADMAP.md`](ROADMAP.md) and [GitHub Project #8 (Vlang ML
+   Roadmap)](https://github.com/orgs/vlang/projects/8) for an existing scoped issue you can
+   claim.
+2. If no issue exists yet, open one first using
+   [`.github/ISSUE_TEMPLATE/feature-request.yml`](.github/ISSUE_TEMPLATE/feature-request.yml)
+   (or `bug-report.yml` / `documentation.yml`) so maintainers can align on scope, API shape, and
+   target module placement.
+3. **Danger.js Enforcement:** Automated PR checks require every pull request to reference a
+   GitHub issue in its title or description (for example, `Closes #123` or `Refs #123`). PRs
+   without a linked issue fail the Danger check automatically.
 
 ---
 
 ## Step 1 — Module Placement & Architecture
 
-Before creating any file, review [`AGENTS.md`](AGENTS.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md):
+Before creating any file, review [`AGENTS.md`](AGENTS.md) and
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md):
 
-- **Do not create new top-level directories or submodules** unless explicitly approved in the linked GitHub issue. Danger.js warns on any PR introducing a new top-level directory or `*/v.mod`.
+- **Do not create new top-level directories or submodules** unless explicitly approved in the
+  linked GitHub issue. Danger.js warns on any PR introducing a new top-level directory or
+  `*/v.mod`.
 - **Place code in canonical modules:**
   - Tensor creation, core ops, dtype/device options -> root `vtl` (`creation.v`, etc.)
   - Backing buffers & accelerator storage -> `storage/`
   - `.npy` / `.npz` dtype & archive logic -> `npy/` / `npz/`
-  - Heterogeneous/record tables -> external companion package ([ADR-0001](docs/adr/0001-structured-array-boundary.md)), not `Tensor[T]`
+  - Heterogeneous/record tables -> external companion package
+    ([ADR-0001](docs/adr/0001-structured-array-boundary.md)), not `Tensor[T]`
   - NN layers, models, losses, optimizers, gates -> `nn/{layers,models,loss,optimizers,gates}/`
   - Internal cuDNN/backend helpers -> `nn/internal/` or `autograd_cuda/`
 
@@ -33,7 +46,8 @@ Before creating any file, review [`AGENTS.md`](AGENTS.md) and [`docs/ARCHITECTUR
 
 VTL uses `main` as its default branch and standard `git` + GitHub CLI (`gh`) workflows.
 
-1. Fork `https://github.com/vlang/vtl` (so your fork lives at `https://github.com/YOUR_GITHUB_USERNAME/vtl`) and clone it:
+1. Fork `https://github.com/vlang/vtl` (so your fork lives at
+   `https://github.com/YOUR_GITHUB_USERNAME/vtl`) and clone it:
 
 ```bash
 gh repo fork vlang/vtl --clone
@@ -57,13 +71,15 @@ git fetch upstream
 git checkout -b feat/123-short-description upstream/main
 ```
 
-3. Commit logical changes with area-prefixed imperative subjects (`nn:`, `autograd:`, `la:`, `docs:`, `tests:`, `ci:`, `bench:`):
+3. Commit logical changes with area-prefixed imperative subjects (`nn:`, `autograd:`, `la:`,
+   `docs:`, `tests:`, `ci:`, `bench:`):
 
 ```bash
 git commit -m "nn: validate Conv2D stride before allocation (#123)"
 ```
 
-4. Rebase cleanly on `upstream/main` before pushing, then push to your fork and open a PR referencing the issue:
+4. Rebase cleanly on `upstream/main` before pushing, then push to your fork and open a PR
+   referencing the issue:
 
 ```bash
 git pull --rebase upstream main
@@ -77,7 +93,9 @@ gh pr create --repo vlang/vtl --title "nn: validate Conv2D stride (#123)" --body
 
 ### Formatting & Public Documentation
 - Format all V files before committing (`v fmt -w .`).
-- Every `pub fn`, `pub struct`, `pub interface`, `pub enum`, `pub type`, and `pub const` outside tests/examples/benchmarks/bindings **MUST** have an immediate `//` doc comment on the line directly above it (skipping `@[...]` attributes).
+- Every `pub fn`, `pub struct`, `pub interface`, `pub enum`, `pub type`, and `pub const` outside
+  tests/examples/benchmarks/bindings **MUST** have an immediate `//` doc comment on the line
+  directly above it (skipping `@[...]` attributes).
 - Verify zero missing docs locally:
 
 ```bash
@@ -86,15 +104,23 @@ python3 tools/audit_public_docs.py --summary
 ```
 
 ### Compiler & Backend Contracts
-- **`voidptr` Generic-Interface Rule:** Keep graph and layer dispatch (`autograd.BackwardFn` in `autograd/gate.v`, `nn.types.Layer[T]` callbacks in `nn/types/layer.v`) on `voidptr` at storage/dispatch edges to prevent V generic specialization drift between `f32` and `f64`.
-- **Non-Generic CUDA C-Call Boundary:** In `nn/internal/cudnn_norm_pool_d_cuda.v`, use direct C runtime calls (`C.cudaMalloc`, `C.cudaMemcpy`, `C.cudaFree`) and `cudnn_tensor_format_nchw = 0` (`docs/VSL_VTL_CUDA.md`).
-- **Paired `_d_*` / `_notd_*` Stubs:** Every `_d_<flag>.v` file (`cuda`, `vulkan`, `vcl`, `vsl_lapack_lapacke`) called from shared code must have a matching `_notd_<flag>.v` stub with identical signatures so default CPU builds always compile.
-- **Safety:** Validate shapes, dtypes, `i64` allocation byte counts, and confine archive/checkpoint paths against traversal (`..`, absolute paths).
+- **`voidptr` Generic-Interface Rule:** Keep graph and layer dispatch (`autograd.BackwardFn` in
+  `autograd/gate.v`, `nn.types.Layer[T]` callbacks in `nn/types/layer.v`) on `voidptr` at
+  storage/dispatch edges to prevent V generic specialization drift between `f32` and `f64`.
+- **Non-Generic CUDA C-Call Boundary:** In `nn/internal/cudnn_norm_pool_d_cuda.v`, use direct C
+  runtime calls (`C.cudaMalloc`, `C.cudaMemcpy`, `C.cudaFree`) and `cudnn_tensor_format_nchw =
+  0` (`docs/VSL_VTL_CUDA.md`).
+- **Paired `_d_*` / `_notd_*` Stubs:** Every `_d_<flag>.v` file (`cuda`, `vulkan`, `vcl`,
+  `vsl_lapack_lapacke`) called from shared code must have a matching `_notd_<flag>.v` stub with
+  identical signatures so default CPU builds always compile.
+- **Safety:** Validate shapes, dtypes, `i64` allocation byte counts, and confine
+  archive/checkpoint paths against traversal (`..`, absolute paths).
 
 ### Test-Writing Conventions (Avoid the `or { return }` Trap)
 - Tests live next to modules (`*_test.v`) or under `tests/` and `autograd_tests/`.
 - Use tolerance-based checks for floating-point assertions (`math.abs(a - b) < 1e-6`).
-- **Never put multiple `or { return }` blocks inside a single `fn test_*` function.** The first early `return` silently skips every assertion after it:
+- **Never put multiple `or { return }` blocks inside a single `fn test_*` function.** The first
+  early `return` silently skips every assertion after it:
 
 ```v ignore
 // BAD: the second assertion becomes dead code if the first returns early
@@ -121,7 +147,10 @@ fn test_parse_shape_rejects_negative() {
 
 ## Step 4 — Local Verification Checklist Before Opening a PR
 
-Full `v test vtl` can spike **10–20+ GB RAM** during parallel compilation ([`docs/DEV_LIGHTWEIGHT.md`](docs/DEV_LIGHTWEIGHT.md)). Always check that no other `v` process is running, serialize V commands one at a time, and run from the parent directory containing `vtl` and `vsl` (e.g., `~/.vmodules`):
+Full `v test vtl` can spike **10–20+ GB RAM** during parallel compilation
+([`docs/DEV_LIGHTWEIGHT.md`](docs/DEV_LIGHTWEIGHT.md)). Always check that no other `v` process
+is running, serialize V commands one at a time, and run from the parent directory containing
+`vtl` and `vsl` (e.g., `~/.vmodules`):
 
 ```bash
 # 1. Confirm no other V process is running
@@ -159,4 +188,5 @@ systemd-run --user --scope --quiet --working-directory="$HOME/.vmodules" \
 
 - English only for commits, PR titles/bodies, issues, and documentation.
 - Keep PRs focused (Danger.js warns above 800 changed lines or 20 files).
-- Fill out every section of [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) when opening your PR.
+- Fill out every section of
+  [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) when opening your PR.

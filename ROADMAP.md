@@ -2,16 +2,22 @@
 
 > **How to contribute to this roadmap:** Pick an open scoped issue below—or open a new feature issue using the [Feature Request template](.github/ISSUE_TEMPLATE/feature-request.yml)—and align on scope and module placement with maintainers **before writing code or opening a PR**. Active planning across `vlang/vsl` and `vlang/vtl` is tracked on **[GitHub Project #8 (Vlang ML Roadmap)](https://github.com/orgs/vlang/projects/8)**. See [`AGENTS.md`](AGENTS.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), and [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-**Repository:** [vlang/vtl](https://github.com/vlang/vtl) · **VSL Backend:** [vlang/vsl](https://github.com/vlang/vsl) · **ML Status Notes:** [`docs/ML_ROADMAP.md`](docs/ML_ROADMAP.md) · **Parity Trackers:** [`docs/NUMPY_PARITY.md`](docs/NUMPY_PARITY.md) · [`docs/PYTORCH_PARITY.md`](docs/PYTORCH_PARITY.md)
+**Repository:** [vlang/vtl](https://github.com/vlang/vtl) · **VSL Backend:**
+[vlang/vsl](https://github.com/vlang/vsl) · **ML Status Notes:**
+[`docs/ML_ROADMAP.md`](docs/ML_ROADMAP.md) · **Parity Trackers:**
+[`docs/NUMPY_PARITY.md`](docs/NUMPY_PARITY.md) ·
+[`docs/PYTORCH_PARITY.md`](docs/PYTORCH_PARITY.md)
 
 ---
 
 ## Recently Shipped Milestones
 
-- **Public Documentation Zero Debt (`142d6856`):** Achieved `missing_public_docs=0` across all public VTL declarations via `tools/audit_public_docs.py`.
+- **Public Documentation Zero Debt (`142d6856`):** Achieved `missing_public_docs=0` across all
+  public VTL declarations via `tools/audit_public_docs.py`.
 - **Tensor Core, Shape & Sparse Foundations:**
   - Owning contiguous tensor clones (`#911`)
-  - Audited tensor shape operator semantics and contract tests (`#930`, [`docs/OPERATOR_SEMANTICS.md`](docs/OPERATOR_SEMANTICS.md))
+  - Audited tensor shape operator semantics and contract tests (`#930`,
+    [`docs/OPERATOR_SEMANTICS.md`](docs/OPERATOR_SEMANTICS.md))
   - Validated COO sparse tensor format with dense round-trip (`#906`)
   - BLAS `dgemm` acceleration for complex128 matrix multiplication (`#902`)
 - **Autograd, Mixed Precision & Optimizers:**
@@ -23,23 +29,33 @@
   - Opt-in CPU timing and memory profiler in `profiler/` (`#908`)
   - INT8 quantization and CUDA INT8 Conv2D inference (`#903`)
   - Vulkan `f32` sequential ReLU/Sigmoid inference residency (`#797`, closed)
-  - CUDA forward/backward (`Linear`, `Conv2D`, `BatchNorm2D`, `MaxPool2D`, `f64` `Dropout`) and persistent `DeviceSession` Adam slots (`docs/DEVICE_MEMORY.md`)
-- **Benchmarks:** Matched VTL vs PyTorch CPU benchmark pair (`#905`) and matched `tanh` workload in `benchmarks/vs_numpy/` (`#925`).
+  - CUDA forward/backward (`Linear`, `Conv2D`, `BatchNorm2D`, `MaxPool2D`, `f64` `Dropout`) and
+    persistent `DeviceSession` Adam slots (`docs/DEVICE_MEMORY.md`)
+- **Benchmarks:** Matched VTL vs PyTorch CPU benchmark pair (`#905`) and matched `tanh` workload
+  in `benchmarks/vs_numpy/` (`#925`).
 
 ---
 
 ## Active Priority Tracks
 
-1. **Lockstep Release `v0.2.0-beta.3`:** Coordinate `v.mod` manifest bump, paired validation via `tools/check_paired_release.py` against `vsl@v0.2.0-beta.3`, and full scoped test verification (`docs/PAIRED_RELEASES.md`).
-2. **Unified NumPy & PyTorch Benchmark Matrix (`#729`, `#771`):** Reproducible `-prod` CPU/GPU benchmark comparisons across NumPy and PyTorch with automated PR regression checks.
-3. **GPU Optimization, OpenCL & Execution Planning (`#758`, `#750`, `#740`, `#741`):** Resident CUDA optimizer state across steps, OpenCL/VCL tensor compute and NN dispatch, graph capture/fusion, and tensor memory planning.
-4. **Maintainer DX & PR Governance:** Issue-first workflow, `AGENTS.md`, `docs/ARCHITECTURE.md`, fork-safe Danger.js enforcement, and Project #8 synchronization.
+1. **Lockstep Release `v0.2.0-beta.3`:** Coordinate `v.mod` manifest bump, paired validation via
+   `tools/check_paired_release.py` against `vsl@v0.2.0-beta.3`, and full scoped test
+   verification (`docs/PAIRED_RELEASES.md`).
+2. **Unified NumPy & PyTorch Benchmark Matrix (`#729`, `#771`):** Reproducible `-prod` CPU/GPU
+   benchmark comparisons across NumPy and PyTorch with automated PR regression checks.
+3. **GPU Optimization, OpenCL & Execution Planning (`#758`, `#750`, `#740`, `#741`):** Resident
+   CUDA optimizer state across steps, OpenCL/VCL tensor compute and NN dispatch, graph
+   capture/fusion, and tensor memory planning.
+4. **Maintainer DX & PR Governance:** Issue-first workflow, `AGENTS.md`, `docs/ARCHITECTURE.md`,
+   fork-safe Danger.js enforcement, and Project #8 synchronization.
 
 ---
 
 ## Open Scoped Issues by Domain
 
-Every open feature issue below maps to canonical existing directories (`AGENTS.md`, `docs/ARCHITECTURE.md`). Do not introduce new top-level directories without explicit issue approval.
+Every open feature issue below maps to canonical existing directories (`AGENTS.md`,
+`docs/ARCHITECTURE.md`). Do not introduce new top-level directories without explicit issue
+approval.
 
 ### Tensor Core, Creation, Dtypes & Complex
 | Issue | Scope | Canonical Target |
@@ -95,7 +111,9 @@ Every open feature issue below maps to canonical existing directories (`AGENTS.m
 
 ## Project Board Synchronization
 
-All open and closed roadmap items across `vlang/vsl` and `vlang/vtl` are tracked on **[GitHub Project #8](https://github.com/orgs/vlang/projects/8)**. Maintainers synchronize open/closed issue states with:
+All open and closed roadmap items across `vlang/vsl` and `vlang/vtl` are tracked on **[GitHub
+Project #8](https://github.com/orgs/vlang/projects/8)**. Maintainers synchronize open/closed
+issue states with:
 
 ```bash
 ./.github/scripts/sync-ml-project-8.sh
@@ -119,7 +137,8 @@ Requires `gh` CLI authentication with `read:project` and `project` scopes.
 
 ## Benchmark Strategy
 
-All benchmarks compare VTL against NumPy and PyTorch using equivalent inputs, dtypes, and thread limits (`OPENBLAS_NUM_THREADS` / `VJOBS`):
+All benchmarks compare VTL against NumPy and PyTorch using equivalent inputs, dtypes, and thread
+limits (`OPENBLAS_NUM_THREADS` / `VJOBS`):
 
 ```v ignore
 import vtl
@@ -130,5 +149,9 @@ b := vtl.random[f64](0.0, 1.0, [1024, 1024], vtl.TensorData{})
 _ = la.matmul(a, b)!
 ```
 
-- **Compile separately with `-prod`:** Never time `v run`; compile with `-prod -no-prod-options -cflags -O3 -cflags -fno-lto` (plus `-cflags "-march=native"` locally) and execute the binary separately.
-- **CI Budget Gate:** `.github/workflows/benchmark-pr-comment.yml` runs matched VTL vs NumPy workloads and fails if `f32` or `f64` CBLAS 512×512 GEMM is more than **3× slower** than NumPy (unless labeled `performance-exempt`).
+- **Compile separately with `-prod`:** Never time `v run`; compile with `-prod -no-prod-options
+  -cflags -O3 -cflags -fno-lto` (plus `-cflags "-march=native"` locally) and execute the binary
+  separately.
+- **CI Budget Gate:** `.github/workflows/benchmark-pr-comment.yml` runs matched VTL vs NumPy
+  workloads and fails if `f32` or `f64` CBLAS 512×512 GEMM is more than **3× slower** than NumPy
+  (unless labeled `performance-exempt`).
