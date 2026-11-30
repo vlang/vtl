@@ -11,6 +11,14 @@ loss.backprop()!
 optimizer.update()!
 ```
 
+`step_group_learning_rates` advances a scheduler across parameter groups. It
+computes and validates every group's new rate before applying any of them, and
+an apply callback writes each rate to the concrete optimizer. Pass each group's
+fixed base rate (not its already-decayed current rate) and an absolute training
+step: schedulers such as `StepLR.next_lr` include the cumulative decay exponent,
+so feeding them a decayed rate would compound the decay on consecutive steps.
+Retain the base rates across calls, as PyTorch does.
+
 See the [optimizer tutorial](../../docs/TUTORIAL_OPTIMIZERS.md) for end-to-end
 training examples and [neural network tutorial](../../docs/TUTORIAL_NEURAL_NETWORKS.md)
 for `Sequential` models.
@@ -138,6 +146,20 @@ systemd-run --user --scope --quiet --property=MemoryMax=768M \
   --property=MemorySwapMax=0 --setenv=VJOBS=2 -- \
   v -prod test ./vtl/nn/optimizers
 ```
+
+To run just the scheduler-step tests from the same V module workspace:
+
+```sh
+cd ~/.vmodules
+VJOBS=1 v -cc gcc test ./vtl/nn/optimizers/scheduler_step_test.v
+```
+
+Use the `vtl/...` path from the module workspace (install the checkout as
+`~/.vmodules/vtl` first). Invoking the same file by its in-repository path
+(`nn/optimizers/scheduler_step_test.v`) from the checkout root is not a
+supported invocation: V then treats the checkout itself as the imported `vtl`
+module, and generated C can reference undefined `vtl__storage__CpuStorage_*`
+types (or fail to resolve the `vtl` imports) before any test executes.
 
 In constrained environments, run each command under a systemd scope with an
 appropriate `MemoryMax`.
