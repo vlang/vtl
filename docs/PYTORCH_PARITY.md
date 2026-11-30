@@ -85,10 +85,10 @@ tensor or differentiable-variable functions over an input axis, with
 negative-axis support, output-axis insertion relative to the callback result,
 shape validation, and functions that return either vectors or scalar-shaped
 tensors. They intentionally do not yet transform module state or randomness.
-`autograd.jacobian` returns analytic `[output_size, input_size]` derivatives by
-re-evaluating the callback on a fresh graph for each output element; see
-[#784](https://github.com/vlang/vtl/issues/784). It is correct but not
-vectorized and does not transform module state or randomness.
+`autograd.jacobian` returns analytic derivatives with shape
+`output_shape + input_shape` by re-evaluating the callback on a fresh graph for
+each output element; see [#784](https://github.com/vlang/vtl/issues/784). It is
+correct but not vectorized and does not transform module state or randomness.
 
 **Next:** Expand operation coverage and add gradient APIs and graph controls
 comparable to `torch.autograd`, including higher-order gradients and retained
