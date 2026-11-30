@@ -32,3 +32,11 @@ pub fn cuda_backward_enabled() bool {
 pub fn cuda_optimizer_enabled() bool {
 	return os.getenv('VTL_USE_CUDA') == '1' && os.getenv('VTL_CUDA_OPTIMIZER') == '1'
 }
+
+// cuda_optimizer_resident keeps Adam m/v/theta on the device between steps.
+// CPU tensors are refreshed only through an explicit checkpoint sync. It is
+// opt-in so existing callers keep the per-step download behavior.
+@[inline]
+pub fn cuda_optimizer_resident() bool {
+	return cuda_optimizer_enabled() && os.getenv('VTL_CUDA_OPTIMIZER_RESIDENT') == '1'
+}
