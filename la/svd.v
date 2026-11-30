@@ -105,21 +105,20 @@ fn matrix_svd_tall(data []f64, rows int, columns int, full bool) !SvdFactors {
 		}
 	}
 	mut right := identity_f64(columns)
+	mut norms := []f64{len: columns}
 	mut converged := false
 	for _ in 0 .. 100 {
+		// Recompute the cached squared norms once per sweep so the analytic
+		// updates below cannot drift across sweeps.
+		for column in 0 .. columns {
+			norms[column] = unsafe { column_dot(&work[column * rows], &work[column * rows], rows) }
+		}
 		mut rotated := false
 		for p in 0 .. columns {
 			for q in p + 1 .. columns {
-				mut alpha := 0.0
-				mut beta := 0.0
-				mut gamma := 0.0
-				for row in 0 .. rows {
-					x := work[p * rows + row]
-					y := work[q * rows + row]
-					alpha += x * x
-					beta += y * y
-					gamma += x * y
-				}
+				alpha := norms[p]
+				beta := norms[q]
+				gamma := unsafe { column_dot(&work[p * rows], &work[q * rows], rows) }
 				if gamma == 0 || math.abs(gamma) <= 1e-14 * math.sqrt(alpha * beta) {
 					continue
 				}
@@ -130,22 +129,13 @@ fn matrix_svd_tall(data []f64, rows int, columns int, full bool) !SvdFactors {
 				}
 				cosine := 1 / math.sqrt(1 + tangent * tangent)
 				sine := cosine * tangent
-				for row in 0 .. rows {
-					p_index := p * rows + row
-					q_index := q * rows + row
-					x := work[p_index]
-					y := work[q_index]
-					work[p_index] = cosine * x - sine * y
-					work[q_index] = sine * x + cosine * y
+				unsafe {
+					column_rotate(&work[p * rows], &work[q * rows], rows, cosine, sine)
+					column_rotate(&right[p * columns], &right[q * columns], columns, cosine,
+						sine)
 				}
-				for row in 0 .. columns {
-					p_index := p * columns + row
-					q_index := q * columns + row
-					x := right[p_index]
-					y := right[q_index]
-					right[p_index] = cosine * x - sine * y
-					right[q_index] = sine * x + cosine * y
-				}
+				norms[p] = alpha - tangent * gamma
+				norms[q] = beta + tangent * gamma
 				rotated = true
 			}
 		}
@@ -194,6 +184,43 @@ fn matrix_svd_tall(data []f64, rows int, columns int, full bool) !SvdFactors {
 	}
 	sorted_u = orthogonal_completion(sorted_u, rows, columns, u_columns)
 	return SvdFactors{ values: sorted_values, u: sorted_u, vt: sorted_vt }
+}
+
+// column_dot returns the dot product of two contiguous columns using four
+// independent accumulators.
+@[direct_array_access; unsafe]
+fn column_dot(x &f64, y &f64, n int) f64 {
+	mut s0 := 0.0
+	mut s1 := 0.0
+	mut s2 := 0.0
+	mut s3 := 0.0
+	mut i := 0
+	unsafe {
+		for ; i + 4 <= n; i += 4 {
+			s0 += x[i] * y[i]
+			s1 += x[i + 1] * y[i + 1]
+			s2 += x[i + 2] * y[i + 2]
+			s3 += x[i + 3] * y[i + 3]
+		}
+		for ; i < n; i++ {
+			s0 += x[i] * y[i]
+		}
+	}
+	return (s0 + s1) + (s2 + s3)
+}
+
+// column_rotate applies the plane rotation (x, y) <- (c*x - s*y, s*x + c*y)
+// to two contiguous columns in place.
+@[direct_array_access; unsafe]
+fn column_rotate(x &f64, y &f64, n int, cosine f64, sine f64) {
+	unsafe {
+		for i in 0 .. n {
+			a := x[i]
+			b := y[i]
+			x[i] = cosine * a - sine * b
+			y[i] = sine * a + cosine * b
+		}
+	}
 }
 
 fn orthogonal_completion(input []f64, rows int, input_columns int, output_columns int) []f64 {
