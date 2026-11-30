@@ -230,3 +230,48 @@ fn test_qr_complex_rejects_cancellation_dependent_columns() ! {
 	}
 	assert false, 'rank-two cancellation matrix should be rejected'
 }
+
+// Forming ||column|| as scale * unit_norm overflows for this finite matrix,
+// even though Q = I and R = input are perfectly representable.
+fn test_qr_complex_factors_large_finite_triangular_matrix() ! {
+	large := 1.1e308
+	input := vtl.from_array([
+		vcomplex.complex(1, 0),
+		vcomplex.complex(0, 0),
+		vcomplex.complex(large, 0),
+		vcomplex.complex(0, 0),
+		vcomplex.complex(1, 0),
+		vcomplex.complex(large, 0),
+		vcomplex.complex(0, 0),
+		vcomplex.complex(0, 0),
+		vcomplex.complex(large, 0),
+	], [3, 3])!
+	q, r := qr_complex(input)!
+	for i in 0 .. 3 {
+		for j in 0 .. 3 {
+			expected_q := if i == j { vcomplex.complex(1, 0) } else { vcomplex.Complex{} }
+			assert qr_close(q.get_nth[vcomplex.Complex](i * 3 + j), expected_q, 1e-12), 'Q not identity at ${i},${j}'
+			assert qr_close_relative(r.get_nth[vcomplex.Complex](i * 3 + j), input.get_nth[vcomplex.Complex](i * 3 + j),
+				1e-12), 'R differs from input at ${i},${j}'
+		}
+	}
+}
+
+// Projections on subnormal columns round the correction away, so two identical
+// subnormal columns can otherwise pass the dependence check.
+fn test_qr_complex_rejects_identical_subnormal_columns() ! {
+	t := math.smallest_non_zero_f64
+	input := vtl.from_array([
+		vcomplex.complex(t, 0),
+		vcomplex.complex(t, 0),
+		vcomplex.complex(t, 0),
+		vcomplex.complex(t, 0),
+		vcomplex.complex(t, 0),
+		vcomplex.complex(t, 0),
+	], [3, 2])!
+	qr_complex(input) or {
+		assert err.msg().contains('linearly dependent'), 'unexpected error: ${err.msg()}'
+		return
+	}
+	assert false, 'identical subnormal columns should be rejected'
+}

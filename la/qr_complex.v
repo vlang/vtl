@@ -39,21 +39,27 @@ pub fn qr_complex(input &vtl.Tensor[vcomplex.Complex]) !(&vtl.Tensor[vcomplex.Co
 			column[k] = value
 		}
 		column_scale := complex_column_norm(column)
-		column_norm := column_scale.scale * column_scale.unit_norm
-		if column_norm == 0.0 {
+		if column_scale.unit_norm == 0.0 {
 			return error('qr_complex: columns are linearly dependent')
 		}
-		if math.is_nan(column_norm) || math.is_inf(column_norm, 0) {
-			return error('qr_complex: input values must be finite')
+		// Project in units of the column's largest component: at subnormal
+		// scale the correction would round away, and scale * unit_norm would
+		// overflow for large finite columns. R is rescaled to the original
+		// units after each projection.
+		mut scaled := []vcomplex.Complex{len: rows}
+		for k in 0 .. rows {
+			scaled[k] = vcomplex.complex(column[k].re / column_scale.scale,
+				column[k].im / column_scale.scale)
 		}
 		for i in 0 .. j {
 			mut projection := vcomplex.Complex{}
 			for k in 0 .. rows {
-				projection = projection + q_data[k * columns + i].conjugate() * column[k]
+				projection = projection + q_data[k * columns + i].conjugate() * scaled[k]
 			}
-			r_data[i * columns + j] = projection
+			r_data[i * columns + j] = vcomplex.complex(projection.re * column_scale.scale,
+				projection.im * column_scale.scale)
 			for k in 0 .. rows {
-				column[k] = column[k] - q_data[k * columns + i] * projection
+				scaled[k] = scaled[k] - q_data[k * columns + i] * projection
 			}
 		}
 		// Reorthogonalize only after the first sweep is complete: projecting
@@ -62,30 +68,34 @@ pub fn qr_complex(input &vtl.Tensor[vcomplex.Complex]) !(&vtl.Tensor[vcomplex.Co
 		for i in 0 .. j {
 			mut correction := vcomplex.Complex{}
 			for k in 0 .. rows {
-				correction = correction + q_data[k * columns + i].conjugate() * column[k]
+				correction = correction + q_data[k * columns + i].conjugate() * scaled[k]
 			}
-			r_data[i * columns + j] = r_data[i * columns + j] + correction
+			current := r_data[i * columns + j]
+			r_data[i * columns + j] = vcomplex.complex(current.re + correction.re * column_scale.scale,
+				current.im + correction.im * column_scale.scale)
 			for k in 0 .. rows {
-				column[k] = column[k] - q_data[k * columns + i] * correction
+				scaled[k] = scaled[k] - q_data[k * columns + i] * correction
 			}
 		}
 
-		residual_scale := complex_column_norm(column)
-		residual_norm := residual_scale.scale * residual_scale.unit_norm
+		residual_scale := complex_column_norm(scaled)
+		// Both factors are dimensionless and bounded, so this ratio cannot
+		// overflow even when the original column norm is not representable.
+		relative := (residual_scale.scale / column_scale.unit_norm) * residual_scale.unit_norm
+		if relative <= 1e-12 {
+			return error('qr_complex: columns are linearly dependent')
+		}
+		residual_norm := column_scale.scale * residual_scale.scale * residual_scale.unit_norm
 		if math.is_nan(residual_norm) || math.is_inf(residual_norm, 0) {
 			return error('qr_complex: input values must be finite')
 		}
-		if residual_norm <= 1e-12 * column_norm {
-			return error('qr_complex: columns are linearly dependent')
-		}
-		diagonal := vcomplex.complex(residual_norm, 0.0)
-		r_data[j * columns + j] = diagonal
+		r_data[j * columns + j] = vcomplex.complex(residual_norm, 0.0)
 		for k in 0 .. rows {
 			// Normalize from the scaled components: for subnormal columns
 			// scale * unit_norm rounds back to scale, so dividing by it would
 			// leave Q with a squared norm above one.
-			q_data[k * columns + j] = vcomplex.complex((column[k].re / residual_scale.scale) / residual_scale.unit_norm,
-				(column[k].im / residual_scale.scale) / residual_scale.unit_norm)
+			q_data[k * columns + j] = vcomplex.complex((scaled[k].re / residual_scale.scale) / residual_scale.unit_norm,
+				(scaled[k].im / residual_scale.scale) / residual_scale.unit_norm)
 		}
 	}
 
