@@ -12,7 +12,7 @@ pub mut:
 	d_work   compute.GpuBufF64
 	d_theta  compute.GpuBufF64
 	n        int
-	gpu_sync bool // m,v,theta resident on GPU; skip H→D on next step
+	gpu_sync bool // m,v resident on GPU; theta is mirrored to CPU every step
 }
 
 struct DeviceOptimizerState {
@@ -58,18 +58,40 @@ pub fn (mut s DeviceSession) reset_optimizer_state() {
 	}
 }
 
+// optimizer_slot_synced reports whether a slot already holds initialized
+// device state. It never allocates optimizer state as a side effect.
+pub fn (s &DeviceSession) optimizer_slot_synced(slot int) bool {
+	if !s.enabled || s.optimizer_state == unsafe { nil } || slot < 0 {
+		return false
+	}
+	st := unsafe { &DeviceOptimizerState(s.optimizer_state) }
+	if slot >= st.slots.len {
+		return false
+	}
+	return st.slots[slot].gpu_sync && st.slots[slot].n > 0
+}
+
 // sync_optimizer_slot_f64 downloads a resident slot's moment and parameter
 // buffers for checkpointing or CPU access. It is the explicit synchronization
-// point that resident-mode training uses instead of a per-step download.
+// point that resident-mode training uses instead of a per-step moment download.
 pub fn (mut s DeviceSession) sync_optimizer_slot_f64(slot int, mut m []f64, mut v []f64,
 	mut theta []f64) ! {
-	st := s.opt_state_mut()
+	if !s.enabled {
+		return error('device session: CUDA is not enabled for optimizer sync')
+	}
+	if s.optimizer_state == unsafe { nil } {
+		return error('device session: optimizer slot ${slot} is not registered')
+	}
+	st := unsafe { &DeviceOptimizerState(s.optimizer_state) }
 	if slot < 0 || slot >= st.slots.len {
 		return error('device session: optimizer slot ${slot} is not registered')
 	}
 	mut sl := &st.slots[slot]
 	if sl.n <= 0 {
 		return error('device session: optimizer slot ${slot} has no buffers')
+	}
+	if !sl.gpu_sync {
+		return error('device session: optimizer slot ${slot} has not been initialized on the device')
 	}
 	if m.len != sl.n || v.len != sl.n || theta.len != sl.n {
 		return error('device session: expected buffers of length ${sl.n} for optimizer slot ${slot}')

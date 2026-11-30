@@ -66,10 +66,13 @@ coverage but does not keep this operation device-resident.
 - **Phase 4**: Adam on GPU with persistent m/v/θ in `DeviceSession` — done
 
 A Phase 4 follow-up is tracked in [#758](https://github.com/vlang/vtl/issues/758):
-opt-in `VTL_CUDA_OPTIMIZER_RESIDENT=1` keeps Adam m/v/theta on the device
-between steps, and `optimizers.sync_optimizer_state_f64(session, slot, mut m,
-mut v, mut theta)` is the explicit checkpoint/CPU-access sync. Without the
-flag, the legacy per-step download remains.
+opt-in `VTL_CUDA_OPTIMIZER_RESIDENT=1` keeps Adam moments on the device
+between steps while mirroring theta to the CPU parameter tensor every step
+(`LinearLayer` reads `Variable.value`). `optimizers.sync_optimizer_state_f64`
+is the explicit checkpoint/CPU-access sync and requires an initialized slot.
+Without the flag, the legacy per-step download remains. A CUDA failure after
+residency is established returns an error instead of silently applying a CPU
+step to stale moments.
 
 See [DEV_LIGHTWEIGHT.md](DEV_LIGHTWEIGHT.md) for safe test commands.
 
