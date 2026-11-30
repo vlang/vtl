@@ -47,19 +47,23 @@ fn test_borrow_rejects_overlapping_strides() ! {
 	assert false, 'overlapping strides should be rejected'
 }
 
-fn test_borrow_rejects_invalid_arguments() ! {
+fn test_borrow_rejects_rank_mismatch() ! {
 	buffer.borrow([f64(1)], [1], [1, 1], 0, true) or {
 		assert err.msg().contains('same rank')
 		return
 	}
 	assert false, 'rank mismatch should be rejected'
+}
 
+fn test_borrow_rejects_non_positive_stride() ! {
 	buffer.borrow([f64(1)], [1], [0], 0, true) or {
 		assert err.msg().contains('positive')
 		return
 	}
 	assert false, 'non-positive stride should be rejected'
+}
 
+fn test_borrow_rejects_negative_offset() ! {
 	buffer.borrow([f64(1)], [1], [1], -1, true) or {
 		assert err.msg().contains('non-negative')
 		return
