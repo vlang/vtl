@@ -37,13 +37,15 @@ fn test_unknown_device_is_rejected() ! {
 	assert false, 'unknown device should be rejected'
 }
 
-fn test_bad_ordinals_are_rejected() ! {
+fn test_non_numeric_ordinal_is_rejected() ! {
 	vtl.parse_device('cuda:abc') or {
 		assert err.msg().contains('invalid device index')
 		return
 	}
 	assert false, 'non-numeric index should be rejected'
+}
 
+fn test_negative_ordinal_is_rejected() ! {
 	vtl.parse_device('vulkan:-1') or {
 		assert err.msg().contains('non-negative')
 		return
