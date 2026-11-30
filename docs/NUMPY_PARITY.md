@@ -861,8 +861,12 @@ masked positions stay masked and contribute their operation's identity to the
 running accumulator. Explicit output accumulator types are available for both
 operations. See the [masked data tutorial](./TUTORIAL_MASKED_DATA.md).
 
-**Remaining:** additional masked statistics and interoperability with
-autograd and neural-network operations. NaN-aware
+`autograd.Variable.masked_sum` reduces a differentiable tensor while
+suppressing gradients at missing positions, including non-finite payloads;
+see [#727](https://github.com/vlang/vtl/issues/727).
+
+**Remaining:** additional masked statistics, masked normalization and loss
+paths, and broader neural-network interoperability. NaN-aware
 reductions are separate and do not automatically treat NaN as masked data.
 
 ### Structured and record arrays
