@@ -171,9 +171,7 @@ fn test_qr_complex_reorthogonalizes_across_all_earlier_columns() ! {
 		vcomplex.complex(10 + 1e-10, 0),
 	], [3, 3])!
 
-	q, _ := qr_complex(input) or {
-		return
-	}
+	q, _ := qr_complex(input)!
 	for i in 0 .. 3 {
 		for j in 0 .. 3 {
 			mut inner := vcomplex.Complex{}
@@ -185,6 +183,17 @@ fn test_qr_complex_reorthogonalizes_across_all_earlier_columns() ! {
 			assert qr_close(inner, expected, 1e-10), 'Q not orthonormal at ${i},${j}: ${inner}'
 		}
 	}
+}
+
+fn test_qr_complex_normalizes_subnormal_complex_scalar() ! {
+	t := math.smallest_non_zero_f64
+	input := vtl.from_array([vcomplex.complex(t, t)], [1, 1])!
+	q, r := qr_complex(input)!
+	q0 := q.get_nth[vcomplex.Complex](0)
+	r0 := r.get_nth[vcomplex.Complex](0)
+	squared_norm := q0.re * q0.re + q0.im * q0.im
+	assert math.abs(squared_norm - 1.0) < 1e-12, 'Q column not normalized: ${squared_norm}'
+	assert !math.is_nan(r0.re) && !math.is_inf(r0.re, 0), 'R is not finite: ${r0}'
 }
 
 fn test_qr_complex_rejects_non_finite_inputs() ! {

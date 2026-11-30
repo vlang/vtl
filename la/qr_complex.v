@@ -38,7 +38,8 @@ pub fn qr_complex(input &vtl.Tensor[vcomplex.Complex]) !(&vtl.Tensor[vcomplex.Co
 			}
 			column[k] = value
 		}
-		column_norm := complex_column_norm(column)
+		column_scale := complex_column_norm(column)
+		column_norm := column_scale.scale * column_scale.unit_norm
 		if column_norm == 0.0 {
 			return error('qr_complex: columns are linearly dependent')
 		}
@@ -69,7 +70,8 @@ pub fn qr_complex(input &vtl.Tensor[vcomplex.Complex]) !(&vtl.Tensor[vcomplex.Co
 			}
 		}
 
-		residual_norm := complex_column_norm(column)
+		residual_scale := complex_column_norm(column)
+		residual_norm := residual_scale.scale * residual_scale.unit_norm
 		if math.is_nan(residual_norm) || math.is_inf(residual_norm, 0) {
 			return error('qr_complex: input values must be finite')
 		}
@@ -79,7 +81,11 @@ pub fn qr_complex(input &vtl.Tensor[vcomplex.Complex]) !(&vtl.Tensor[vcomplex.Co
 		diagonal := vcomplex.complex(residual_norm, 0.0)
 		r_data[j * columns + j] = diagonal
 		for k in 0 .. rows {
-			q_data[k * columns + j] = vcomplex.complex(column[k].re / residual_norm, column[k].im / residual_norm)
+			// Normalize from the scaled components: for subnormal columns
+			// scale * unit_norm rounds back to scale, so dividing by it would
+			// leave Q with a squared norm above one.
+			q_data[k * columns + j] = vcomplex.complex((column[k].re / residual_scale.scale) / residual_scale.unit_norm,
+				(column[k].im / residual_scale.scale) / residual_scale.unit_norm)
 		}
 	}
 
@@ -88,11 +94,20 @@ pub fn qr_complex(input &vtl.Tensor[vcomplex.Complex]) !(&vtl.Tensor[vcomplex.Co
 	return q, r
 }
 
+// ColumnScale holds the largest component magnitude of a complex vector and
+// the norm of the vector after dividing by that magnitude. Keeping the
+// dimensionless norm separate lets callers normalize Q even when the rescaled
+// norm rounds back to the scale for subnormal inputs.
+struct ColumnScale {
+	scale     f64
+	unit_norm f64
+}
+
 // complex_column_norm computes the Euclidean norm of a complex vector using
 // scaled accumulation: each component is divided by the largest real/imaginary
 // magnitude before squaring. This avoids overflow for large finite magnitudes
 // (where squaring directly would produce infinity) and underflow for tiny ones.
-fn complex_column_norm(values []vcomplex.Complex) f64 {
+fn complex_column_norm(values []vcomplex.Complex) ColumnScale {
 	mut scale := 0.0
 	for value in values {
 		re := math.abs(value.re)
@@ -105,7 +120,7 @@ fn complex_column_norm(values []vcomplex.Complex) f64 {
 		}
 	}
 	if scale == 0.0 {
-		return 0.0
+		return ColumnScale{}
 	}
 	mut sum := 0.0
 	for value in values {
@@ -113,5 +128,5 @@ fn complex_column_norm(values []vcomplex.Complex) f64 {
 		im := value.im / scale
 		sum += re * re + im * im
 	}
-	return scale * math.sqrt(sum)
+	return ColumnScale{ scale: scale, unit_norm: math.sqrt(sum) }
 }
