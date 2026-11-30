@@ -111,6 +111,7 @@ pub fn maxpool2d_backward[T](shape []int, max_indices &vtl.Tensor[int], grad_out
 	return ret
 }
 
+// maxpool3d computes 3D max pooling over a 5D input tensor and returns both argmax indices and pooled values.
 pub fn maxpool3d[T](input &vtl.Tensor[T], kernel []int, padding []int, stride []int) !(&vtl.Tensor[int], &vtl.Tensor[T]) {
 	if input.shape.len != 5 || kernel.len != 3 || padding.len != 3 || stride.len != 3 {
 		return error('maxpool3d expects a 5D input and three kernel, padding, and stride values')
@@ -180,6 +181,7 @@ pub fn maxpool3d[T](input &vtl.Tensor[T], kernel []int, padding []int, stride []
 	return max_indices, output
 }
 
+// maxpool3d_backward scatters output gradients back to the input positions recorded by maxpool3d.
 pub fn maxpool3d_backward[T](shape []int, max_indices &vtl.Tensor[int], grad_output &vtl.Tensor[T]) !&vtl.Tensor[T] {
 	if grad_output.size != max_indices.size {
 		return error('maxpool3d_backward: grad_output and max_indices must have the same size')

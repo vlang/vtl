@@ -36,6 +36,7 @@ const random_generator_state_version = 1
 const random_generator_wyrand_increment = u64(0x2d358dccaa6c78a5)
 const random_generator_wyrand_xor = u64(0x8bb84b93962eacc9)
 
+// seed initializes the PRNG state from two 32-bit seed words.
 pub fn (mut rng VTLRandomPRNG) seed(seed_data []u32) {
 	if seed_data.len != 2 {
 		panic('VTLRandomPRNG requires two u32 seed words')
@@ -45,6 +46,7 @@ pub fn (mut rng VTLRandomPRNG) seed(seed_data []u32) {
 	rng.buffer = 0
 }
 
+// u8 returns the next pseudorandom unsigned 8-bit integer.
 @[inline]
 pub fn (mut rng VTLRandomPRNG) u8() u8 {
 	if rng.bytes_left >= 1 {
@@ -60,6 +62,7 @@ pub fn (mut rng VTLRandomPRNG) u8() u8 {
 	return value
 }
 
+// u16 returns the next pseudorandom unsigned 16-bit integer.
 @[inline]
 pub fn (mut rng VTLRandomPRNG) u16() u16 {
 	if rng.bytes_left >= 2 {
@@ -74,6 +77,7 @@ pub fn (mut rng VTLRandomPRNG) u16() u16 {
 	return u16(answer)
 }
 
+// u32 returns the next pseudorandom unsigned 32-bit integer.
 @[inline]
 pub fn (mut rng VTLRandomPRNG) u32() u32 {
 	if rng.bytes_left >= 4 {
@@ -88,17 +92,20 @@ pub fn (mut rng VTLRandomPRNG) u32() u32 {
 	return u32(answer)
 }
 
+// u64 returns the next pseudorandom unsigned 64-bit integer.
 @[ignore_overflow; inline]
 pub fn (mut rng VTLRandomPRNG) u64() u64 {
 	rng.state += random_generator_wyrand_increment
 	return hash.wymum(rng.state ^ random_generator_wyrand_xor, rng.state)
 }
 
+// block_size returns the PRNG output word size in bits.
 @[inline]
 pub fn (mut rng VTLRandomPRNG) block_size() int {
 	return 64
 }
 
+// free satisfies the rand.PRNG interface; VTLRandomPRNG holds no heap resources.
 pub fn (mut rng VTLRandomPRNG) free() {
 }
 

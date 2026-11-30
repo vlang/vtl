@@ -34,8 +34,16 @@ groups, padding, stride, and dilation via `QuantizedConv2DConfig`. Layer
 conversion helpers `quantize_linear_layer_f32` and
 `quantize_conv2d_layer_f32` create forward-only inference wrappers from trained
 f32 weight/bias tensors and externally calibrated activation parameters.
-CUDA INT8 Linear and Conv2D are experimental explicit paths. Broader model
-conversion and performance parity remain open under
+`quantize_sequential_f32` converts a whole `Sequential` made of Linear, ReLU,
+and Sigmoid layers into a forward-only `QuantizedSequential`; unsupported layer
+types fail explicitly. Activation parameters are caller-supplied as one
+`QuantizationParams` per Linear layer, in forward order, so hidden activations
+with a different range from the network input are not clipped. The number of
+parameter sets must match the number of Linear layers, and `forward` validates
+the input feature count against the model's `InputLayer`.
+CUDA INT8 Linear and Conv2D are experimental explicit paths. Accelerator-backed
+whole-model conversion, further layer types, and performance parity remain open
+under
 [issue #792](https://github.com/vlang/vtl/issues/792).
 
 See the runnable [INT8 quantization example](../examples/quantization_int8/main.v).

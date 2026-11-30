@@ -9,11 +9,13 @@ import vtl.nn.gates.loss
 // L1Loss computes mean absolute error.
 pub struct L1Loss[T] {}
 
+// l1_loss returns a Loss instance that computes mean absolute error.
 pub fn l1_loss[T]() types.Loss[T] {
 	concrete := &L1Loss[T]{}
 	return types.loss[T](voidptr(concrete), l1_loss_dispatch[T])
 }
 
+// loss computes the mean absolute error between input and target and registers its autograd gate.
 pub fn (_ &L1Loss[T]) loss(input &autograd.Variable[T], target &vtl.Tensor[T]) !&autograd.Variable[T] {
 	output := internal.l1[T](input.value, target)!
 	mut result := input.context.variable(output)
@@ -33,11 +35,13 @@ fn l1_loss_dispatch[T](loss_ptr voidptr, input voidptr, target voidptr) !voidptr
 // HingeLoss computes mean binary hinge loss for labels in {-1, +1}.
 pub struct HingeLoss[T] {}
 
+// hinge_loss returns a Loss instance that computes mean binary hinge loss.
 pub fn hinge_loss[T]() types.Loss[T] {
 	concrete := &HingeLoss[T]{}
 	return types.loss[T](voidptr(concrete), hinge_loss_dispatch[T])
 }
 
+// loss computes the mean binary hinge loss between input and target and registers its autograd gate.
 pub fn (_ &HingeLoss[T]) loss(input &autograd.Variable[T], target &vtl.Tensor[T]) !&autograd.Variable[T] {
 	output := internal.hinge[T](input.value, target)!
 	mut result := input.context.variable(output)
@@ -68,11 +72,13 @@ pub struct FocalLoss[T] {
 	config FocalLossConfig
 }
 
+// focal_loss returns a Loss instance that computes mean binary focal loss.
 pub fn focal_loss[T](config FocalLossConfig) types.Loss[T] {
 	concrete := &FocalLoss[T]{ config: config }
 	return types.loss[T](voidptr(concrete), focal_loss_dispatch[T])
 }
 
+// PoissonNLLLossConfig configures Poisson negative log-likelihood loss.
 @[params]
 pub struct PoissonNLLLossConfig {
 pub:
@@ -81,15 +87,18 @@ pub:
 	eps       f64 = 1e-8
 }
 
+// PoissonNLLLoss computes mean Poisson negative log-likelihood loss.
 pub struct PoissonNLLLoss[T] {
 	config PoissonNLLLossConfig
 }
 
+// poisson_nll_loss returns a Loss instance that computes Poisson negative log-likelihood loss.
 pub fn poisson_nll_loss[T](config PoissonNLLLossConfig) types.Loss[T] {
 	concrete := &PoissonNLLLoss[T]{ config: config }
 	return types.loss[T](voidptr(concrete), poisson_nll_loss_dispatch[T])
 }
 
+// loss computes the Poisson negative log-likelihood loss between input and target and registers its autograd gate.
 pub fn (l &PoissonNLLLoss[T]) loss(input &autograd.Variable[T], target &vtl.Tensor[T]) !&autograd.Variable[T] {
 	output := internal.poisson_nll[T](input.value, target, l.config.log_input, l.config.full, l.config.eps)!
 	mut result := input.context.variable(output)
@@ -106,6 +115,7 @@ fn poisson_nll_loss_dispatch[T](loss_ptr voidptr, input voidptr, target voidptr)
 	return voidptr(result)
 }
 
+// loss computes the mean binary focal loss between input and target and registers its autograd gate.
 pub fn (l &FocalLoss[T]) loss(input &autograd.Variable[T], target &vtl.Tensor[T]) !&autograd.Variable[T] {
 	output := internal.focal[T](input.value, target, l.config.alpha, l.config.gamma, l.config.from_logits)!
 	mut result := input.context.variable(output)

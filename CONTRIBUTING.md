@@ -1,162 +1,192 @@
-## Example Workflow for Contributing
+# Contributing to VTL
 
-(provided by [@spytheman](https://github.com/spytheman))
+Thank you for contributing to `vlang/vtl`! Please read this guide carefully before writing code
+or opening a pull request.
 
-(If you don't already have a GitHub account, please create one. Your GitHub
-username will be referred to later as 'YOUR_GITHUB_USERNAME'. Change it
-accordingly in the steps below.)
+---
 
-1. Fork https://github.com/vlang/vtl using GitHub's interface to your own account.
-   Let's say that the forked repository is at
-   `https://github.com/YOUR_GITHUB_USERNAME/v` .
-2. Clone the main vtl repository https://github.com/vlang/vtl to a local folder on
-   your computer, say named vtl/ (`git clone https://github.com/vlang/vtl vtl`)
-3. `cd vtl`
-4. `git remote add pullrequest https://github.com/YOUR_GITHUB_USERNAME/v`
-   NB: the remote named `pullrequest` should point to YOUR own forked repo, not the
-   main v repository! After this, your local cloned repository is prepared for
-   making pullrequests, and you can just do normal git operations such as:
-   `git pull` `git status` and so on.
+## Step 0 — Issue First (Mandatory Policy)
 
-5. When finished with a feature/bugfix/change, you can:
-   `git checkout -b fix_alabala`
-6. `git push pullrequest` # (NOTE: the `pullrequest` remote was setup on step 4)
-7. On GitHub's web interface, go to: https://github.com/vlang/vtl/pulls
+**Every new feature, refactor, API addition, or module change must be discussed in a GitHub
+issue BEFORE opening a PR.**
 
-   Here the UI shows a dialog with a button to make a new pull request based on
-   the new pushed branch.
-   (Example dialog: https://url4e.com/gyazo/images/364edc04.png)
+1. Check [`ROADMAP.md`](ROADMAP.md) and [GitHub Project #8 (Vlang ML
+   Roadmap)](https://github.com/orgs/vlang/projects/8) for an existing scoped issue you can
+   claim.
+2. If no issue exists yet, open one first using
+   [`.github/ISSUE_TEMPLATE/feature-request.yml`](.github/ISSUE_TEMPLATE/feature-request.yml)
+   (or `bug-report.yml` / `documentation.yml`) so maintainers can align on scope, API shape, and
+   target module placement.
+3. **Danger.js Enforcement:** Automated PR checks require every pull request to reference a
+   GitHub issue in its title or description (for example, `Closes #123` or `Refs #123`). PRs
+   without a linked issue fail the Danger check automatically.
 
-8. After making your pullrequest (aka, PR), you can continue to work on the
-   branch `fix_alabala` ... just do again `git push pullrequest` when you have more
-   commits.
+---
 
-9. If there are merge conflicts, or a branch lags too much behind VTL's master,
-   you can do the following:
+## Step 1 — Module Placement & Architecture
 
-   1. `git pull --rebase origin master` # solve conflicts and do
-      `git rebase --continue`
-   2. `git push pullrequest -f` # this will overwrite your current remote branch
-      with the updated version of your changes.
+Before creating any file, review [`AGENTS.md`](AGENTS.md) and
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md):
 
-The point of doing the above steps, is to never directly push to the main VTL
-repository, _only to your own fork_. Since your local `master` branch tracks the
-main VTL repository's master, then `git checkout master`, as well as
-`git pull --rebase origin master` will continue to work as expected
-(these are actually used by `v up`) and git can always do it cleanly.
+- **Do not create new top-level directories or submodules** unless explicitly approved in the
+  linked GitHub issue. Danger.js warns on any PR introducing a new top-level directory or
+  `*/v.mod`.
+- **Place code in canonical modules:**
+  - Tensor creation, core ops, dtype/device options -> root `vtl` (`creation.v`, etc.)
+  - Backing buffers & accelerator storage -> `storage/`
+  - `.npy` / `.npz` dtype & archive logic -> `npy/` / `npz/`
+  - Heterogeneous/record tables -> external companion package
+    ([ADR-0001](docs/adr/0001-structured-array-boundary.md)), not `Tensor[T]`
+  - NN layers, models, losses, optimizers, gates -> `nn/{layers,models,loss,optimizers,gates}/`
+  - Internal cuDNN/backend helpers -> `nn/internal/` or `autograd_cuda/`
 
-Git is very flexible, so there are other ways to accomplish the same thing.
-See the
-[GitHub flow](https://guides.github.com/introduction/git-handbook/#github)
-, for more information.
+---
 
-## Using Github's hub CLI tool
+## Step 2 — Modern Fork & Branch Workflow (`git` + `gh`)
 
-You can download the `hub` tool from https://hub.github.com/ . Using
-`hub`, you will not need to go through the (sometimes) slow website
-to make PRs. Most remote operations can be done through the `hub` CLI
-command.
+VTL uses `main` as its default branch and standard `git` + GitHub CLI (`gh`) workflows.
 
-NB: You still need to have a GitHub account.
+1. Fork `https://github.com/vlang/vtl` (so your fork lives at
+   `https://github.com/YOUR_GITHUB_USERNAME/vtl`) and clone it:
 
-### Preparation:
+```bash
+gh repo fork vlang/vtl --clone
+cd vtl
+git remote -v   # origin -> your fork, upstream -> https://github.com/vlang/vtl.git
+```
 
-(steps 1..3 need to be done just _once_):
+If you cloned `vlang/vtl` directly instead, add your fork as a remote:
 
-1. `hub clone vlang/vtl my_vtl`
-2. `cd my_vtl`
-3. `hub fork --remote-name pullrequest`
+```bash
+git clone https://github.com/vlang/vtl.git vtl
+cd vtl
+git remote rename origin upstream
+git remote add origin https://github.com/YOUR_GITHUB_USERNAME/vtl.git
+```
 
-4. `git checkout -b my_cool_feature` # Step 4 is better done _once per each new
-   feature/bugfix_ that you make.
+2. Create a topic branch from an up-to-date `upstream/main`:
 
-### Improve VTL by making commits:
+```bash
+git fetch upstream
+git checkout -b feat/123-short-description upstream/main
+```
 
-5. `git commit -am "math: add a new function copysign"`
+3. Commit logical changes with area-prefixed imperative subjects (`nn:`, `autograd:`, `la:`,
+   `docs:`, `tests:`, `ci:`, `bench:`):
 
-### Testing your commits locally:
+```bash
+git commit -m "nn: validate Conv2D stride before allocation (#123)"
+```
 
-You can test locally whether your changes have not broken something by
-running: `./bin/test`. See `README.md` for more details.
+4. Rebase cleanly on `upstream/main` before pushing, then push to your fork and open a PR
+   referencing the issue:
 
-### Publishing your commits to GitHub:
+```bash
+git pull --rebase upstream main
+git push -u origin HEAD
+gh pr create --repo vlang/vtl --title "nn: validate Conv2D stride (#123)" --body "Closes #123"
+```
 
-6. `git push pullrequest`
+---
 
-### Making a PR with `hub`:
+## Step 3 — Coding, Compiler, Doc & Test Standards
 
-(so that your changes can be merged to the main VTL repository)
+### Formatting & Public Documentation
+- Format all V files before committing (`v fmt -w .`).
+- Every `pub fn`, `pub struct`, `pub interface`, `pub enum`, `pub type`, and `pub const` outside
+  tests/examples/benchmarks/bindings **MUST** have an immediate `//` doc comment on the line
+  directly above it (skipping `@[...]` attributes).
+- Verify zero missing docs locally:
 
-7. `hub pull-request`
+```bash
+python3 tools/audit_public_docs.py --summary
+# Must print: missing_public_docs=0
+```
 
-Optionally, you can track the status of your PR CI tests with:
+### Compiler & Backend Contracts
+- **`voidptr` Generic-Interface Rule:** Keep graph and layer dispatch (`autograd.BackwardFn` in
+  `autograd/gate.v`, `nn.types.Layer[T]` callbacks in `nn/types/layer.v`) on `voidptr` at
+  storage/dispatch edges to prevent V generic specialization drift between `f32` and `f64`.
+- **Non-Generic CUDA C-Call Boundary:** In `nn/internal/cudnn_norm_pool_d_cuda.v`, use direct C
+  runtime calls (`C.cudaMalloc`, `C.cudaMemcpy`, `C.cudaFree`) and `cudnn_tensor_format_nchw =
+  0` (`docs/VSL_VTL_CUDA.md`).
+- **Paired `_d_*` / `_notd_*` Stubs:** Every `_d_<flag>.v` file (`cuda`, `vulkan`, `vcl`,
+  `vsl_lapack_lapacke`) called from shared code must have a matching `_notd_<flag>.v` stub with
+  identical signatures so default CPU builds always compile.
+- **Safety:** Validate shapes, dtypes, `i64` allocation byte counts, and confine
+  archive/checkpoint paths against traversal (`..`, absolute paths).
 
-8. `hub ci-status --verbose`
+### Test-Writing Conventions (Avoid the `or { return }` Trap)
+- Tests live next to modules (`*_test.v`) or under `tests/` and `autograd_tests/`.
+- Use tolerance-based checks for floating-point assertions (`math.abs(a - b) < 1e-6`).
+- **Never put multiple `or { return }` blocks inside a single `fn test_*` function.** The first
+  early `return` silently skips every assertion after it:
 
-### Fixing failing tests:
+```v ignore
+// BAD: the second assertion becomes dead code if the first returns early
+fn test_bad_multiple_or_return() {
+	_ = parse_shape([]) or { return }
+	_ = parse_shape([-1]) or { return } // unreachable when the call above errors!
+}
 
-If everything is OK, after some minutes, the CI tests should pass for
-all platforms. If not, visit the URLs for the failing CI jobs, see
-which tests have failed and then fix them by making more changes. Just use
-`git push pullrequest` to publish your changes. The CI tests will
-run with your updated code. Use `hub ci-status --verbose` to monitor
-their status.
+// GOOD: one failure mode per test function, or explicit error assertions
+fn test_parse_shape_rejects_empty() {
+	if _ := parse_shape([]) {
+		assert false, 'expected error for empty shape'
+	}
+}
 
-## Coding standards
+fn test_parse_shape_rejects_negative() {
+	if _ := parse_shape([-1]) {
+		assert false, 'expected error for negative dimension'
+	}
+}
+```
 
-- Run `v fmt -w .` before committing; CI runs `v fmt` checks.
-- Prefer clear, descriptive names over clever abbreviations. Public API
-  functions are `snake_case` like the rest of V.
-- Keep functions small and focused; document public API with `fn` doc
-  comments where the intent is not obvious from the name.
-- Follow the surrounding file's style — VTL mixes tensor ops, math, and
-  autograd, so match the conventions of the module you touch.
+---
 
-## Test-writing conventions
+## Step 4 — Local Verification Checklist Before Opening a PR
 
-- Tests live in `tests/` and use the `_test.v` suffix (e.g.
-  `tests/math_op_test.v`). A test file for `foo.v` is `foo_test.v` next to
-  it or in `tests/` for integration-style coverage.
-- Use `assert` with a clear message; for float comparisons use a tolerance
-  (`assert abs(a - b) < 1e-6`) instead of exact equality — tensor math is
-  not bit-exact across backends.
-- When a test is expected to fail or is backend-specific (CUDA/Vulkan),
-  gate it with `$if cuda ? { ... }` blocks or a skip pattern rather than
-  deleting it. Broken CI on one backend should be visible, not silent.
-- Run the full suite locally before pushing: `./bin/test` (see README).
+Full `v test vtl` can spike **10–20+ GB RAM** during parallel compilation
+([`docs/DEV_LIGHTWEIGHT.md`](docs/DEV_LIGHTWEIGHT.md)). Always check that no other `v` process
+is running, serialize V commands one at a time, and run from the parent directory containing
+`vtl` and `vsl` (e.g., `~/.vmodules`):
 
-## Commit message format
+```bash
+# 1. Confirm no other V process is running
+pgrep -a -x v || true
 
-- Prefix commits by area: `math:`, `nn:`, `autograd:`, `la:`, `docs:`,
-  `tests:`, `ci:` — e.g. `math: add a new function copysign`.
-- One logical change per commit; reference the issue number when one
-  exists (`nn: fix dropout mask for eval mode (#123)`).
-- Keep the message imperative and under ~72 characters for the subject.
+# 2. Run targeted tests under a 2 GiB memory cap and VJOBS=1
+systemd-run --user --scope --quiet --working-directory="$HOME/.vmodules" \
+  -p MemoryMax=2G -p MemorySwapMax=0 -p CPUQuota=150% /usr/bin/env VJOBS=1 \
+  v -no-parallel -cc gcc test ./vtl/tests/core
 
-## Adding a new layer / optimizer / loss
+# 3. Run the full scoped suite (releases compiler memory between packages)
+systemd-run --user --scope --quiet --working-directory="$HOME/.vmodules" \
+  -p MemoryMax=4G -p MemorySwapMax=0 -p CPUQuota=150% /usr/bin/env VJOBS=1 VTL_NO_PARALLEL=1 \
+  ./vtl/bin/test
 
-1. Place the implementation in the matching module (`nn/`, `autograd/`,
-   `ml/`), following the pattern of the closest existing layer.
-2. Add a `_test.v` covering forward, backward (if autograd), shape
-   mismatches, and a tolerance-based numerical check.
-3. Wire it into the module's public re-exports if other layers are exposed
-   there.
-4. Update `README.md` / docs when the layer is part of the public API.
+# 4. Run formatting, Markdown, public-docs, paired-release, and Danger unit checks
+cd "$HOME/.vmodules/vtl"
+python3 tools/audit_public_docs.py --summary
+python3 tools/test_check_paired_release.py
+node --check dangerfile.js .github/danger/danger-core.mjs .github/danger/dangerfile.test.mjs
+node --test .github/danger/dangerfile.test.mjs
 
-## Required CI gates before PR
+systemd-run --user --scope --quiet --working-directory="$HOME/.vmodules" \
+  -p MemoryMax=2G -p MemorySwapMax=0 -p CPUQuota=150% /usr/bin/env VJOBS=1 \
+  v -no-parallel -cc gcc fmt -verify vtl
 
-All of these must pass for a PR to be merge-ready:
+systemd-run --user --scope --quiet --working-directory="$HOME/.vmodules" \
+  -p MemoryMax=2G -p MemorySwapMax=0 -p CPUQuota=150% /usr/bin/env VJOBS=1 \
+  v -no-parallel -cc gcc check-md -hide-warnings ./vtl/CONTRIBUTING.md
+```
 
-- `./bin/test` locally (or the equivalent `v test` on the modules you changed)
-- `v fmt` (formatting check)
-- The `.github/workflows/ci.yml` job matrix (multiple platforms/backends)
-- `ci-full-ml.yml` for changes touching `ml/` or `nn/`
+---
 
-Use `hub ci-status --verbose` after pushing to track the jobs; fix failures
-and push again rather than dismissing a red job.
+## Commit & PR Hygiene Summary
 
-## Hacktoberfest
-
-Hacktoberfest-related PRs follow the same process and gates above. A PR
-with a valid `hacktoberfest-accepted` label is one that has passed CI and
-was reviewed — quality rules are identical regardless of the month.
+- English only for commits, PR titles/bodies, issues, and documentation.
+- Keep PRs focused (Danger.js warns above 800 changed lines or 20 files).
+- Fill out every section of
+  [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) when opening your PR.

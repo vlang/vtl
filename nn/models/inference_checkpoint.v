@@ -173,9 +173,28 @@ fn inference_checkpoint_replace_file(source string, destination string) ! {
 // load_inference_checkpoint validates a versioned CPU inference checkpoint
 // against this already-constructed Sequential model before copying any weights.
 pub fn (mut nn Sequential[T]) load_inference_checkpoint(path string) ! {
-	data := os.read_file(path)!
-	inference_checkpoint_validate_json(data)!
-	checkpoint := json2.decode[InferenceCheckpointFile](data)!
+	nn.load_inference_checkpoint_with_location(path, 'cpu')!
+}
+
+// load_inference_checkpoint_with_location validates the requested map target
+// before reading the checkpoint file. Accelerator locations fail explicitly.
+pub fn (mut nn Sequential[T]) load_inference_checkpoint_with_location(path string, location string) ! {
+	target := parse_map_location(location)!
+	data := os.read_bytes(path)!
+	nn.load_inference_checkpoint_bytes(data, target)!
+}
+
+// load_inference_checkpoint_bytes applies checkpoint migration to an in-memory
+// payload, so callers can load legacy checkpoints without writing a temporary
+// file. The map target is checked at the real load boundary.
+pub fn (mut nn Sequential[T]) load_inference_checkpoint_bytes(data []u8, location MapLocation) ! {
+	if location != .cpu {
+		return error('checkpoint: map location is not supported; use cpu')
+	}
+	migrated := migrate_checkpoint(data, inference_checkpoint_version)!
+	contents := migrated.data.bytestr()
+	inference_checkpoint_validate_json(contents)!
+	checkpoint := json2.decode[InferenceCheckpointFile](contents)!
 	dtype := inference_checkpoint_validate_model[T](nn, false)!
 	if checkpoint.format != inference_checkpoint_format
 		|| checkpoint.version != inference_checkpoint_version {
