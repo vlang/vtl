@@ -29,7 +29,7 @@ pub fn linear_layer[T](ctx &autograd.Context[T], input_dim int, output_dim int) 
 		bias:    ctx.variable(bias)
 	}
 	return types.layer[T](voidptr(layer), linear_layer_output_shape_dispatch[T],
-		linear_layer_variables_dispatch[T], linear_layer_forward_dispatch[T])
+		linear_layer_variables_dispatch[T], linear_layer_forward_dispatch[T], 'LinearLayer')
 }
 
 // output_shape exposes this operation as part of the public API.

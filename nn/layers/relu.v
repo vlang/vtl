@@ -17,7 +17,7 @@ pub fn relu_layer[T](ctx &autograd.Context[T], output_shape []int) types.Layer[T
 		output_shape: output_shape.clone()
 	}
 	return types.layer[T](voidptr(layer), re_lu_layer_output_shape_dispatch[T],
-		re_lu_layer_variables_dispatch[T], re_lu_layer_forward_dispatch[T])
+		re_lu_layer_variables_dispatch[T], re_lu_layer_forward_dispatch[T], 'ReLULayer')
 }
 
 // output_shape exposes this operation as part of the public API.

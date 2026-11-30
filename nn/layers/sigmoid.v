@@ -17,7 +17,7 @@ pub fn sigmoid_layer[T](ctx &autograd.Context[T], output_shape []int) types.Laye
 		output_shape: output_shape.clone()
 	}
 	return types.layer[T](voidptr(layer), sigmoid_layer_output_shape_dispatch[T],
-		sigmoid_layer_variables_dispatch[T], sigmoid_layer_forward_dispatch[T])
+		sigmoid_layer_variables_dispatch[T], sigmoid_layer_forward_dispatch[T], 'SigmoidLayer')
 }
 
 // output_shape exposes this operation as part of the public API.
