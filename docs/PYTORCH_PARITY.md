@@ -47,6 +47,11 @@ tensor planes and propagate gradients through the inverse rotation.
 `Variable.pad` routes gradients according to its constant, edge, wrap, reflect,
 or symmetric boundary mode.
 
+A first operator-semantics audit covers `reshape`, `transpose`, `unsqueeze`,
+and `squeeze` with contract tests and a documented `squeeze` axis-clamping
+difference; see [operator semantics](./OPERATOR_SEMANTICS.md) and
+[#731](https://github.com/vlang/vtl/issues/731).
+
 **Next:** Audit operator coverage and semantics against `torch.Tensor`, including
 dtype promotion, scalar behavior, strides, views, in-place operations, and error
 cases.
