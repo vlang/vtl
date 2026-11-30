@@ -2,7 +2,6 @@ module stats
 
 import vtl
 import math
-import simd
 
 // ptp returns the range (maximum minus minimum) of all tensor values.
 // Empty inputs and unordered element types return an error.
@@ -51,165 +50,187 @@ pub fn ptp[T](t &vtl.Tensor[T]) !T {
 }
 
 @[direct_array_access]
-fn ptp_contiguous_f32(values []f32) f32 {
-	mut minimum := values[0]
-	mut maximum := minimum
-	if math.is_nan(minimum) {
-		return minimum - minimum
-	}
-	mut offset := 0
-	mut min0 := simd.splat_f32x8(minimum)
-	mut min1 := min0
-	mut max0 := min0
-	mut max1 := min0
-	for ; offset + 16 <= values.len; offset += 16 {
-		block0 := simd.load_f32x8_at(values, offset)
-		block1 := simd.load_f32x8_at(values, offset + 8)
-		if block0.ne(block0).any() || block1.ne(block1).any() {
-			return f32(math.nan())
-		}
-		min0 = min0.minimum(block0)
-		min1 = min1.minimum(block1)
-		max0 = max0.maximum(block0)
-		max1 = max1.maximum(block1)
-	}
-	minimum = min0.minimum(min1).min()
-	maximum = max0.maximum(max1).max()
-	for i in offset .. values.len {
-		value := values[i]
-		if math.is_nan(value) {
-			return f32(math.nan())
-		}
-		if value < minimum {
-			minimum = value
-		}
-		if value > maximum {
-			maximum = value
-		}
-	}
-	return maximum - minimum
-}
-
-@[direct_array_access]
-fn ptp_contiguous_f64(values []f64) f64 {
-	mut minimum := values[0]
-	mut maximum := minimum
-	if math.is_nan(minimum) {
-		return minimum - minimum
-	}
-	mut offset := 0
-	mut min0 := simd.splat_f64x4(minimum)
-	mut min1 := min0
-	mut max0 := min0
-	mut max1 := min0
-	for ; offset + 8 <= values.len; offset += 8 {
-		block0 := simd.load_f64x4_at(values, offset)
-		block1 := simd.load_f64x4_at(values, offset + 4)
-		if block0.ne(block0).any() || block1.ne(block1).any() {
-			return math.nan()
-		}
-		min0 = min0.minimum(block0)
-		min1 = min1.minimum(block1)
-		max0 = max0.maximum(block0)
-		max1 = max1.maximum(block1)
-	}
-	minimum = min0.minimum(min1).min()
-	maximum = max0.maximum(max1).max()
-	for i in offset .. values.len {
-		value := values[i]
-		if math.is_nan(value) {
-			return math.nan()
-		}
-		if value < minimum {
-			minimum = value
-		}
-		if value > maximum {
-			maximum = value
-		}
-	}
-	return maximum - minimum
-}
-
-@[direct_array_access]
 fn ptp_contiguous_minmax_f32(values []f32) (f32, f32, bool) {
-	nan := f32(math.nan())
-	if math.is_nan(values[0]) {
-		return nan, nan, true
-	}
-	mut offset := 0
-	mut min0 := simd.splat_f32x8(values[0])
-	mut min1 := min0
+	mut min0 := values[0]
 	mut max0 := min0
+	if min0 != min0 {
+		return f32(math.nan()), f32(math.nan()), true
+	}
+	mut min1 := min0
 	mut max1 := min0
-	for ; offset + 16 <= values.len; offset += 16 {
-		block0 := simd.load_f32x8_at(values, offset)
-		block1 := simd.load_f32x8_at(values, offset + 8)
-		if block0.ne(block0).any() || block1.ne(block1).any() {
-			return nan, nan, true
+	mut min2 := min0
+	mut max2 := min0
+	mut min3 := min0
+	mut max3 := min0
+	mut i := 0
+	n := values.len
+	for ; i + 4 <= n; i += 4 {
+		a := values[i]
+		b := values[i + 1]
+		c := values[i + 2]
+		d := values[i + 3]
+		// NaN compares false against everything, so this combined self-compare
+		// detects any NaN in the block without a branch per element.
+		if a != a || b != b || c != c || d != d {
+			return f32(math.nan()), f32(math.nan()), true
 		}
-		min0 = min0.minimum(block0)
-		min1 = min1.minimum(block1)
-		max0 = max0.maximum(block0)
-		max1 = max1.maximum(block1)
+		if a < min0 {
+			min0 = a
+		}
+		if a > max0 {
+			max0 = a
+		}
+		if b < min1 {
+			min1 = b
+		}
+		if b > max1 {
+			max1 = b
+		}
+		if c < min2 {
+			min2 = c
+		}
+		if c > max2 {
+			max2 = c
+		}
+		if d < min3 {
+			min3 = d
+		}
+		if d > max3 {
+			max3 = d
+		}
 	}
-	minimum := min0.minimum(min1).min()
-	maximum := max0.maximum(max1).max()
-	mut min_value := minimum
-	mut max_value := maximum
-	for i in offset .. values.len {
-		value := values[i]
-		if math.is_nan(value) {
-			return nan, nan, true
+	for ; i < n; i++ {
+		v := values[i]
+		if v != v {
+			return f32(math.nan()), f32(math.nan()), true
 		}
-		if value < min_value {
-			min_value = value
+		if v < min0 {
+			min0 = v
 		}
-		if value > max_value {
-			max_value = value
+		if v > max0 {
+			max0 = v
 		}
 	}
-	return min_value, max_value, false
+	if min1 < min0 {
+		min0 = min1
+	}
+	if min3 < min2 {
+		min2 = min3
+	}
+	if min2 < min0 {
+		min0 = min2
+	}
+	if max1 > max0 {
+		max0 = max1
+	}
+	if max3 > max2 {
+		max2 = max3
+	}
+	if max2 > max0 {
+		max0 = max2
+	}
+	return min0, max0, false
 }
 
 @[direct_array_access]
 fn ptp_contiguous_minmax_f64(values []f64) (f64, f64, bool) {
-	nan := math.nan()
-	if math.is_nan(values[0]) {
-		return nan, nan, true
-	}
-	mut offset := 0
-	mut min0 := simd.splat_f64x4(values[0])
-	mut min1 := min0
+	mut min0 := values[0]
 	mut max0 := min0
+	if min0 != min0 {
+		return math.nan(), math.nan(), true
+	}
+	mut min1 := min0
 	mut max1 := min0
-	for ; offset + 8 <= values.len; offset += 8 {
-		block0 := simd.load_f64x4_at(values, offset)
-		block1 := simd.load_f64x4_at(values, offset + 4)
-		if block0.ne(block0).any() || block1.ne(block1).any() {
-			return nan, nan, true
+	mut min2 := min0
+	mut max2 := min0
+	mut min3 := min0
+	mut max3 := min0
+	mut i := 0
+	n := values.len
+	for ; i + 4 <= n; i += 4 {
+		a := values[i]
+		b := values[i + 1]
+		c := values[i + 2]
+		d := values[i + 3]
+		// NaN compares false against everything, so this combined self-compare
+		// detects any NaN in the block without a branch per element.
+		if a != a || b != b || c != c || d != d {
+			return math.nan(), math.nan(), true
 		}
-		min0 = min0.minimum(block0)
-		min1 = min1.minimum(block1)
-		max0 = max0.maximum(block0)
-		max1 = max1.maximum(block1)
+		if a < min0 {
+			min0 = a
+		}
+		if a > max0 {
+			max0 = a
+		}
+		if b < min1 {
+			min1 = b
+		}
+		if b > max1 {
+			max1 = b
+		}
+		if c < min2 {
+			min2 = c
+		}
+		if c > max2 {
+			max2 = c
+		}
+		if d < min3 {
+			min3 = d
+		}
+		if d > max3 {
+			max3 = d
+		}
 	}
-	minimum := min0.minimum(min1).min()
-	maximum := max0.maximum(max1).max()
-	mut min_value := minimum
-	mut max_value := maximum
-	for i in offset .. values.len {
-		value := values[i]
-		if math.is_nan(value) {
-			return nan, nan, true
+	for ; i < n; i++ {
+		v := values[i]
+		if v != v {
+			return math.nan(), math.nan(), true
 		}
-		if value < min_value {
-			min_value = value
+		if v < min0 {
+			min0 = v
 		}
-		if value > max_value {
-			max_value = value
+		if v > max0 {
+			max0 = v
 		}
 	}
-	return min_value, max_value, false
+	if min1 < min0 {
+		min0 = min1
+	}
+	if min3 < min2 {
+		min2 = min3
+	}
+	if min2 < min0 {
+		min0 = min2
+	}
+	if max1 > max0 {
+		max0 = max1
+	}
+	if max3 > max2 {
+		max2 = max3
+	}
+	if max2 > max0 {
+		max0 = max2
+	}
+	return min0, max0, false
+}
+
+@[inline]
+fn ptp_contiguous_f32(values []f32) f32 {
+	minimum, maximum, contains_nan := ptp_contiguous_minmax_f32(values)
+	if contains_nan {
+		return f32(math.nan())
+	}
+	return maximum - minimum
+}
+
+@[inline]
+fn ptp_contiguous_f64(values []f64) f64 {
+	minimum, maximum, contains_nan := ptp_contiguous_minmax_f64(values)
+	if contains_nan {
+		return math.nan()
+	}
+	return maximum - minimum
 }
 
 @[direct_array_access]

@@ -107,3 +107,28 @@ fn expect_ptp_axis_error(t &vtl.Tensor[f64], axis int) {
 	ptp_along_axis[f64](t, axis, false) or { return }
 	panic('expected an invalid axis reduction to return an error')
 }
+
+fn test_ptp_scalar_fast_path_block_boundaries_and_nan_positions() ! {
+	// Sizes straddle the four-way unrolled block and its scalar tail.
+	for n in [2, 3, 4, 5, 7, 8, 9, 31, 33] {
+		mut data := []f64{len: n, init: f64(index % 5)}
+		data[n - 1] = 11.5
+		data[0] = -3.25
+		assert ptp[f64](vtl.from_1d[f64](data)!)! == 14.75
+		mut data32 := []f32{len: n, init: f32(index % 5)}
+		data32[n - 1] = 11.5
+		data32[0] = -3.25
+		assert ptp[f32](vtl.from_1d[f32](data32)!)! == f32(14.75)
+		for nan_at in [0, n / 2, n - 1] {
+			mut with_nan := data.clone()
+			with_nan[nan_at] = math.nan()
+			assert math.is_nan(ptp[f64](vtl.from_1d[f64](with_nan)!)!)
+			mut with_nan32 := data32.clone()
+			with_nan32[nan_at] = f32(math.nan())
+			assert math.is_nan(f64(ptp[f32](vtl.from_1d[f32](with_nan32)!)!))
+		}
+	}
+	// Strided (transposed) view must agree with the contiguous result.
+	base := vtl.from_array[f64]([5, -2, 9, 1, 0, 4], [2, 3])!
+	assert ptp[f64](base.transpose([1, 0])!)! == 11
+}
