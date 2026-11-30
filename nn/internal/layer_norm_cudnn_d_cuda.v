@@ -5,10 +5,9 @@ import vtl
 import vtl.autograd_cuda
 import math
 
-// The cuDNN backend prototypes are declared below instead of included (including cuDNN headers
-// conflicts with vsl.cuda's own CUDA runtime declarations), so keep GCC 14+ from rejecting the
-// resulting implicit declarations.
-#flag linux -Wno-error=implicit-function-declaration
+// V does not emit prototypes for `fn C.` declarations and including cudnn_graph.h conflicts with
+// vsl.cuda, so a shim header declares the backend entry points (GCC 14+ rejects implicit ones).
+#include "@VMODROOT/nn/internal/cudnn_backend_shim.h"
 
 // LayerNorm backward on cuDNN through the graph (backend) API (ADR-002, phase 1).
 // Float32 only: cuDNN 9.27 returns no engines for FP64 LayerNorm backward, so FP64 stays on CPU.

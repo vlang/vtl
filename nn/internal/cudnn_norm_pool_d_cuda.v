@@ -2,6 +2,9 @@ module internal
 
 import vsl.cuda
 
+// V emits no prototypes for `fn C.` declarations; see cudnn_backend_shim.h.
+#include "@VMODROOT/nn/internal/cudnn_backend_shim.h"
+
 // cuDNN declarations for the GPU backward paths of BatchNorm2D and MaxPool2D
 // (ADR-002, phase 1). vsl/cuda binds only the forward and convolution entry
 // points, so these declarations live in VTL and vsl stays untouched.
