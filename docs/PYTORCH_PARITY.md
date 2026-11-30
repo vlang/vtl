@@ -101,6 +101,11 @@ tensors. They intentionally do not yet transform module state or randomness.
 each output element; see [#784](https://github.com/vlang/vtl/issues/784). It is
 correct but not vectorized and does not transform module state or randomness.
 
+`autograd.jvp` computes a Jacobian-vector product by evaluating each output
+element on a fresh graph and contracting the resulting rows with the tangent;
+see [#784](https://github.com/vlang/vtl/issues/784). It is analytic but not
+vectorized and does not transform module state or randomness.
+
 `Variable.zero_grad`, `Context.clear_graph`, `Context.len`, `with_grad`, and
 `no_grad` provide explicit graph lifecycle and gradient-tracking controls;
 see [#733](https://github.com/vlang/vtl/issues/733).
