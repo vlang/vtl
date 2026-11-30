@@ -98,9 +98,13 @@ tensors. They intentionally do not yet transform module state or randomness.
 each output element; see [#784](https://github.com/vlang/vtl/issues/784). It is
 correct but not vectorized and does not transform module state or randomness.
 
+`Variable.zero_grad`, `Context.clear_graph`, `Context.len`, `with_grad`, and
+`no_grad` provide explicit graph lifecycle and gradient-tracking controls;
+see [#733](https://github.com/vlang/vtl/issues/733).
+
 **Next:** Expand operation coverage and add gradient APIs and graph controls
-comparable to `torch.autograd`, including higher-order gradients and retained
-graphs where feasible.
+comparable to `torch.autograd`, including higher-order gradients, retained
+graphs, and saved-tensor hooks where feasible.
 
 ### Neural-network modules
 
