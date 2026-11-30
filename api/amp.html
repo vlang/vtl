@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta http-equiv="x-ua-compatible" content="IE=edge" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>amp | vdoc</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700&display=swap"
+			rel="stylesheet"
+		/>
+		<link
+			href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap"
+			rel="stylesheet"
+		/>
+		<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+		<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
+		<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
+		<link rel="manifest" href="site.webmanifest" />
+		<link rel="mask-icon" href="safari-pinned-tab.svg" color="#5bbad5" />
+		<meta name="msapplication-TileColor" content="#da532c" />
+		<meta name="theme-color" content="#ffffff" />
+		<link rel="stylesheet" href="doc.css" />
+		<link rel="stylesheet" href="normalize.css" />
+		<script src="dark-mode.js"></script>
+	</head>
+
+	<body>
+		<div><a id="skip-to-content-link" href="#main-content">Skip to content</a></div>
+		<div id="page">
+			<header class="doc-nav hidden">
+				<div class="heading-container">
+					<div class="heading">
+						<div class="info">
+							<div class="module">vtl</div>
+							<div class="toggle-version-container">
+								<span>0.2.0-beta.2 </span>
+								<div
+									id="dark-mode-toggle"
+									role="switch"
+									aria-checked="false"
+									aria-label="Toggle dark mode"
+								>
+									<svg xmlns="http://www.w3.org/2000/svg" class="light-icon" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" class="dark-icon" enable-background="new 0 0 24 24" height="24" viewBox="0 0 24 24" width="24"><g><rect fill="none" height="24" width="24"/></g><g><g><g><path d="M11.1,12.08C8.77,7.57,10.6,3.6,11.63,2.01C6.27,2.2,1.98,6.59,1.98,12c0,0.14,0.02,0.28,0.02,0.42 C2.62,12.15,3.29,12,4,12c1.66,0,3.18,0.83,4.1,2.15C9.77,14.63,11,16.17,11,18c0,1.52-0.87,2.83-2.12,3.51 c0.98,0.32,2.03,0.5,3.11,0.5c3.5,0,6.58-1.8,8.37-4.52C18,17.72,13.38,16.52,11.1,12.08z"/></g><path d="M7,16l-0.18,0C6.4,14.84,5.3,14,4,14c-1.66,0-3,1.34-3,3s1.34,3,3,3c0.62,0,2.49,0,3,0c1.1,0,2-0.9,2-2 C9,16.9,8.1,16,7,16z"/></g></g></svg>
+
+								</div>
+							</div>
+							<svg xmlns="http://www.w3.org/2000/svg" id="toggle-menu" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+
+						</div>
+						<div id="search">
+							<input type="text" placeholder="Search... (beta)" autocomplete="off" />
+						</div>
+					</div>
+				</div>
+				<nav class="search hidden"></nav>
+				<nav class="content hidden">
+					<ul>
+						<li class="open">
+<div class="menu-row"><a href="./index.html">README</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./vtl.html">vtl</a></div>
+</li>
+<li class="open active">
+<div class="menu-row"><a href="./amp.html">amp</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./array_api.html">array_api</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./autograd.html">autograd</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./autograd_cuda.html">autograd_cuda</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./main.html">main</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./util.html">util</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./csv.html">csv</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./datasets.html">datasets</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./fft.html">fft</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./la.html">la</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./metrics.html">metrics</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./data.html">data</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./activation.html">activation</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./layers.html">layers</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./loss.html">loss</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./hooks.html">hooks</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./internal.html">internal</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./models.html">models</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./optimizers.html">optimizers</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./types.html">types</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./npy.html">npy</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./npz.html">npz</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./profiler.html">profiler</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./quantization.html">quantization</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./sparse.html">sparse</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./stats.html">stats</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./storage.html">storage</a></div>
+</li>
+
+					</ul>
+				</nav>
+			</header>
+			<div class="doc-scrollview" tabindex="-1" id="main-content">
+				<div class="doc-container">
+					<div class="doc-content">
+								<section id="readme_amp" class="doc-node">
+			<div class="title"><h1> amp <a href="#readme_amp">#</a></h1></div>
+<h1 id="mixed-precision-helpers">Mixed-precision helpers</h1>
+<p><code>vtl.amp</code> provides backend-independent gradient-scaling primitives for <a href="https://github.com/vlang/vtl/issues/742">#742</a>. It does not change tensor dtype or dispatch kernels; it implements the scaling state machine that sits around a low-precision training step.</p>
+<pre><code class="language-v"><span class="token keyword">mut</span> scaler <span class="token operator">:=</span> <span class="token module_">amp</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span><span class="token module_">amp</span><span class="token punctuation">.</span><span class="token type_name">GradScalerConfig</span><span class="token punctuation">{</span>init_scale<span class="token punctuation">:</span> <span class="token number">65536.0</span><span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token operator">!</span>
+scaled_loss <span class="token operator">:=</span> scaler<span class="token punctuation">.</span><span class="token function">scale_loss</span><span class="token punctuation">(</span>loss<span class="token punctuation">)</span>
+<span class="token comment">// backprop scaled_loss, collect gradients</span>
+ok <span class="token operator">:=</span> scaler<span class="token punctuation">.</span><span class="token function">unscale</span><span class="token punctuation">(</span><span class="token keyword">mut</span> gradients<span class="token punctuation">)</span><span class="token operator">!</span>
+<span class="token keyword">if</span> ok <span class="token punctuation">{</span>
+    <span class="token module_">optimizer</span><span class="token punctuation">.</span><span class="token function">update</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">!</span>
+<span class="token punctuation">}</span>
+scaler<span class="token punctuation">.</span><span class="token function">update</span><span class="token punctuation">(</span><span class="token operator">!</span>ok<span class="token punctuation">)</span></code></pre>
+<ul>
+<li><code>scale_loss</code> multiplies a loss by the current scale; <code>unscale</code> divides gradients in place and returns false if any value is non-finite.</li>
+<li>Finite gradients are still unscaled when another gradient overflows; non-finite values are left untouched.</li>
+<li><code>update</code> backs off on overflow and grows after <code>growth_interval</code> consecutive good steps, using the configured factors.</li>
+<li><code>state()</code> / <code>from_state()</code> checkpoint the scale and good-step counter.</li>
+<li><code>enabled: false</code> makes every operation a no-op with scale 1.</li></ul>
+<p>Supported gradient dtypes are <code>f32</code> and <code>f64</code>. Autocast policies, device-aware scaling, and distributed synchronization remain tracked in #742.</p>
+<p>Run the focused tests with:</p>
+<pre><code class="language-sh">v test tests/amp/grad_scaler_test.v
+</code></pre>
+
+</section>
+
+		<section id="from_state" class="doc-node">
+			<div class="title"><h2>fn from_state <a href="#from_state">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/amp/grad_scaler.v#L156"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">from_state</span><span class="token punctuation">(</span>state <span class="token type_name">GradScalerState</span><span class="token punctuation">,</span> config <span class="token type_name">GradScalerConfig</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token type_name">GradScaler</span></code></pre>
+<p>from_state restores a scaler state created by state. The saved <code>state.enabled</code> flag wins: if the checkpoint was taken from a disabled scaler, the restored scaler stays disabled even when <code>config.enabled</code> is true.</p>
+
+</section>
+
+		<section id="new" class="doc-node">
+			<div class="title"><h2>fn new <a href="#new">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/amp/grad_scaler.v#L40"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">new</span><span class="token punctuation">(</span>config <span class="token type_name">GradScalerConfig</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token type_name">GradScaler</span></code></pre>
+<p>new validates a scaler configuration.</p>
+
+</section>
+
+		<section id="GradScaler" class="doc-node">
+			<div class="title"><h2>struct GradScaler <a href="#GradScaler">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/amp/grad_scaler.v#L29"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">GradScaler</span> <span class="token punctuation">{</span>
+<span class="token keyword">mut</span><span class="token punctuation">:</span>
+	scale           <span class="token builtin">f64</span>
+	good_steps      <span class="token builtin">int</span>
+	growth_factor   <span class="token builtin">f64</span>
+	backoff_factor  <span class="token builtin">f64</span>
+	growth_interval <span class="token builtin">int</span>
+	enabled         <span class="token builtin">bool</span>
+<span class="token punctuation">}</span></code></pre>
+<p>GradScaler performs loss scaling, gradient unscaling, overflow detection, and scale updates.</p>
+
+</section>
+
+		<section id="GradScaler.scale_loss" class="doc-node">
+			<div class="title"><h2>fn (GradScaler) scale_loss <a href="#GradScaler.scale_loss">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/amp/grad_scaler.v#L72"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>s <span class="token operator">&amp;</span><span class="token type_name">GradScaler</span><span class="token punctuation">)</span> <span class="token function">scale_loss</span><span class="token punctuation">(</span>loss <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token builtin">f64</span></code></pre>
+<p>scale_loss multiplies a loss by the current scale.</p>
+
+</section>
+
+		<section id="GradScaler.scale_factor" class="doc-node">
+			<div class="title"><h2>fn (GradScaler) scale_factor <a href="#GradScaler.scale_factor">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/amp/grad_scaler.v#L80"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>s <span class="token operator">&amp;</span><span class="token type_name">GradScaler</span><span class="token punctuation">)</span> <span class="token function">scale_factor</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">f64</span></code></pre>
+<p>scale_factor reports the current scale.</p>
+
+</section>
+
+		<section id="GradScaler.unscale" class="doc-node">
+			<div class="title"><h2>fn (GradScaler) unscale <a href="#GradScaler.unscale">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/amp/grad_scaler.v#L87"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> s <span class="token type_name">GradScaler</span><span class="token punctuation">)</span> <span class="token function">unscale</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">(</span><span class="token keyword">mut</span> gradients <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token operator">&amp;</span><span class="token module_">vtl</span><span class="token punctuation">.</span><span class="token type_name">Tensor</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">bool</span></code></pre>
+<p>unscale divides every gradient by the current scale in place. It returns false when any gradient is non-finite; those values are left untouched so the caller can skip the optimizer step and call update with overflow.</p>
+
+</section>
+
+		<section id="GradScaler.update" class="doc-node">
+			<div class="title"><h2>fn (GradScaler) update <a href="#GradScaler.update">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/amp/grad_scaler.v#L121"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> s <span class="token type_name">GradScaler</span><span class="token punctuation">)</span> <span class="token function">update</span><span class="token punctuation">(</span>overflow <span class="token builtin">bool</span><span class="token punctuation">)</span></code></pre>
+<p>update advances the scaler after a step. An overflow backs the scale off and resets the good-step counter; otherwise the scale grows after the configured number of consecutive good steps.</p>
+
+</section>
+
+		<section id="GradScaler.state" class="doc-node">
+			<div class="title"><h2>fn (GradScaler) state <a href="#GradScaler.state">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/amp/grad_scaler.v#L144"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>s <span class="token operator">&amp;</span><span class="token type_name">GradScaler</span><span class="token punctuation">)</span> <span class="token function">state</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token type_name">GradScalerState</span></code></pre>
+<p>state returns the checkpointable scaler state.</p>
+
+</section>
+
+		<section id="GradScalerConfig" class="doc-node">
+			<div class="title"><h2>struct GradScalerConfig <a href="#GradScalerConfig">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/amp/grad_scaler.v#L10"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<div class="attributes"><div class="attribute">@[params]</div></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">GradScalerConfig</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	init_scale      <span class="token builtin">f64</span>  <span class="token operator">=</span> <span class="token number">65536.0</span>
+	growth_factor   <span class="token builtin">f64</span>  <span class="token operator">=</span> <span class="token number">2.0</span>
+	backoff_factor  <span class="token builtin">f64</span>  <span class="token operator">=</span> <span class="token number">0.5</span>
+	growth_interval <span class="token builtin">int</span>  <span class="token operator">=</span> <span class="token number">2000</span>
+	enabled         <span class="token builtin">bool</span> <span class="token operator">=</span> <span class="token boolean">true</span>
+<span class="token punctuation">}</span></code></pre>
+<p>GradScalerConfig follows PyTorch's gradient-scaler defaults while staying backend-independent: callers apply the scale to a loss and pass gradients to unscale before an optimizer step.</p>
+
+</section>
+
+		<section id="GradScalerState" class="doc-node">
+			<div class="title"><h2>struct GradScalerState <a href="#GradScalerState">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/amp/grad_scaler.v#L20"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">GradScalerState</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	scale      <span class="token builtin">f64</span>
+	good_steps <span class="token builtin">int</span>
+	enabled    <span class="token builtin">bool</span>
+<span class="token punctuation">}</span></code></pre>
+<p>GradScalerState is the data-only checkpoint form.</p>
+
+</section>
+
+
+						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 01:41:11</div>
+					</div>
+					<div class="doc-toc"><ul><li class="open"><a href="#readme_amp">README</a></li>
+<li class="open"><a href="#from_state">fn from_state</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#new">fn new</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#GradScaler">struct GradScaler</a>        <ul>
+<li><a href="#GradScaler.scale_loss">fn scale_loss</a></li>
+<li><a href="#GradScaler.scale_factor">fn scale_factor</a></li>
+<li><a href="#GradScaler.unscale">fn unscale</a></li>
+<li><a href="#GradScaler.update">fn update</a></li>
+<li><a href="#GradScaler.state">fn state</a></li>
+</ul>
+</li>
+<li class="open"><a href="#GradScalerConfig">struct GradScalerConfig</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#GradScalerState">struct GradScalerState</a>        <ul>
+</ul>
+</li>
+</ul></div>
+				</div>
+			</div>
+		</div>
+		<script src="doc.js"></script>
+		<script async src="search_index.js"></script>
+	</body>
+</html>
