@@ -1,7 +1,6 @@
-module interop
+module storage
 
 import vtl
-import vtl.storage
 
 // BufferMetadata is the stable, ABI-friendly description of a buffer view.
 pub struct BufferMetadata {
@@ -216,7 +215,7 @@ pub fn (v &BufferView[T]) as_borrowed_tensor() !&vtl.Tensor[T] {
 		return error('view is not eligible for zero-copy; use to_tensor instead')
 	}
 	return &vtl.Tensor[T]{
-		data:    storage.from_borrowed[T](v.data)
+		data:    from_borrowed[T](v.data)
 		memory:  .row_major
 		size:    element_count(v.shape)!
 		shape:   v.shape.clone()

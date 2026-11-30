@@ -808,8 +808,9 @@ bool, f32/f64, complex128, and signed or unsigned integer widths when the
 requested V type matches. Read-only `.npy` mappings expose leading-axis row
 ranges as owned tensors without decoding the full payload at open.
 `.npz` read/write also supports complex128 members. For in-process exchange,
-`vtl.interop` provides validated borrowed buffer views with explicit strides,
-mutability, copy fallback, and a guarded zero-copy tensor wrap; see
+`vtl.storage` provides validated borrowed buffer views with explicit strides,
+mutability, copy fallback, and a guarded zero-copy tensor wrap; `vtl.from_borrowed`
+is the root-level tensor-creation entry point. See
 [#748](https://github.com/vlang/vtl/issues/748). This is distinct from file and
 model interchange.
 

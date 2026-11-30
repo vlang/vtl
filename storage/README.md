@@ -17,6 +17,12 @@ and check whether an operation materializes a new layout before relying on
 zero-copy behavior. This is a CPU tensor contract, not a promise that each
 accelerator backend implements identical aliasing.
 
+Borrowed CPU buffers belong here too: `borrow` and `contiguous` build validated
+`BufferView[T]` values, `to_tensor` copies their logical elements, and
+`as_borrowed_tensor` performs a guarded zero-copy wrap. Root-level
+`vtl.from_borrowed` and `vtl.BufferView` expose the same contract without a
+separate top-level module.
+
 CPU is the default backend. CUDA and VCL expose backend-specific storage behind
 compile flags; Vulkan has an implemented conditional backend and a no-backend
 fallback. These accelerator paths have different allocation, synchronization,

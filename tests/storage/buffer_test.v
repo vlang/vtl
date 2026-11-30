@@ -1,6 +1,7 @@
-module interop
+module main
 
-import vtl.interop as buffer
+import vtl
+import vtl.storage as buffer
 
 fn test_contiguous_view_metadata_and_values() ! {
 	backing := [f64(1), 2, 3, 4]
@@ -144,4 +145,28 @@ fn test_empty_shape_with_huge_dimensions_is_usable() ! {
 	assert view.is_zero_copy_eligible()
 	assert view.metadata().shape == [max_int, 2, 0]
 	assert buffer.element_count([max_int])! == max_int
+}
+
+fn test_root_from_borrowed_validates_and_shares_buffer() ! {
+	mut backing := [f64(1), 2, 3, 4]
+	tensor := vtl.from_borrowed(backing, [2, 2], [2, 1], 0, true)!
+	assert tensor.shape == [2, 2]
+	backing[0] = 99
+	assert tensor.get_nth[f64](0) == 99
+
+	vtl.from_borrowed(backing, [2, 2], [1, 1], 0, true) or {
+		assert err.msg().contains('overlapping stride')
+		return
+	}
+	assert false, 'root entry point must validate the layout'
+}
+
+fn root_view_shape(view vtl.BufferView[f64]) []int {
+	return view.shape()
+}
+
+fn test_root_buffer_view_alias_exposes_storage_view() ! {
+	view := buffer.contiguous([f64(1), 2, 3, 4], [2, 2])!
+	assert root_view_shape(view) == [2, 2]
+	assert view.as_borrowed_tensor()!.shape == [2, 2]
 }
