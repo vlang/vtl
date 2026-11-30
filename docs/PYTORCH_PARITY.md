@@ -326,7 +326,11 @@ profiling examples before comparing with `torch.compile` or graph execution.
 ### Distributed and mixed precision
 
 **VTL today:** VSL includes selected backend and MPI support; VTL's training
-surface is primarily local.
+surface is primarily local. `vtl.amp.AutocastPolicy` stores a real `vtl.DType`,
+validates it against `f32`/`f64`, and provides typed helpers that cast actual
+`vtl.Tensor`/autograd inputs and run `la.matmul` at the selected compute dtype;
+half-precision dtypes are rejected explicitly because VTL has no f16 tensor; see
+[#742](https://github.com/vlang/vtl/issues/742).
 
 `vtl.amp.GradScaler` provides backend-independent loss scaling, in-place
 gradient unscaling with overflow detection, growth/backoff updates, and
@@ -334,8 +338,8 @@ checkpointable state; see
 [#742](https://github.com/vlang/vtl/issues/742).
 
 **Next:** Establish tensor and gradient synchronization, distributed optimizers,
-autocast policies, device-aware scaling, and multi-device training contracts
-with dedicated tests.
+kernel-level autocast integration, device-aware scaling, and multi-device
+training contracts with dedicated tests.
 
 ### Ecosystem
 
