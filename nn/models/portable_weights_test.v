@@ -204,6 +204,11 @@ fn test_load_accepts_unknown_destination_layer_type() ! {
 		layers.relu_layer[f64](ctx_dst, [1]),
 	]
 	mut dst := sequential_from_ctx_with_layers[f64](ctx_dst, dst_layers)
+	// Layers now report their type names (#924); blank them to model a destination whose
+	// layer types are unknown, which load must still accept.
+	for i in 0 .. dst.info.layer_types.len {
+		dst.info.layer_types[i] = ''
+	}
 	assert dst.info.layer_types == ['', '', '']
 
 	for variable in dst.info.layers[1].variables() {
