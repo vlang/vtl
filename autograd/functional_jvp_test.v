@@ -49,7 +49,7 @@ fn test_jvp_preserves_rank2_output_shape() ! {
 // truncates larger outputs and makes vtl.from_array fail with a generic
 // shape-mismatch error, so guard the source against reintroducing one.
 fn test_jvp_has_no_fixed_iteration_cap() ! {
-	src := os.read_file('autograd/functional_jvp.v')!
+	src := os.read_file(os.join_path(os.dir(@FILE), 'functional_jvp.v'))!
 	assert !src.contains('1_000_000'), 'jvp must not use a fixed 1_000_000 iteration cap'
 	assert src.contains('0 .. output_size'), 'jvp loop must be bounded by output_size'
 }
