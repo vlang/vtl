@@ -6,7 +6,7 @@ import math.complex as vcomplex
 
 fn test_csr_from_dense_round_trip() ! {
 	dense := vtl.from_array([f64(0), 3, 0, 0, 5, 0, 7, 0, 0], [3, 3])!
-	csr := sparse.from_dense(dense)!
+	csr := sparse.csr_from_dense(dense)!
 	assert csr.nnz() == 3
 	assert csr.row_ptr == [0, 1, 2, 3]
 	assert csr.col_idx == [1, 1, 0]
@@ -107,7 +107,7 @@ fn test_csr_from_dense_supports_complex_values() ! {
 		vcomplex.Complex{}
 		vcomplex.Complex{ re: -3, im: 4 },
 	], [3])!
-	csr := sparse.from_dense(dense.reshape([1, 3])!)!
+	csr := sparse.csr_from_dense(dense.reshape([1, 3])!)!
 	assert csr.nnz() == 2
 	assert csr.values == [vcomplex.Complex{ re: 1, im: 2 }, vcomplex.Complex{ re: -3, im: 4 }]
 	assert csr.to_dense()!.to_array() == dense.to_array()

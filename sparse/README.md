@@ -10,6 +10,8 @@ two-dimensional coordinate (COO) tensors on CPU.
   every coordinate, then copies the arrays into a `CooTensor[T]`.
 - `sparse.from_dense[T](dense)` extracts non-zero coordinates from a 2-D dense
   tensor.
+- `sparse.csr_from_dense[T](dense)` and `sparse.from_coo_arrays[T](shape, rows, cols, values)`
+  build a validated `CsrTensor[T]` (`row_ptr`, `col_idx`, `values`).
 - `CooTensor.nnz()` reports the stored coordinate count.
 - `CooTensor.to_dense()` expands to a dense row-major tensor; values at the
   same coordinate are summed in insertion order.

@@ -13,10 +13,10 @@ pub:
 	values  []T
 }
 
-// from_dense builds a CSR tensor from a 2-D dense tensor, skipping zeros.
-pub fn from_dense[T](dense &vtl.Tensor[T]) !CsrTensor[T] {
+// csr_from_dense builds a CSR tensor from a 2-D dense tensor, skipping zeros.
+pub fn csr_from_dense[T](dense &vtl.Tensor[T]) !CsrTensor[T] {
 	if dense.rank() != 2 {
-		return error('csr: from_dense requires a 2-D tensor')
+		return error('csr: csr_from_dense requires a 2-D tensor')
 	}
 	mut entries := []Coordinate[T]{}
 	for row in 0 .. dense.shape[0] {
