@@ -6,10 +6,12 @@ import vtl.nn.internal
 import vtl.nn.gates.activation
 import vtl.nn.types
 
+// SeluLayer applies the elementwise Scaled Exponential Linear Unit (SELU) activation.
 pub struct SeluLayer[T] {
 	output_shape []int
 }
 
+// selu_layer creates a SELU activation layer with the given output shape.
 pub fn selu_layer[T](ctx &autograd.Context[T], output_shape []int) types.Layer[T] {
 	layer := &SeluLayer[T]{
 		output_shape: output_shape.clone()
@@ -18,14 +20,17 @@ pub fn selu_layer[T](ctx &autograd.Context[T], output_shape []int) types.Layer[T
 		selu_layer_variables_dispatch[T], selu_layer_forward_dispatch[T])
 }
 
+// output_shape returns the output shape of the SELU layer.
 pub fn (layer &SeluLayer[T]) output_shape() []int {
 	return layer.output_shape
 }
 
+// variables returns an empty slice because SeluLayer has no trainable parameters.
 pub fn (_ &SeluLayer[T]) variables() []&autograd.Variable[T] {
 	return []&autograd.Variable[T]{}
 }
 
+// forward applies SELU elementwise to input and caches the autograd gate if required.
 pub fn (layer &SeluLayer[T]) forward(input &autograd.Variable[T]) !&autograd.Variable[T] {
 	mut output := &vtl.Tensor[T](unsafe { nil })
 	$if T is f32 {

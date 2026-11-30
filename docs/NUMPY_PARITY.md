@@ -81,7 +81,7 @@ For neural-network and framework-level gaps relative to PyTorch, see the
 
 ## NumPy domains
 
-### Ufunc execution protocol
+### Ufunc execution summary
 
 | NumPy protocol | VTL status |
 |---|---|
@@ -107,6 +107,13 @@ selected through each constructor's generic type argument. Constructors that
 accept `TensorData`, `LinspaceData`, or `LogspaceData` accept a memory format;
 creation tests verify column-major layout for scalar-fill, sequence, coordinate,
 label, and Vandermonde constructors.
+Creation options live in root `vtl`: `CreationOptions` carries the device and
+memory layout, dtype is chosen by the generic type argument (no runtime dtype
+option), and backend tensors must use backend-specific APIs rather than a silent
+fallback. The validated `zeros_on`/`ones_on`/`full_on` helpers reject invalid
+devices, negative dimensions, and shapes whose element count or byte size would
+overflow; they preserve the requested memory format. See
+[#718](https://github.com/vlang/vtl/issues/718).
 Flat `from_array` values follow the requested physical memory order; nested
 `from_2d` rows remain logical row-major values and are rearranged for
 column-major storage.
@@ -676,7 +683,17 @@ and complex128 values;
 offset diagonal construction and extraction; solve, least squares,
 QR/LU/Cholesky, pseudoinverse, trace, matrix norms,
 flattened, single-axis, and tuple-axis p-norms, and covariance/correlation
-matrices.
+matrices. A first CPU-only COO slice in `vtl.sparse` supports validated
+2-D construction, dense round-trips, and duplicate coalescing.
+`vtl.sparse.CsrTensor` adds a 2-D compressed-sparse-row container
+with validated construction, duplicate coalescing, dense round-trips, and
+explicit empty/zero-dimension handling. CSC, sparse arithmetic, reductions,
+and autograd remain tracked in
+[#746](https://github.com/vlang/vtl/issues/746).
+`la.qr_complex` adds reduced complex QR via modified
+Gram-Schmidt, with unitary `Q`, upper-triangular `R`, and explicit rejection of
+rank-deficient or empty inputs; see
+[#722](https://github.com/vlang/vtl/issues/722).
 
 `la.vector_norm_axes(t, ord, axes, keepdims)` reduces any non-empty tuple of
 unique axes in one operation. It accepts negative axes, preserves retained
@@ -809,8 +826,16 @@ requested V type matches. Read-only `.npy` mappings expose leading-axis row
 ranges as owned tensors without decoding the full payload at open.
 `.npz` read/write also supports complex128 members.
 
-**Remaining:** support more text formats and dtypes, add optional HDF5
-interoperability, and continue rejecting unsupported object/structured values.
+The optional HDF5 boundary is recorded in
+[ADR-0002](adr/0002-optional-hdf5-boundary.md): root-level dataset paths,
+supported numeric dtypes, uncompressed layouts only, and an explicit
+missing-backend error; see [#779](https://github.com/vlang/vtl/issues/779).
+Dataset I/O is not yet implemented, and `gzip` is out of scope until the VSL
+HDF5 backend supports compression.
+
+**Remaining:** support more text formats and dtypes, implement HDF5 dataset
+I/O and CI for the optional backend, and continue rejecting unsupported
+object/structured values.
 Mapped reads currently copy the requested row range and do not support writes.
 See [#779](https://github.com/vlang/vtl/issues/779).
 
@@ -830,6 +855,13 @@ complex variance and standard deviation return real tensors and support
 `keepdims` and `ddof`. Promotion with a complex operand produces `complex128`. Explicit
 `as_*` conversions cover real numeric and boolean types, preserve shape and
 logical order, and truncate floating-point values when converting to integers.
+`vtl.npy`'s descriptor policy (`npy.parse_descriptor_policy`) defines the
+boundary for non-numeric NumPy dtypes: boolean, integer, unsigned, float, and
+complex are supported; fixed-width bytes/strings, datetime/timedelta, object,
+and structured/void records are intentionally excluded and rejected by name,
+without implicit coercion. It lives beside the `.npy` parser, keeping dtype
+concepts in the root `vtl.DType` model and the NumPy descriptor boundary in one
+namespace; see [#747](https://github.com/vlang/vtl/issues/747).
 
 **Remaining:** extend weak-scalar promotion to additional scalar categories,
 extend promoted arithmetic coverage to string conversion, and extend complex
@@ -858,8 +890,12 @@ masked positions stay masked and contribute their operation's identity to the
 running accumulator. Explicit output accumulator types are available for both
 operations. See the [masked data tutorial](./TUTORIAL_MASKED_DATA.md).
 
-**Remaining:** additional masked statistics and interoperability with
-autograd and neural-network operations. NaN-aware
+`autograd.Variable.masked_sum` reduces a differentiable tensor while
+suppressing gradients at missing positions, including non-finite payloads;
+see [#727](https://github.com/vlang/vtl/issues/727).
+
+**Remaining:** additional masked statistics, masked normalization and loss
+paths, and broader neural-network interoperability. NaN-aware
 reductions are separate and do not automatically treat NaN as masked data.
 
 ### Structured and record arrays
@@ -879,7 +915,12 @@ backends. Contiguous `f64` p=2 vector norms use VSL's backend-dispatching
 `dnrm2`, so CBLAS builds can call the configured implementation.
 OpenCL currently covers tensor transfer and a small `add_scalar` smoke path;
 broader compute and neural-network dispatch are tracked in
-[#750](https://github.com/vlang/vtl/issues/750).
+[#750](https://github.com/vlang/vtl/issues/750). A matched VTL/PyTorch CPU pair
+for `f64` `sum`, `mean`, `tanh`, and GEMM lives in
+`benchmarks/vs_numpy/pytorch_pair_bench.v` and
+`benchmarks/vs_numpy/pytorch_pair_baseline.py`, with matched values, warmup,
+repetitions, checksums, and environment metadata; see
+[#771](https://github.com/vlang/vtl/issues/771).
 
 **Remaining:** publish reproducible per-backend benchmarks and optimize while
 preserving numerical behavior.

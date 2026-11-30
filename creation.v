@@ -8,6 +8,72 @@ pub enum MeshgridIndexing {
 	ij
 }
 
+// CreationOptions carries the runtime options shared by the validated root
+// creation helpers. The element type remains a generic type argument, so there
+// is no runtime dtype option.
+@[params]
+pub struct CreationOptions {
+pub:
+	device string       = 'cpu'
+	memory MemoryFormat = .row_major
+}
+
+// validate_creation_device accepts the only device available for root tensor
+// creation. Backend tensors must be created through their backend APIs, never
+// through a silent fallback.
+pub fn validate_creation_device(device string) ! {
+	if device != 'cpu' {
+		return error('creation: device ${device} is not available for tensor creation; use cpu or a backend-specific API')
+	}
+}
+
+// validate_creation_shape rejects negative dimensions and shapes whose element
+// count or byte size would overflow int during allocation. Zero-sized
+// dimensions are allowed.
+pub fn validate_creation_shape[T](shape []int) ! {
+	mut count := 1
+	for dim in shape {
+		if dim < 0 {
+			return error('creation: shape dimensions must be non-negative')
+		}
+		if dim == 0 {
+			continue
+		}
+		if count > max_int / dim {
+			return error('creation: shape product overflows the maximum tensor size')
+		}
+		count *= dim
+	}
+	if count > max_int / sizeof(T) {
+		return error('creation: shape byte size overflows the maximum tensor size')
+	}
+}
+
+// validate_creation_options validates the device and the shape together before
+// a validated creation call allocates storage.
+pub fn validate_creation_options[T](options CreationOptions, shape []int) ! {
+	validate_creation_device(options.device)!
+	validate_creation_shape[T](shape)!
+}
+
+// zeros_on creates a zero-filled tensor after validating its creation options.
+pub fn zeros_on[T](shape []int, options CreationOptions) !&Tensor[T] {
+	validate_creation_options[T](options, shape)!
+	return zeros[T](shape, TensorData{ memory: options.memory })
+}
+
+// ones_on creates a one-filled tensor after validating its creation options.
+pub fn ones_on[T](shape []int, options CreationOptions) !&Tensor[T] {
+	validate_creation_options[T](options, shape)!
+	return ones[T](shape, TensorData{ memory: options.memory })
+}
+
+// full_on creates a filled tensor after validating its creation options.
+pub fn full_on[T](shape []int, value T, options CreationOptions) !&Tensor[T] {
+	validate_creation_options[T](options, shape)!
+	return full[T](shape, value, TensorData{ memory: options.memory })
+}
+
 // meshgrid builds dense two-dimensional XY coordinate grids from two vectors.
 // The output shape is [len(y), len(x)], matching NumPy's default indexing="xy".
 pub fn meshgrid[T](x &Tensor[T], y &Tensor[T], params TensorData) !(&Tensor[T], &Tensor[T]) {

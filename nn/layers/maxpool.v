@@ -76,6 +76,7 @@ fn max_pool2_d_layer_forward_dispatch[T](layer voidptr, input voidptr) !voidptr 
 	return voidptr(result)
 }
 
+// MaxPool3DLayer applies 3D max pooling over a 5D input tensor.
 pub struct MaxPool3DLayer[T] {
 	input_shape []int
 	kernel      []int
@@ -83,6 +84,7 @@ pub struct MaxPool3DLayer[T] {
 	stride      []int
 }
 
+// maxpool3d_layer creates a 3D max pooling layer with the specified kernel, padding, and stride.
 pub fn maxpool3d_layer[T](ctx &autograd.Context[T], input_shape []int, kernel []int, padding []int, stride []int) types.Layer[T] {
 	layer := &MaxPool3DLayer[T]{
 		input_shape: input_shape.clone()
@@ -94,6 +96,7 @@ pub fn maxpool3d_layer[T](ctx &autograd.Context[T], input_shape []int, kernel []
 		max_pool3_d_layer_variables_dispatch[T], max_pool3_d_layer_forward_dispatch[T])
 }
 
+// output_shape returns the pooled output shape [channels, out_depth, out_height, out_width].
 pub fn (layer &MaxPool3DLayer[T]) output_shape() []int {
 	return [
 		layer.input_shape[0],
@@ -103,10 +106,12 @@ pub fn (layer &MaxPool3DLayer[T]) output_shape() []int {
 	]
 }
 
+// variables returns an empty slice because MaxPool3DLayer has no trainable parameters.
 pub fn (layer &MaxPool3DLayer[T]) variables() []&autograd.Variable[T] {
 	return []&autograd.Variable[T]{}
 }
 
+// forward applies 3D max pooling to input and caches the argmax indices for backpropagation.
 pub fn (layer &MaxPool3DLayer[T]) forward(input &autograd.Variable[T]) !&autograd.Variable[T] {
 	max_indices, output := internal.maxpool3d[T](input.value, layer.kernel, layer.padding, layer.stride)!
 	mut result := input.context.variable(output)
@@ -132,15 +137,18 @@ fn max_pool3_d_layer_forward_dispatch[T](layer voidptr, input voidptr) !voidptr 
 	return voidptr(result)
 }
 
+// MaxPool3DGate stores argmax indices and input shape for 3D max pooling backpropagation.
 pub struct MaxPool3DGate[T] {
 	max_indices &vtl.Tensor[int] = unsafe { nil }
 	shape       []int
 }
 
+// maxpool3d_gate creates an autograd gate for 3D max pooling.
 pub fn maxpool3d_gate[T](max_indices &vtl.Tensor[int], shape []int, kernel []int, stride []int) &MaxPool3DGate[T] {
 	return &MaxPool3DGate[T]{ max_indices: max_indices, shape: shape }
 }
 
+// backward routes output gradients back to the maximum input positions recorded during forward.
 pub fn (g &MaxPool3DGate[T]) backward(payload &autograd.Payload[T]) ![]&vtl.Tensor[T] {
 	return [internal.maxpool3d_backward[T](g.shape, g.max_indices, payload.variable.grad)!]
 }
@@ -151,6 +159,7 @@ fn max_pool3_d_gate_backward_dispatch[T](gate voidptr, payload voidptr) ![]voidp
 	return autograd.tensor_ptrs_to_voidptrs[T](tensors)
 }
 
+// cache registers the 3D max pooling gate and its input variable with the autograd graph.
 pub fn (g &MaxPool3DGate[T]) cache(mut result autograd.Variable[T], args ...autograd.CacheParam) ! {
 	a := args[0]
 	match a {

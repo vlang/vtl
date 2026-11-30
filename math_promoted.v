@@ -3,6 +3,7 @@ module vtl
 import math
 import math.complex
 
+// PromotedArithmetic identifies the arithmetic operation for promoted dtype selection.
 pub enum PromotedArithmetic {
 	add
 	subtract
