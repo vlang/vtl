@@ -277,6 +277,7 @@ pub fn (mut ls SequentialInfo[T]) avgpool2d(kernel []int, padding []int, stride 
 		})
 }
 
+// avgpool3d appends an AveragePool3DLayer configured from the preceding layer's output shape.
 pub fn (mut ls SequentialInfo[T]) avgpool3d(kernel []int, padding []int, stride []int) {
 	layer := ls.layers[ls.layers.len - 1]
 	shape := layer.output_shape()
@@ -294,6 +295,7 @@ pub fn (mut ls SequentialInfo[T]) avgpool3d(kernel []int, padding []int, stride 
 		})
 }
 
+// maxpool3d appends a MaxPool3DLayer configured from the preceding layer's output shape.
 pub fn (mut ls SequentialInfo[T]) maxpool3d(kernel []int, padding []int, stride []int) {
 	layer := ls.layers[ls.layers.len - 1]
 	shape := layer.output_shape()
@@ -317,6 +319,7 @@ pub fn (mut ls SequentialInfo[T]) adaptive_avgpool2d(output_size []int) {
 		})
 }
 
+// adaptive_maxpool2d appends an AdaptiveMaxPool2DLayer configured from the preceding layer's output shape.
 pub fn (mut ls SequentialInfo[T]) adaptive_maxpool2d(output_size []int) {
 	layer := ls.layers[ls.layers.len - 1]
 	shape := layer.output_shape()
@@ -327,6 +330,7 @@ pub fn (mut ls SequentialInfo[T]) adaptive_maxpool2d(output_size []int) {
 		})
 }
 
+// adaptive_avgpool1d appends an AdaptiveAvgPool1DLayer configured from the preceding layer's output shape.
 pub fn (mut ls SequentialInfo[T]) adaptive_avgpool1d(output_size int) {
 	layer := ls.layers[ls.layers.len - 1]
 	shape := layer.output_shape()
@@ -336,6 +340,7 @@ pub fn (mut ls SequentialInfo[T]) adaptive_avgpool1d(output_size int) {
 		})
 }
 
+// adaptive_maxpool1d appends an AdaptiveMaxPool1DLayer configured from the preceding layer's output shape.
 pub fn (mut ls SequentialInfo[T]) adaptive_maxpool1d(output_size int) {
 	layer := ls.layers[ls.layers.len - 1]
 	shape := layer.output_shape()
@@ -345,6 +350,7 @@ pub fn (mut ls SequentialInfo[T]) adaptive_maxpool1d(output_size int) {
 		})
 }
 
+// adaptive_avgpool3d appends an AdaptiveAvgPool3DLayer configured from the preceding layer's output shape.
 pub fn (mut ls SequentialInfo[T]) adaptive_avgpool3d(output_size []int) {
 	layer := ls.layers[ls.layers.len - 1]
 	shape := layer.output_shape()
@@ -356,6 +362,7 @@ pub fn (mut ls SequentialInfo[T]) adaptive_avgpool3d(output_size []int) {
 		})
 }
 
+// adaptive_maxpool3d appends an AdaptiveMaxPool3DLayer configured from the preceding layer's output shape.
 pub fn (mut ls SequentialInfo[T]) adaptive_maxpool3d(output_size []int) {
 	layer := ls.layers[ls.layers.len - 1]
 	shape := layer.output_shape()
@@ -367,6 +374,7 @@ pub fn (mut ls SequentialInfo[T]) adaptive_maxpool3d(output_size []int) {
 		})
 }
 
+// avgpool1d appends an AveragePool1DLayer configured from the preceding layer's output shape.
 pub fn (mut ls SequentialInfo[T]) avgpool1d(kernel int, padding int, stride int) {
 	layer := ls.layers[ls.layers.len - 1]
 	shape := layer.output_shape()
@@ -378,6 +386,7 @@ pub fn (mut ls SequentialInfo[T]) avgpool1d(kernel int, padding int, stride int)
 		})
 }
 
+// maxpool1d appends a MaxPool1DLayer configured from the preceding layer's output shape.
 pub fn (mut ls SequentialInfo[T]) maxpool1d(kernel int, padding int, stride int) {
 	layer := ls.layers[ls.layers.len - 1]
 	shape := layer.output_shape()
@@ -389,6 +398,7 @@ pub fn (mut ls SequentialInfo[T]) maxpool1d(kernel int, padding int, stride int)
 		})
 }
 
+// pad2d appends a Pad2DLayer configured from the preceding layer's output shape.
 pub fn (mut ls SequentialInfo[T]) pad2d(padding []int, mode vtl.PadMode, constant T) {
 	layer := ls.layers[ls.layers.len - 1]
 	shape := layer.output_shape()
@@ -401,6 +411,7 @@ pub fn (mut ls SequentialInfo[T]) pad2d(padding []int, mode vtl.PadMode, constan
 		})
 }
 
+// pad1d appends a Pad1DLayer configured from the preceding layer's output shape.
 pub fn (mut ls SequentialInfo[T]) pad1d(padding []int, mode vtl.PadMode, constant T) {
 	layer := ls.layers[ls.layers.len - 1]
 	shape := layer.output_shape()
@@ -411,6 +422,7 @@ pub fn (mut ls SequentialInfo[T]) pad1d(padding []int, mode vtl.PadMode, constan
 		})
 }
 
+// pad3d appends a Pad3DLayer configured from the preceding layer's output shape.
 pub fn (mut ls SequentialInfo[T]) pad3d(padding []int, mode vtl.PadMode, constant T) {
 	layer := ls.layers[ls.layers.len - 1]
 	shape := layer.output_shape()

@@ -2,6 +2,7 @@ module internal
 
 import vtl
 
+// ConvTranspose1DConfig configures 1D transposed convolution stride, padding, dilation, and groups.
 @[params]
 pub struct ConvTranspose1DConfig {
 pub:
@@ -12,6 +13,7 @@ pub:
 	groups         int = 1
 }
 
+// conv_transpose1d_forward computes the forward pass of a 1D transposed convolution.
 pub fn conv_transpose1d_forward[T](input &vtl.Tensor[T], weight &vtl.Tensor[T], bias &vtl.Tensor[T], config ConvTranspose1DConfig) !&vtl.Tensor[T] {
 	output_length := validate_conv_transpose1d(input, weight, bias, config)!
 	batch, in_channels := input.shape[0], input.shape[1]
@@ -52,6 +54,7 @@ pub fn conv_transpose1d_forward[T](input &vtl.Tensor[T], weight &vtl.Tensor[T], 
 	return output
 }
 
+// conv_transpose1d_backward computes gradients with respect to input, weight, and bias for 1D transposed convolution.
 pub fn conv_transpose1d_backward[T](grad_output &vtl.Tensor[T], input &vtl.Tensor[T], weight &vtl.Tensor[T], bias &vtl.Tensor[T], config ConvTranspose1DConfig) ![]&vtl.Tensor[T] {
 	output_length := validate_conv_transpose1d(input, weight, bias, config)!
 	expected := [input.shape[0], weight.shape[1] * config.groups, output_length]

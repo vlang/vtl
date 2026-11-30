@@ -81,7 +81,7 @@ For neural-network and framework-level gaps relative to PyTorch, see the
 
 ## NumPy domains
 
-### Ufunc execution protocol
+### Ufunc execution summary
 
 | NumPy protocol | VTL status |
 |---|---|
