@@ -25,7 +25,7 @@ fn test_adam_step_cuda_matches_cpu_when_enabled() {
 	mut c := autograd.ctx[f64]()
 	autograd_cuda.attach_context_session(mut c)
 	adam_step_f64_cpu(grad, mut theta_cpu, mut m_cpu, mut v_cpu, p)
-	adam_step_f64(grad, mut theta_gpu, mut m_gpu, mut v_gpu, p, c.device_session, 0)
+	adam_step_f64(grad, mut theta_gpu, mut m_gpu, mut v_gpu, p, c.device_session, 0) or { panic(err) }
 	for i in 0 .. grad.len {
 		assert math.abs(theta_cpu[i] - theta_gpu[i]) < 1e-6
 		assert math.abs(m_cpu[i] - m_gpu[i]) < 1e-6
@@ -54,7 +54,7 @@ fn test_adam_step_persistent_gpu_second_step_matches_cpu() {
 	mut v_gpu := v_cpu.clone()
 	for _ in 0 .. 2 {
 		adam_step_f64_cpu(grad, mut th_cpu, mut m_cpu, mut v_cpu, p)
-		adam_step_f64(grad, mut th_gpu, mut m_gpu, mut v_gpu, p, c.device_session, 0)
+		adam_step_f64(grad, mut th_gpu, mut m_gpu, mut v_gpu, p, c.device_session, 0) or { panic(err) }
 	}
 	for i in 0 .. grad.len {
 		assert math.abs(th_cpu[i] - th_gpu[i]) < 1e-5

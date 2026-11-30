@@ -1,5 +1,6 @@
 module vtl
 
+// ufunc_unary applies a unary callback elementwise and returns a newly allocated tensor.
 pub fn ufunc_unary[T](input &Tensor[T], operation fn (T) T) !&Tensor[T] {
 	mut output := zeros_like[T](input)
 	ufunc_unary_into[T](input, output, unsafe { nil }, false, operation)!
@@ -36,6 +37,7 @@ pub fn ufunc_unary_into[T](input &Tensor[T], output &Tensor[T], where_mask &Tens
 	}
 }
 
+// ufunc_binary applies a binary callback elementwise across broadcasted operands.
 pub fn ufunc_binary[T](left &Tensor[T], right &Tensor[T], operation fn (T, T) T) !&Tensor[T] {
 	shape := broadcast_shapes(left.shape, right.shape)!
 	mut output := zeros[T](shape)
@@ -43,6 +45,7 @@ pub fn ufunc_binary[T](left &Tensor[T], right &Tensor[T], operation fn (T, T) T)
 	return output
 }
 
+// ufunc_binary_into applies a binary callback into a caller-owned output, preserving masked-out values.
 pub fn ufunc_binary_into[T](left &Tensor[T], right &Tensor[T], output &Tensor[T], where_mask &Tensor[bool], has_where bool, operation fn (T, T) T) ! {
 	shape := broadcast_shapes(left.shape, right.shape)!
 	if has_where {
@@ -97,6 +100,7 @@ pub fn ufunc_accumulate[T](input &Tensor[T], identity T, operation fn (T, T) T) 
 	return output
 }
 
+// ufunc_reduce_axis reduces input along one axis using an explicit identity and binary operation.
 pub fn ufunc_reduce_axis[T](input &Tensor[T], axis int, identity T, operation fn (T, T) T) !&Tensor[T] {
 	rank := input.rank()
 	mut axis_index := axis
@@ -126,6 +130,7 @@ pub fn ufunc_reduce_axis[T](input &Tensor[T], axis int, identity T, operation fn
 	return output
 }
 
+// ufunc_accumulate_axis computes inclusive prefix reductions along one axis, preserving input shape.
 pub fn ufunc_accumulate_axis[T](input &Tensor[T], axis int, identity T, operation fn (T, T) T) !&Tensor[T] {
 	rank := input.rank()
 	mut axis_index := axis

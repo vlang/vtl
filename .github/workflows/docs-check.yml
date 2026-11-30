@@ -1,5 +1,8 @@
 name: Docs Check
 
+permissions:
+  contents: read
+
 env:
   VJOBS: '2'
 
@@ -13,10 +16,12 @@ on:
     branches: [main]
     paths:
       - '**.md'
+      - '**.v'
       - '.github/workflows/docs-check.yml'
   pull_request:
     paths:
       - '**.md'
+      - '**.v'
       - '.github/workflows/docs-check.yml'
 
 jobs:
@@ -28,16 +33,22 @@ jobs:
     steps:
       - name: Checkout VTL
         id: checkout_vtl
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           fetch-depth: 0
           path: vtl
+
+      - name: Audit public documentation
+        if: ${{ success() && !cancelled() && steps.checkout_vtl.outcome == 'success' }}
+        run: python3 vtl/tools/audit_public_docs.py --root vtl --summary
 
       - name: Checkout VSL
         id: checkout_vsl
         if: ${{ success() && !cancelled() && steps.checkout_vtl.outcome == 'success' }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           repository: vlang/vsl
           path: vsl
 

@@ -370,11 +370,6 @@ pub fn (t &Tensor[T]) not_equal[T](other &Tensor[T]) !&Tensor[bool] {
 	return ret
 }
 
-// tolerance compares two tensors elementwise with a given tolerance
-
-// tolerance exposes this operation as part of the public API.
-
-// tolerance exposes this operation as part of the public API.
 @[direct_array_access]
 fn map_pair_predicate[T](a &Tensor[T], b &Tensor[T], predicate fn (left T, right T) bool) !&Tensor[bool] {
 	if a.shape == b.shape && a.is_row_major_contiguous() && b.is_row_major_contiguous()
@@ -394,6 +389,7 @@ fn map_pair_predicate[T](a &Tensor[T], b &Tensor[T], predicate fn (left T, right
 	return result
 }
 
+// tolerance compares two tensors elementwise with a given tolerance.
 @[inline]
 pub fn (t &Tensor[T]) tolerance[T](other &Tensor[T], tol T) !&Tensor[bool] {
 	return map_pair_predicate[T](t, other, fn [tol] [T](left T, right T) bool {
@@ -437,10 +433,6 @@ pub fn (t &Tensor[T]) alike[T](other &Tensor[T]) !&Tensor[bool] {
 	})
 }
 
-// isclose compares tensors elementwise using NumPy's asymmetric tolerance rule:
-// abs(a - b) <= atol + rtol * abs(b). The returned tensor has the broadcast
-// shape of the inputs. NaNs compare false unless equal_nan is true.
-
 // IsCloseData configures relative and absolute tolerances and NaN comparison.
 @[params]
 pub struct IsCloseData {
@@ -450,6 +442,9 @@ pub:
 	equal_nan bool
 }
 
+// isclose compares tensors elementwise using NumPy's asymmetric tolerance rule:
+// abs(a - b) <= atol + rtol * abs(b). The returned tensor has the broadcast
+// shape of the inputs. NaNs compare false unless equal_nan is true.
 @[direct_array_access]
 pub fn (t &Tensor[T]) isclose[T](other &Tensor[T], params IsCloseData) !&Tensor[bool] {
 	validate_isclose_tolerances(params)!

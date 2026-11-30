@@ -41,6 +41,12 @@ numpy_sum | 100000 | 0.5 | checksum=500.0
 numpy_mean | 100000 | 0.5 | checksum=5.0
 numpy_sum | 1000000 | 1.0 | checksum=5000.0
 numpy_mean | 1000000 | 1.0 | checksum=5.0
+### VTL contiguous tanh
+vtl_tanh | 100000 | 1.0 | checksum=100.0
+vtl_tanh | 1000000 | 2.0 | checksum=1000.0
+### NumPy contiguous tanh
+numpy_tanh | 100000 | 0.5 | checksum=100.0
+numpy_tanh | 1000000 | 1.0 | checksum=1000.0
 """
 
 
@@ -124,7 +130,7 @@ class MatmulPerformanceBudgetTest(unittest.TestCase):
                     },
                 ],
             )
-            self.assertEqual(len(benchmarks), 4)
+            self.assertEqual(len(benchmarks), 5)
             self.assertEqual(benchmarks[1]["benchmark"], "reduced-svd")
             self.assertEqual(benchmarks[1]["baseline"], "numpy")
             self.assertEqual(benchmarks[1]["results"][0]["backend"], "pure-v")
@@ -135,6 +141,11 @@ class MatmulPerformanceBudgetTest(unittest.TestCase):
             self.assertEqual(benchmarks[3]["benchmark"], "contiguous-statistics")
             self.assertEqual(len(benchmarks[3]["results"]), 4)
             self.assertEqual(benchmarks[3]["results"][0]["correctness_status"], "pass")
+            self.assertEqual(benchmarks[4]["benchmark"], "contiguous-tanh")
+            self.assertEqual(len(benchmarks[4]["results"]), 2)
+            self.assertEqual(benchmarks[4]["results"][0]["operation"], "tanh")
+            self.assertEqual(benchmarks[4]["results"][0]["shape"], [100_000])
+            self.assertEqual(benchmarks[4]["results"][0]["correctness_status"], "pass")
 
     def test_json_requires_complete_svd_matrix(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -152,6 +163,19 @@ class MatmulPerformanceBudgetTest(unittest.TestCase):
             report = make_report(120.0, 200.0).replace(
                 "numpy_sum | 100000 | 0.5 | checksum=500.0",
                 "numpy_sum | 100000 | 0.5 | checksum=600.0",
+            )
+            report_path.write_text(report, encoding="utf-8")
+            with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+                self.assertEqual(check_report(report_path, json_path=json_path), 2)
+            self.assertFalse(json_path.exists())
+
+    def test_json_rejects_mismatched_tanh_checksums(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            report_path = Path(directory) / "report.md"
+            json_path = Path(directory) / "results.json"
+            report = make_report(120.0, 200.0).replace(
+                "numpy_tanh | 100000 | 0.5 | checksum=100.0",
+                "numpy_tanh | 100000 | 0.5 | checksum=200.0",
             )
             report_path.write_text(report, encoding="utf-8")
             with redirect_stdout(StringIO()), redirect_stderr(StringIO()):

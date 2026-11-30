@@ -226,6 +226,7 @@ pub fn adaptive_avgpool2d_backward[T](grad_out &vtl.Tensor[T], input &vtl.Tensor
 	return d_input
 }
 
+// adaptive_maxpool2d_forward applies 2D adaptive max pooling to match the target spatial output_size.
 pub fn adaptive_maxpool2d_forward[T](input &vtl.Tensor[T], output_size []int) !&vtl.Tensor[T] {
 	output_shape := adaptive_avgpool2d_output_shape[T](input, output_size)!
 	mut output := vtl.zeros[T](output_shape)
@@ -254,6 +255,7 @@ pub fn adaptive_maxpool2d_forward[T](input &vtl.Tensor[T], output_size []int) !&
 	return output
 }
 
+// adaptive_maxpool2d_backward routes each output gradient to the maximum element in its adaptive region.
 pub fn adaptive_maxpool2d_backward[T](grad_out &vtl.Tensor[T], input &vtl.Tensor[T], output_size []int) !&vtl.Tensor[T] {
 	output_shape := adaptive_avgpool2d_output_shape[T](input, output_size)!
 	if grad_out.shape != output_shape {
@@ -302,6 +304,7 @@ fn adaptive_avgpool1d_output_shape[T](input &vtl.Tensor[T], output_size int) ![]
 	return [input.shape[0], input.shape[1], output_size]
 }
 
+// adaptive_avgpool1d_forward applies 1D adaptive average pooling to match the target output_size.
 pub fn adaptive_avgpool1d_forward[T](input &vtl.Tensor[T], output_size int) !&vtl.Tensor[T] {
 	output_shape := adaptive_avgpool1d_output_shape[T](input, output_size)!
 	mut output := vtl.zeros[T](output_shape)
@@ -321,6 +324,7 @@ pub fn adaptive_avgpool1d_forward[T](input &vtl.Tensor[T], output_size int) !&vt
 	return output
 }
 
+// adaptive_avgpool1d_backward distributes each output gradient across its adaptive 1D window.
 pub fn adaptive_avgpool1d_backward[T](grad_out &vtl.Tensor[T], input &vtl.Tensor[T], output_size int) !&vtl.Tensor[T] {
 	output_shape := adaptive_avgpool1d_output_shape[T](input, output_size)!
 	if grad_out.shape != output_shape {
@@ -344,6 +348,7 @@ pub fn adaptive_avgpool1d_backward[T](grad_out &vtl.Tensor[T], input &vtl.Tensor
 	return d_input
 }
 
+// adaptive_maxpool1d_forward applies 1D adaptive max pooling to match the target output_size.
 pub fn adaptive_maxpool1d_forward[T](input &vtl.Tensor[T], output_size int) !&vtl.Tensor[T] {
 	output_shape := adaptive_avgpool1d_output_shape[T](input, output_size)!
 	mut output := vtl.zeros[T](output_shape)
@@ -366,6 +371,7 @@ pub fn adaptive_maxpool1d_forward[T](input &vtl.Tensor[T], output_size int) !&vt
 	return output
 }
 
+// adaptive_maxpool1d_backward routes each output gradient to the maximum element in its 1D adaptive window.
 pub fn adaptive_maxpool1d_backward[T](grad_out &vtl.Tensor[T], input &vtl.Tensor[T], output_size int) !&vtl.Tensor[T] {
 	output_shape := adaptive_avgpool1d_output_shape[T](input, output_size)!
 	if grad_out.shape != output_shape {
@@ -408,6 +414,7 @@ fn adaptive_avgpool3d_output_shape[T](input &vtl.Tensor[T], output_size []int) !
 	return [input.shape[0], input.shape[1], output_size[0], output_size[1], output_size[2]]
 }
 
+// adaptive_avgpool3d_forward applies 3D adaptive average pooling to match the target spatial output_size.
 pub fn adaptive_avgpool3d_forward[T](input &vtl.Tensor[T], output_size []int) !&vtl.Tensor[T] {
 	output_shape := adaptive_avgpool3d_output_shape[T](input, output_size)!
 	mut output := vtl.zeros[T](output_shape)
@@ -440,6 +447,7 @@ pub fn adaptive_avgpool3d_forward[T](input &vtl.Tensor[T], output_size []int) !&
 	return output
 }
 
+// adaptive_avgpool3d_backward distributes each output gradient across its adaptive 3D volume.
 pub fn adaptive_avgpool3d_backward[T](grad_out &vtl.Tensor[T], input &vtl.Tensor[T], output_size []int) !&vtl.Tensor[T] {
 	output_shape := adaptive_avgpool3d_output_shape[T](input, output_size)!
 	if grad_out.shape != output_shape {
@@ -476,6 +484,7 @@ pub fn adaptive_avgpool3d_backward[T](grad_out &vtl.Tensor[T], input &vtl.Tensor
 	return d_input
 }
 
+// adaptive_maxpool3d_forward applies 3D adaptive max pooling to match the target spatial output_size.
 pub fn adaptive_maxpool3d_forward[T](input &vtl.Tensor[T], output_size []int) !&vtl.Tensor[T] {
 	output_shape := adaptive_avgpool3d_output_shape[T](input, output_size)!
 	mut output := vtl.zeros[T](output_shape)
@@ -510,6 +519,7 @@ pub fn adaptive_maxpool3d_forward[T](input &vtl.Tensor[T], output_size []int) !&
 	return output
 }
 
+// adaptive_maxpool3d_backward routes each output gradient to the maximum element in its adaptive 3D volume.
 pub fn adaptive_maxpool3d_backward[T](grad_out &vtl.Tensor[T], input &vtl.Tensor[T], output_size []int) !&vtl.Tensor[T] {
 	output_shape := adaptive_avgpool3d_output_shape[T](input, output_size)!
 	if grad_out.shape != output_shape {
@@ -570,6 +580,7 @@ fn pool1d_output_shape[T](input &vtl.Tensor[T], kernel int, padding int, stride 
 	return [input.shape[0], input.shape[1], output_size]
 }
 
+// avgpool1d_forward computes 1D average pooling over a 3D input tensor.
 pub fn avgpool1d_forward[T](input &vtl.Tensor[T], kernel int, padding int, stride int) !&vtl.Tensor[T] {
 	output_shape := pool1d_output_shape[T](input, kernel, padding, stride)!
 	mut output := vtl.zeros[T](output_shape)
@@ -591,6 +602,7 @@ pub fn avgpool1d_forward[T](input &vtl.Tensor[T], kernel int, padding int, strid
 	return output
 }
 
+// avgpool1d_backward distributes output gradients across the 1D average pooling kernel windows.
 pub fn avgpool1d_backward[T](grad_out &vtl.Tensor[T], input &vtl.Tensor[T], kernel int, padding int, stride int) !&vtl.Tensor[T] {
 	output_shape := pool1d_output_shape[T](input, kernel, padding, stride)!
 	if grad_out.shape != output_shape {
@@ -616,6 +628,7 @@ pub fn avgpool1d_backward[T](grad_out &vtl.Tensor[T], input &vtl.Tensor[T], kern
 	return d_input
 }
 
+// maxpool1d_forward computes 1D max pooling over a 3D input tensor.
 pub fn maxpool1d_forward[T](input &vtl.Tensor[T], kernel int, padding int, stride int) !&vtl.Tensor[T] {
 	output_shape := pool1d_output_shape[T](input, kernel, padding, stride)!
 	mut output := vtl.zeros[T](output_shape)
@@ -642,6 +655,7 @@ pub fn maxpool1d_forward[T](input &vtl.Tensor[T], kernel int, padding int, strid
 	return output
 }
 
+// maxpool1d_backward routes each output gradient to the maximum element in its 1D pooling window.
 pub fn maxpool1d_backward[T](grad_out &vtl.Tensor[T], input &vtl.Tensor[T], kernel int, padding int, stride int) !&vtl.Tensor[T] {
 	output_shape := pool1d_output_shape[T](input, kernel, padding, stride)!
 	if grad_out.shape != output_shape {
@@ -695,6 +709,7 @@ fn pool3d_output_shape[T](input &vtl.Tensor[T], kernel []int, padding []int, str
 	return [input.shape[0], input.shape[1], output[0], output[1], output[2]]
 }
 
+// avgpool3d_forward computes 3D average pooling over a 5D input tensor.
 pub fn avgpool3d_forward[T](input &vtl.Tensor[T], kernel []int, padding []int, stride []int) !&vtl.Tensor[T] {
 	output_shape := pool3d_output_shape[T](input, kernel, padding, stride)!
 	mut output := vtl.zeros[T](output_shape)
@@ -726,6 +741,7 @@ pub fn avgpool3d_forward[T](input &vtl.Tensor[T], kernel []int, padding []int, s
 	return output
 }
 
+// avgpool3d_backward distributes output gradients across the 3D average pooling kernel volumes.
 pub fn avgpool3d_backward[T](grad_out &vtl.Tensor[T], input &vtl.Tensor[T], kernel []int, padding []int, stride []int) !&vtl.Tensor[T] {
 	output_shape := pool3d_output_shape[T](input, kernel, padding, stride)!
 	if grad_out.shape != output_shape {
