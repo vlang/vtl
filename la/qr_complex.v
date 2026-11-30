@@ -9,8 +9,9 @@ import vtl
 // with shape [n, n], so `input` is reconstructed as q * r.
 //
 // The implementation uses modified Gram-Schmidt with complex inner products
-// (conjugate transpose of the left operand). Linearly dependent columns are
-// rejected rather than producing a rank-deficient unitary factor.
+// (conjugate transpose of the left operand), with a second full reorthogonality
+// sweep. Linearly dependent columns and non-finite inputs are rejected rather
+// than producing a rank-deficient or NaN-contaminated factor.
 pub fn qr_complex(input &vtl.Tensor[vcomplex.Complex]) !(&vtl.Tensor[vcomplex.Complex], &vtl.Tensor[vcomplex.Complex]) {
 	if input.rank() != 2 {
 		return error('qr_complex: input must be a 2-D tensor')
@@ -30,11 +31,19 @@ pub fn qr_complex(input &vtl.Tensor[vcomplex.Complex]) !(&vtl.Tensor[vcomplex.Co
 	for j in 0 .. columns {
 		mut column := []vcomplex.Complex{len: rows}
 		for k in 0 .. rows {
-			column[k] = input.get_nth[vcomplex.Complex](k * columns + j)
+			value := input.get([k, j])
+			if math.is_nan(value.re) || math.is_inf(value.re, 0)
+				|| math.is_nan(value.im) || math.is_inf(value.im, 0) {
+				return error('qr_complex: input values must be finite')
+			}
+			column[k] = value
 		}
 		column_norm := complex_column_norm(column)
 		if column_norm == 0.0 {
 			return error('qr_complex: columns are linearly dependent')
+		}
+		if math.is_nan(column_norm) || math.is_inf(column_norm, 0) {
+			return error('qr_complex: input values must be finite')
 		}
 		for i in 0 .. j {
 			mut projection := vcomplex.Complex{}
@@ -45,10 +54,11 @@ pub fn qr_complex(input &vtl.Tensor[vcomplex.Complex]) !(&vtl.Tensor[vcomplex.Co
 			for k in 0 .. rows {
 				column[k] = column[k] - q_data[k * columns + i] * projection
 			}
-			// Reorthogonalize: the first projection can itself lose low-order
-			// bits to cancellation, leaving a residual aligned with q_i that
-			// the fixed cutoff below mistakes for an independent direction.
-			// A second pass removes it and folds the correction into R.
+		}
+		// Reorthogonalize only after the first sweep is complete: projecting
+		// onto a later q_i can reintroduce an earlier component, so a per-column
+		// second pass would leave the residual non-orthogonal to earlier columns.
+		for i in 0 .. j {
 			mut correction := vcomplex.Complex{}
 			for k in 0 .. rows {
 				correction = correction + q_data[k * columns + i].conjugate() * column[k]
@@ -60,6 +70,9 @@ pub fn qr_complex(input &vtl.Tensor[vcomplex.Complex]) !(&vtl.Tensor[vcomplex.Co
 		}
 
 		residual_norm := complex_column_norm(column)
+		if math.is_nan(residual_norm) || math.is_inf(residual_norm, 0) {
+			return error('qr_complex: input values must be finite')
+		}
 		if residual_norm <= 1e-12 * column_norm {
 			return error('qr_complex: columns are linearly dependent')
 		}

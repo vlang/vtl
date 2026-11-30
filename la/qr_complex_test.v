@@ -158,22 +158,17 @@ fn test_qr_complex_rejects_equal_large_columns() ! {
 	assert false, 'equal large columns should be rejected as dependent'
 }
 
-// The third column is 2^26 times the difference of the first two, so the
-// matrix has rank two. A single projection leaves a cancellation residual far
-// above the dependency cutoff; rejecting the matrix or returning orthonormal
-// columns are both acceptable, but a non-orthogonal Q is not.
-fn test_qr_complex_rejects_cancellation_dependent_columns() ! {
-	step := 1.0 / 67108864.0 // 2^-26
+fn test_qr_complex_reorthogonalizes_across_all_earlier_columns() ! {
 	input := vtl.from_array([
 		vcomplex.complex(1, 0),
-		vcomplex.complex(1, 0),
-		vcomplex.complex(0, 0),
-		vcomplex.complex(1, 0),
-		vcomplex.complex(1 + step, 0),
-		vcomplex.complex(1, 0),
-		vcomplex.complex(0, 0),
-		vcomplex.complex(0, 0),
-		vcomplex.complex(0, 0),
+		vcomplex.complex(2, 0),
+		vcomplex.complex(3, 0),
+		vcomplex.complex(2, 0),
+		vcomplex.complex(5, 0),
+		vcomplex.complex(7, 0),
+		vcomplex.complex(3, 0),
+		vcomplex.complex(7, 0),
+		vcomplex.complex(10 + 1e-10, 0),
 	], [3, 3])!
 
 	q, _ := qr_complex(input) or {
@@ -190,4 +185,39 @@ fn test_qr_complex_rejects_cancellation_dependent_columns() ! {
 			assert qr_close(inner, expected, 1e-10), 'Q not orthonormal at ${i},${j}: ${inner}'
 		}
 	}
+}
+
+fn test_qr_complex_rejects_non_finite_inputs() ! {
+	for value in [vcomplex.complex(math.inf(1), 0), vcomplex.complex(math.nan(), 0)] {
+		input := vtl.from_array([value], [1, 1])!
+		qr_complex(input) or {
+			assert err.msg().contains('finite'), 'unexpected error: ${err.msg()}'
+			continue
+		}
+		assert false, 'non-finite input should be rejected'
+	}
+}
+
+// The third column is 2^26 times the difference of the first two, so the
+// matrix has rank two. A single projection leaves a cancellation residual far
+// above the dependency cutoff; the second sweep must expose the dependence.
+fn test_qr_complex_rejects_cancellation_dependent_columns() ! {
+	step := 1.0 / 67108864.0 // 2^-26
+	input := vtl.from_array([
+		vcomplex.complex(1, 0),
+		vcomplex.complex(1, 0),
+		vcomplex.complex(0, 0),
+		vcomplex.complex(1, 0),
+		vcomplex.complex(1 + step, 0),
+		vcomplex.complex(1, 0),
+		vcomplex.complex(0, 0),
+		vcomplex.complex(0, 0),
+		vcomplex.complex(0, 0),
+	], [3, 3])!
+
+	qr_complex(input) or {
+		assert err.msg().contains('linearly dependent'), 'unexpected error: ${err.msg()}'
+		return
+	}
+	assert false, 'rank-two cancellation matrix should be rejected'
 }
