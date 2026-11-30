@@ -2,6 +2,7 @@ module internal
 
 import vtl
 
+// ConvTranspose2DConfig configures 2D transposed convolution stride, padding, dilation, and groups.
 @[params]
 pub struct ConvTranspose2DConfig {
 pub:
@@ -12,6 +13,7 @@ pub:
 	groups         int   = 1
 }
 
+// conv_transpose2d_forward computes the forward pass of a 2D transposed convolution.
 pub fn conv_transpose2d_forward[T](input &vtl.Tensor[T], weight &vtl.Tensor[T], bias &vtl.Tensor[T], config ConvTranspose2DConfig) !&vtl.Tensor[T] {
 	output_shape := validate_conv_transpose2d(input, weight, bias, config)!
 	batch, in_channels := input.shape[0], input.shape[1]
@@ -59,6 +61,7 @@ pub fn conv_transpose2d_forward[T](input &vtl.Tensor[T], weight &vtl.Tensor[T], 
 	return output
 }
 
+// conv_transpose2d_backward computes gradients with respect to input, weight, and bias for 2D transposed convolution.
 pub fn conv_transpose2d_backward[T](grad_output &vtl.Tensor[T], input &vtl.Tensor[T], weight &vtl.Tensor[T], bias &vtl.Tensor[T], config ConvTranspose2DConfig) ![]&vtl.Tensor[T] {
 	output_shape := validate_conv_transpose2d(input, weight, bias, config)!
 	expected := [input.shape[0], weight.shape[1] * config.groups, output_shape[0], output_shape[1]]

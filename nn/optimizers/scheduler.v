@@ -253,12 +253,13 @@ pub fn (s &LinearLR[T]) next_lr(base_lr f64, step int) f64 {
 	return base_lr * factor
 }
 
-// OneCycleLRConfig defines the learning-rate and momentum bounds of the one-cycle policy.
+// OneCycleAnnealStrategy selects the annealing schedule used in OneCycleLR.
 pub enum OneCycleAnnealStrategy {
 	cosine
 	linear
 }
 
+// OneCycleLRConfig defines the learning-rate and momentum bounds of the one-cycle policy.
 @[params]
 pub struct OneCycleLRConfig {
 pub:
@@ -522,17 +523,19 @@ pub fn (s &CyclicLR[T]) next_lr(_ f64, step int) f64 {
 	return s.base_lr + (s.max_lr - s.base_lr) * triangle * scale
 }
 
-// ReduceLROnPlateau reduces LR when a metric has stopped improving.
+// ReduceLROnPlateauMode specifies whether ReduceLROnPlateau monitors for a minimum or maximum metric.
 pub enum ReduceLROnPlateauMode {
 	min
 	max
 }
 
+// ReduceLROnPlateauThresholdMode specifies whether improvement thresholds are relative or absolute.
 pub enum ReduceLROnPlateauThresholdMode {
 	rel
 	abs
 }
 
+// ReduceLROnPlateau reduces LR when a metric has stopped improving.
 pub struct ReduceLROnPlateau[T] {
 	factor         f64
 	patience       int

@@ -6,6 +6,7 @@ import vtl.nn.gates.layers
 import vtl.nn.internal
 import vtl.nn.types
 
+// ConvTranspose2DConfig configures 2D transposed convolution stride, padding, output padding, dilation, and groups.
 @[params]
 pub struct ConvTranspose2DConfig {
 pub:
@@ -16,6 +17,7 @@ pub:
 	groups         int   = 1
 }
 
+// ConvTranspose2DLayer applies a 2D transposed convolution over a 4D input tensor.
 pub struct ConvTranspose2DLayer[T] {
 pub:
 	in_channels  int
@@ -28,6 +30,7 @@ pub mut:
 	bias   &autograd.Variable[T] = unsafe { nil }
 }
 
+// conv_transpose2d_layer creates a 2D transposed convolution layer with Kaiming-normal weights and zero bias.
 pub fn conv_transpose2d_layer[T](ctx &autograd.Context[T], in_channels int, out_channels int, kernel_size []int, config ConvTranspose2DConfig, input_shape []int) types.Layer[T] {
 	if in_channels <= 0 || out_channels <= 0 || kernel_size.len != 2 || kernel_size[0] <= 0
 		|| kernel_size[1] <= 0 || config.groups <= 0 || in_channels % config.groups != 0
@@ -62,6 +65,7 @@ pub fn conv_transpose2d_layer[T](ctx &autograd.Context[T], in_channels int, out_
 		conv_transpose2_d_layer_variables_dispatch[T], conv_transpose2_d_layer_forward_dispatch[T])
 }
 
+// output_shape returns the expected [out_channels, out_height, out_width] shape for this layer.
 pub fn (layer &ConvTranspose2DLayer[T]) output_shape() []int {
 	if layer.input_shape.len != 3 || layer.input_shape[1] <= 0 || layer.input_shape[2] <= 0 {
 		return [layer.out_channels, -1, -1]
@@ -75,10 +79,12 @@ pub fn (layer &ConvTranspose2DLayer[T]) output_shape() []int {
 	return shape
 }
 
+// variables returns the trainable weight and bias variables for this layer.
 pub fn (layer &ConvTranspose2DLayer[T]) variables() []&autograd.Variable[T] {
 	return [layer.weight, layer.bias]
 }
 
+// forward applies the 2D transposed convolution to input and caches the backward gate when gradients are needed.
 pub fn (layer &ConvTranspose2DLayer[T]) forward(input &autograd.Variable[T]) !&autograd.Variable[T] {
 	if input.context != layer.weight.context {
 		return error('ConvTranspose2DLayer.forward: input and layer must share an autograd context')

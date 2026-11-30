@@ -21,6 +21,7 @@ pub fn additional_loss_gate[T](input &vtl.Tensor[T], target &vtl.Tensor[T], kind
 	return &AdditionalLossGate[T]{ input: input, target: target, kind: kind, alpha: alpha, gamma: gamma, from_logits: from_logits, eps: eps }
 }
 
+// backward computes the gradient for the configured additional loss function.
 pub fn (g &AdditionalLossGate[T]) backward(payload &autograd.Payload[T]) ![]&vtl.Tensor[T] {
 	gradient := payload.variable.grad
 	value := g.input
@@ -43,6 +44,7 @@ fn additional_loss_gate_backward_dispatch[T](gate voidptr, payload voidptr) ![]v
 	return autograd.tensor_ptrs_to_voidptrs[T](tensors)
 }
 
+// cache registers the additional loss gate and its input variable with the autograd graph.
 pub fn (g &AdditionalLossGate[T]) cache(mut result autograd.Variable[T], args ...autograd.CacheParam) ! {
 	a := args[0]
 	match a {

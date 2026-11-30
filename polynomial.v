@@ -9,6 +9,7 @@ pub:
 	coefficients []f64
 }
 
+// polynomial constructs a power-series Polynomial from ascending coefficients, trimming trailing zeros.
 pub fn polynomial(coefficients []f64) !Polynomial {
 	if coefficients.len == 0 {
 		return error('polynomial requires at least one coefficient')
@@ -24,10 +25,12 @@ fn (mut p Polynomial) trim() {
 	}
 }
 
+// degree returns the degree of the polynomial.
 pub fn (p Polynomial) degree() int {
 	return p.coefficients.len - 1
 }
 
+// eval evaluates the polynomial at scalar x using Horner's method.
 pub fn (p Polynomial) eval(x f64) f64 {
 	mut result := 0.0
 	for i := p.coefficients.len - 1; i >= 0; i-- {
@@ -36,12 +39,14 @@ pub fn (p Polynomial) eval(x f64) f64 {
 	return result
 }
 
+// eval_tensor evaluates the polynomial elementwise across input.
 pub fn (p Polynomial) eval_tensor(input &Tensor[f64]) !&Tensor[f64] {
 	return input.nmap([input], fn [p] (values []f64, _ []int) f64 {
 		return p.eval(values[0])
 	})
 }
 
+// add returns the sum of two polynomials.
 pub fn (p Polynomial) add(other Polynomial) Polynomial {
 	size := if p.coefficients.len > other.coefficients.len {
 		p.coefficients.len
@@ -62,6 +67,7 @@ pub fn (p Polynomial) add(other Polynomial) Polynomial {
 	return result
 }
 
+// mul returns the product of two polynomials.
 pub fn (p Polynomial) mul(other Polynomial) Polynomial {
 	mut coefficients := []f64{len: p.coefficients.len + other.coefficients.len - 1}
 	for i, a in p.coefficients {
@@ -72,6 +78,7 @@ pub fn (p Polynomial) mul(other Polynomial) Polynomial {
 	return Polynomial{ coefficients: coefficients }
 }
 
+// derivative returns the first derivative of the polynomial.
 pub fn (p Polynomial) derivative() Polynomial {
 	if p.coefficients.len == 1 {
 		return Polynomial{ coefficients: [0.0] }
@@ -83,6 +90,7 @@ pub fn (p Polynomial) derivative() Polynomial {
 	return Polynomial{ coefficients: coefficients }
 }
 
+// integral returns the antiderivative of the polynomial with the given integration constant.
 pub fn (p Polynomial) integral(constant f64) Polynomial {
 	mut coefficients := []f64{len: p.coefficients.len + 1}
 	coefficients[0] = constant
@@ -306,6 +314,7 @@ pub:
 	window       [2]f64
 }
 
+// chebyshev constructs a first-kind Chebyshev series from ascending coefficients and domain/window bounds.
 pub fn chebyshev(coefficients []f64, domain [2]f64, window [2]f64) !Chebyshev {
 	validate_polynomial_mapping(domain, window, 'chebyshev')!
 	if coefficients.len == 0 {
@@ -322,10 +331,12 @@ pub fn chebyshev(coefficients []f64, domain [2]f64, window [2]f64) !Chebyshev {
 	}
 }
 
+// degree returns the degree of the Chebyshev series.
 pub fn (p Chebyshev) degree() int {
 	return p.coefficients.len - 1
 }
 
+// eval evaluates the Chebyshev series at scalar x using Clenshaw's recurrence.
 pub fn (p Chebyshev) eval(x f64) f64 {
 	mapped_x := p.window[0] + (x - p.domain[0]) * (p.window[1] - p.window[0]) /
 		(p.domain[1] - p.domain[0])
@@ -339,12 +350,14 @@ pub fn (p Chebyshev) eval(x f64) f64 {
 	return mapped_x * next - next_next + p.coefficients[0]
 }
 
+// eval_tensor evaluates the Chebyshev series elementwise across input.
 pub fn (p Chebyshev) eval_tensor(input &Tensor[f64]) !&Tensor[f64] {
 	return input.nmap([input], fn [p] (values []f64, _ []int) f64 {
 		return p.eval(values[0])
 	})
 }
 
+// to_polynomial converts the Chebyshev series to an equivalent power-series Polynomial.
 pub fn (p Chebyshev) to_polynomial() !Polynomial {
 	validate_polynomial_mapping(p.domain, p.window, 'chebyshev')!
 	if p.coefficients.len == 0 {
@@ -383,20 +396,24 @@ pub fn (p Chebyshev) to_polynomial() !Polynomial {
 	return polynomial(result.coefficients)
 }
 
+// derivative returns the first derivative of the Chebyshev series.
 pub fn (p Chebyshev) derivative() !Chebyshev {
 	ordinary := p.to_polynomial()!.derivative()
 	return chebyshev_from_polynomial(ordinary, p.domain, p.window)
 }
 
+// integral returns the antiderivative of the Chebyshev series with the given integration constant.
 pub fn (p Chebyshev) integral(constant f64) !Chebyshev {
 	ordinary := p.to_polynomial()!.integral(constant)
 	return chebyshev_from_polynomial(ordinary, p.domain, p.window)
 }
 
+// roots returns the finite real roots of the Chebyshev series in ascending order.
 pub fn (p Chebyshev) roots() ![]f64 {
 	return p.to_polynomial()!.roots()
 }
 
+// add returns the sum of two Chebyshev series with matching domain and window.
 pub fn (p Chebyshev) add(other Chebyshev) !Chebyshev {
 	if p.domain != other.domain || p.window != other.window {
 		return error('chebyshev addition requires matching domain and window')
@@ -418,6 +435,7 @@ pub fn (p Chebyshev) add(other Chebyshev) !Chebyshev {
 	return chebyshev(coefficients, p.domain, p.window)
 }
 
+// mul returns the product of two Chebyshev series with matching domain and window.
 pub fn (p Chebyshev) mul(other Chebyshev) !Chebyshev {
 	if p.domain != other.domain || p.window != other.window {
 		return error('chebyshev multiplication requires matching domain and window')
@@ -427,6 +445,7 @@ pub fn (p Chebyshev) mul(other Chebyshev) !Chebyshev {
 	return chebyshev_from_polynomial(left.mul(right), p.domain, p.window)
 }
 
+// chebyshev_from_polynomial converts a power-series Polynomial into the Chebyshev basis on domain and window.
 pub fn chebyshev_from_polynomial(p Polynomial, domain [2]f64, window [2]f64) !Chebyshev {
 	validate_polynomial_mapping(domain, window, 'chebyshev_from_polynomial')!
 	if p.coefficients.len == 0 {
@@ -465,6 +484,7 @@ pub fn chebyshev_from_polynomial(p Polynomial, domain [2]f64, window [2]f64) !Ch
 	return chebyshev(coefficients, domain, window)
 }
 
+// chebyshev_fit computes a least-squares Chebyshev fit of the given degree over domain and window.
 pub fn chebyshev_fit(x []f64, y []f64, degree int, domain [2]f64, window [2]f64) !Chebyshev {
 	validate_polynomial_mapping(domain, window, 'chebyshev_fit')!
 	mut mapped_x := []f64{len: x.len}
@@ -486,6 +506,7 @@ pub:
 	window       [2]f64
 }
 
+// legendre constructs a Legendre series from ascending coefficients and domain/window bounds.
 pub fn legendre(coefficients []f64, domain [2]f64, window [2]f64) !Legendre {
 	validate_polynomial_mapping(domain, window, 'legendre')!
 	if coefficients.len == 0 {
@@ -502,10 +523,12 @@ pub fn legendre(coefficients []f64, domain [2]f64, window [2]f64) !Legendre {
 	}
 }
 
+// degree returns the degree of the Legendre series.
 pub fn (p Legendre) degree() int {
 	return p.coefficients.len - 1
 }
 
+// eval evaluates the Legendre series at scalar x.
 pub fn (p Legendre) eval(x f64) f64 {
 	mapped_x := p.window[0] + (x - p.domain[0]) * (p.window[1] - p.window[0]) /
 		(p.domain[1] - p.domain[0])
@@ -525,12 +548,14 @@ pub fn (p Legendre) eval(x f64) f64 {
 	return result
 }
 
+// eval_tensor evaluates the Legendre series elementwise across input.
 pub fn (p Legendre) eval_tensor(input &Tensor[f64]) !&Tensor[f64] {
 	return input.nmap([input], fn [p] (values []f64, _ []int) f64 {
 		return p.eval(values[0])
 	})
 }
 
+// to_polynomial converts the Legendre series to an equivalent power-series Polynomial.
 pub fn (p Legendre) to_polynomial() !Polynomial {
 	validate_polynomial_mapping(p.domain, p.window, 'legendre')!
 	if p.coefficients.len == 0 {
@@ -569,20 +594,24 @@ pub fn (p Legendre) to_polynomial() !Polynomial {
 	return polynomial(result.coefficients)
 }
 
+// derivative returns the first derivative of the Legendre series.
 pub fn (p Legendre) derivative() !Legendre {
 	ordinary := p.to_polynomial()!.derivative()
 	return legendre_from_polynomial(ordinary, p.domain, p.window)
 }
 
+// integral returns the antiderivative of the Legendre series with the given integration constant.
 pub fn (p Legendre) integral(constant f64) !Legendre {
 	ordinary := p.to_polynomial()!.integral(constant)
 	return legendre_from_polynomial(ordinary, p.domain, p.window)
 }
 
+// roots returns the finite real roots of the Legendre series in ascending order.
 pub fn (p Legendre) roots() ![]f64 {
 	return p.to_polynomial()!.roots()
 }
 
+// add returns the sum of two Legendre series with matching domain and window.
 pub fn (p Legendre) add(other Legendre) !Legendre {
 	if p.domain != other.domain || p.window != other.window {
 		return error('legendre addition requires matching domain and window')
@@ -604,6 +633,7 @@ pub fn (p Legendre) add(other Legendre) !Legendre {
 	return legendre(coefficients, p.domain, p.window)
 }
 
+// mul returns the product of two Legendre series with matching domain and window.
 pub fn (p Legendre) mul(other Legendre) !Legendre {
 	if p.domain != other.domain || p.window != other.window {
 		return error('legendre multiplication requires matching domain and window')
@@ -613,6 +643,7 @@ pub fn (p Legendre) mul(other Legendre) !Legendre {
 	return legendre_from_polynomial(left.mul(right), p.domain, p.window)
 }
 
+// legendre_from_polynomial converts a power-series Polynomial into the Legendre basis on domain and window.
 pub fn legendre_from_polynomial(p Polynomial, domain [2]f64, window [2]f64) !Legendre {
 	validate_polynomial_mapping(domain, window, 'legendre_from_polynomial')!
 	if p.coefficients.len == 0 {
@@ -654,6 +685,7 @@ pub fn legendre_from_polynomial(p Polynomial, domain [2]f64, window [2]f64) !Leg
 	return legendre(coefficients, domain, window)
 }
 
+// legendre_fit computes a least-squares Legendre fit of the given degree over domain and window.
 pub fn legendre_fit(x []f64, y []f64, degree int, domain [2]f64, window [2]f64) !Legendre {
 	validate_polynomial_mapping(domain, window, 'legendre_fit')!
 	mut mapped_x := []f64{len: x.len}
@@ -679,6 +711,7 @@ pub:
 	window       [2]f64
 }
 
+// hermite constructs a physicists' Hermite series from ascending coefficients and domain/window bounds.
 pub fn hermite(coefficients []f64, domain [2]f64, window [2]f64) !Hermite {
 	validate_polynomial_mapping(domain, window, 'hermite')!
 	return Hermite{
@@ -688,26 +721,31 @@ pub fn hermite(coefficients []f64, domain [2]f64, window [2]f64) !Hermite {
 	}
 }
 
+// degree returns the degree of the Hermite series.
 pub fn (p Hermite) degree() int {
 	return p.coefficients.len - 1
 }
 
+// eval evaluates the physicists' Hermite series at scalar x.
 pub fn (p Hermite) eval(x f64) f64 {
 	mapped_x := map_polynomial_domain(x, p.domain, p.window)
 	return hermite_series_eval(p.coefficients, mapped_x, .physicists)
 }
 
+// eval_tensor evaluates the physicists' Hermite series elementwise across input.
 pub fn (p Hermite) eval_tensor(input &Tensor[f64]) !&Tensor[f64] {
 	return input.nmap([input], fn [p] (values []f64, _ []int) f64 {
 		return p.eval(values[0])
 	})
 }
 
+// to_polynomial converts the physicists' Hermite series to an equivalent power-series Polynomial.
 pub fn (p Hermite) to_polynomial() !Polynomial {
 	return orthogonal_series_to_polynomial(p.coefficients, p.domain, p.window, .physicists,
 		'hermite')
 }
 
+// derivative returns the first derivative of the physicists' Hermite series.
 pub fn (p Hermite) derivative() !Hermite {
 	ordinary := p.to_polynomial()!.derivative()
 	coefficients := orthogonal_series_from_polynomial(ordinary, p.domain, p.window, .physicists,
@@ -715,6 +753,7 @@ pub fn (p Hermite) derivative() !Hermite {
 	return hermite(coefficients, p.domain, p.window)
 }
 
+// integral returns the antiderivative of the physicists' Hermite series with the given integration constant.
 pub fn (p Hermite) integral(constant f64) !Hermite {
 	ordinary := p.to_polynomial()!.integral(constant)
 	coefficients := orthogonal_series_from_polynomial(ordinary, p.domain, p.window, .physicists,
@@ -722,16 +761,19 @@ pub fn (p Hermite) integral(constant f64) !Hermite {
 	return hermite(coefficients, p.domain, p.window)
 }
 
+// roots returns the finite real roots of the physicists' Hermite series in ascending order.
 pub fn (p Hermite) roots() ![]f64 {
 	return p.to_polynomial()!.roots()
 }
 
+// add returns the sum of two physicists' Hermite series with matching domain and window.
 pub fn (p Hermite) add(other Hermite) !Hermite {
 	coefficients := add_orthogonal_coefficients(p.coefficients, other.coefficients, p.domain,
 		p.window, other.domain, other.window, 'hermite')!
 	return hermite(coefficients, p.domain, p.window)
 }
 
+// mul returns the product of two physicists' Hermite series with matching domain and window.
 pub fn (p Hermite) mul(other Hermite) !Hermite {
 	if p.domain != other.domain || p.window != other.window {
 		return error('hermite multiplication requires matching domain and window')
@@ -742,12 +784,14 @@ pub fn (p Hermite) mul(other Hermite) !Hermite {
 	return hermite(coefficients, p.domain, p.window)
 }
 
+// hermite_from_polynomial converts a power-series Polynomial into the physicists' Hermite basis on domain and window.
 pub fn hermite_from_polynomial(p Polynomial, domain [2]f64, window [2]f64) !Hermite {
 	coefficients := orthogonal_series_from_polynomial(p, domain, window, .physicists,
 		'hermite_from_polynomial')!
 	return hermite(coefficients, domain, window)
 }
 
+// hermite_fit computes a least-squares physicists' Hermite fit of the given degree over domain and window.
 pub fn hermite_fit(x []f64, y []f64, degree int, domain [2]f64, window [2]f64) !Hermite {
 	coefficients := orthogonal_series_fit(x, y, degree, domain, window, .physicists, 'hermite_fit')!
 	return hermite(coefficients, domain, window)
@@ -761,6 +805,7 @@ pub:
 	window       [2]f64
 }
 
+// hermite_e constructs a probabilists' HermiteE series from ascending coefficients and domain/window bounds.
 pub fn hermite_e(coefficients []f64, domain [2]f64, window [2]f64) !HermiteE {
 	validate_polynomial_mapping(domain, window, 'hermite_e')!
 	return HermiteE{
@@ -770,26 +815,31 @@ pub fn hermite_e(coefficients []f64, domain [2]f64, window [2]f64) !HermiteE {
 	}
 }
 
+// degree returns the degree of the HermiteE series.
 pub fn (p HermiteE) degree() int {
 	return p.coefficients.len - 1
 }
 
+// eval evaluates the probabilists' HermiteE series at scalar x.
 pub fn (p HermiteE) eval(x f64) f64 {
 	mapped_x := map_polynomial_domain(x, p.domain, p.window)
 	return hermite_series_eval(p.coefficients, mapped_x, .probabilists)
 }
 
+// eval_tensor evaluates the probabilists' HermiteE series elementwise across input.
 pub fn (p HermiteE) eval_tensor(input &Tensor[f64]) !&Tensor[f64] {
 	return input.nmap([input], fn [p] (values []f64, _ []int) f64 {
 		return p.eval(values[0])
 	})
 }
 
+// to_polynomial converts the probabilists' HermiteE series to an equivalent power-series Polynomial.
 pub fn (p HermiteE) to_polynomial() !Polynomial {
 	return orthogonal_series_to_polynomial(p.coefficients, p.domain, p.window, .probabilists,
 		'hermite_e')
 }
 
+// derivative returns the first derivative of the probabilists' HermiteE series.
 pub fn (p HermiteE) derivative() !HermiteE {
 	ordinary := p.to_polynomial()!.derivative()
 	coefficients := orthogonal_series_from_polynomial(ordinary, p.domain, p.window, .probabilists,
@@ -797,6 +847,7 @@ pub fn (p HermiteE) derivative() !HermiteE {
 	return hermite_e(coefficients, p.domain, p.window)
 }
 
+// integral returns the antiderivative of the probabilists' HermiteE series with the given integration constant.
 pub fn (p HermiteE) integral(constant f64) !HermiteE {
 	ordinary := p.to_polynomial()!.integral(constant)
 	coefficients := orthogonal_series_from_polynomial(ordinary, p.domain, p.window, .probabilists,
@@ -804,16 +855,19 @@ pub fn (p HermiteE) integral(constant f64) !HermiteE {
 	return hermite_e(coefficients, p.domain, p.window)
 }
 
+// roots returns the finite real roots of the probabilists' HermiteE series in ascending order.
 pub fn (p HermiteE) roots() ![]f64 {
 	return p.to_polynomial()!.roots()
 }
 
+// add returns the sum of two probabilists' HermiteE series with matching domain and window.
 pub fn (p HermiteE) add(other HermiteE) !HermiteE {
 	coefficients := add_orthogonal_coefficients(p.coefficients, other.coefficients, p.domain,
 		p.window, other.domain, other.window, 'hermite_e')!
 	return hermite_e(coefficients, p.domain, p.window)
 }
 
+// mul returns the product of two probabilists' HermiteE series with matching domain and window.
 pub fn (p HermiteE) mul(other HermiteE) !HermiteE {
 	if p.domain != other.domain || p.window != other.window {
 		return error('hermite_e multiplication requires matching domain and window')
@@ -824,12 +878,14 @@ pub fn (p HermiteE) mul(other HermiteE) !HermiteE {
 	return hermite_e(coefficients, p.domain, p.window)
 }
 
+// hermite_e_from_polynomial converts a power-series Polynomial into the probabilists' HermiteE basis on domain and window.
 pub fn hermite_e_from_polynomial(p Polynomial, domain [2]f64, window [2]f64) !HermiteE {
 	coefficients := orthogonal_series_from_polynomial(p, domain, window, .probabilists,
 		'hermite_e_from_polynomial')!
 	return hermite_e(coefficients, domain, window)
 }
 
+// hermite_e_fit computes a least-squares probabilists' HermiteE fit of the given degree over domain and window.
 pub fn hermite_e_fit(x []f64, y []f64, degree int, domain [2]f64, window [2]f64) !HermiteE {
 	coefficients := orthogonal_series_fit(x, y, degree, domain, window, .probabilists,
 		'hermite_e_fit')!

@@ -6,10 +6,12 @@ import vtl.nn.internal
 import vtl.nn.gates.activation
 import vtl.nn.types
 
+// SoftplusLayer applies the elementwise Softplus activation function.
 pub struct SoftplusLayer[T] {
 	output_shape []int
 }
 
+// softplus_layer creates a Softplus activation layer with the given output shape.
 pub fn softplus_layer[T](ctx &autograd.Context[T], output_shape []int) types.Layer[T] {
 	layer := &SoftplusLayer[T]{
 		output_shape: output_shape.clone()
@@ -18,14 +20,17 @@ pub fn softplus_layer[T](ctx &autograd.Context[T], output_shape []int) types.Lay
 		softplus_layer_variables_dispatch[T], softplus_layer_forward_dispatch[T])
 }
 
+// output_shape returns the output shape of the Softplus layer.
 pub fn (layer &SoftplusLayer[T]) output_shape() []int {
 	return layer.output_shape
 }
 
+// variables returns an empty slice because SoftplusLayer has no trainable parameters.
 pub fn (_ &SoftplusLayer[T]) variables() []&autograd.Variable[T] {
 	return []&autograd.Variable[T]{}
 }
 
+// forward applies Softplus elementwise to input and caches the autograd gate if required.
 pub fn (layer &SoftplusLayer[T]) forward(input &autograd.Variable[T]) !&autograd.Variable[T] {
 	mut output := &vtl.Tensor[T](unsafe { nil })
 	$if T is f32 {
