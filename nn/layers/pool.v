@@ -132,6 +132,7 @@ pub fn avgpool3d_layer[T](ctx &autograd.Context[T], input_shape []int, kernel []
 		average_pool3_d_layer_variables_dispatch[T], average_pool3_d_layer_forward_dispatch[T])
 }
 
+// output_shape returns the pooled output shape [channels, out_D, out_H, out_W].
 pub fn (layer &AveragePool3DLayer[T]) output_shape() []int {
 	return [
 		layer.input_shape[0],
@@ -141,10 +142,12 @@ pub fn (layer &AveragePool3DLayer[T]) output_shape() []int {
 	]
 }
 
+// variables returns an empty slice because AveragePool3DLayer has no trainable parameters.
 pub fn (layer &AveragePool3DLayer[T]) variables() []&autograd.Variable[T] {
 	return []
 }
 
+// forward applies 3D average pooling to input and caches the gate when gradients are required.
 pub fn (layer &AveragePool3DLayer[T]) forward(input &autograd.Variable[T]) !&autograd.Variable[T] {
 	output := internal.avgpool3d_forward[T](input.value, layer.kernel, layer.padding, layer.stride)!
 	mut result := input.context.variable(output)
@@ -170,6 +173,7 @@ fn average_pool3_d_layer_forward_dispatch[T](layer voidptr, input voidptr) !void
 	return voidptr(result)
 }
 
+// AvgPool3DGate implements the backward pass for 3D average pooling.
 pub struct AvgPool3DGate[T] {
 	input   &vtl.Tensor[T] = unsafe { nil }
 	kernel  []int
@@ -177,6 +181,7 @@ pub struct AvgPool3DGate[T] {
 	stride  []int
 }
 
+// avgpool3d_gate creates an autograd gate for 3D average pooling.
 pub fn avgpool3d_gate[T](input &vtl.Tensor[T], kernel []int, padding []int, stride []int) &AvgPool3DGate[T] {
 	return &AvgPool3DGate[T]{
 		input:   input
@@ -186,6 +191,7 @@ pub fn avgpool3d_gate[T](input &vtl.Tensor[T], kernel []int, padding []int, stri
 	}
 }
 
+// backward distributes output gradients across the 3D average pooling kernel volumes.
 pub fn (g &AvgPool3DGate[T]) backward(payload &autograd.Payload[T]) ![]&vtl.Tensor[T] {
 	grad := internal.avgpool3d_backward[T](payload.variable.grad, g.input, g.kernel, g.padding, g.stride)!
 	return [grad]
@@ -197,6 +203,7 @@ fn avg_pool3_d_gate_backward_dispatch[T](gate voidptr, payload voidptr) ![]voidp
 	return autograd.tensor_ptrs_to_voidptrs[T](tensors)
 }
 
+// cache registers the 3D average pooling gate and its input variable with the autograd graph.
 pub fn (g &AvgPool3DGate[T]) cache(mut result autograd.Variable[T], args ...autograd.CacheParam) ! {
 	a := args[0]
 	match a {
@@ -398,11 +405,13 @@ pub fn (g &AdaptiveAvgPool2DGate[T]) cache(mut result autograd.Variable[T], args
 	}
 }
 
+// AdaptiveMaxPool2DLayer applies 2D adaptive max pooling to produce a fixed spatial output shape.
 pub struct AdaptiveMaxPool2DLayer[T] {
 	output_size []int
 	input_shape []int
 }
 
+// adaptive_maxpool2d_layer creates a 2D adaptive max pooling layer.
 pub fn adaptive_maxpool2d_layer[T](ctx &autograd.Context[T], input_shape []int, output_size []int) types.Layer[T] {
 	layer := &AdaptiveMaxPool2DLayer[T]{
 		output_size: output_size.clone()
@@ -413,14 +422,17 @@ pub fn adaptive_maxpool2d_layer[T](ctx &autograd.Context[T], input_shape []int, 
 		adaptive_max_pool2_d_layer_forward_dispatch[T])
 }
 
+// output_shape returns [channels, output_height, output_width] for this layer.
 pub fn (layer &AdaptiveMaxPool2DLayer[T]) output_shape() []int {
 	return [layer.input_shape[0], layer.output_size[0], layer.output_size[1]]
 }
 
+// variables returns an empty slice because AdaptiveMaxPool2DLayer has no trainable parameters.
 pub fn (layer &AdaptiveMaxPool2DLayer[T]) variables() []&autograd.Variable[T] {
 	return []
 }
 
+// forward applies 2D adaptive max pooling to input and caches the gate when gradients are required.
 pub fn (layer &AdaptiveMaxPool2DLayer[T]) forward(input &autograd.Variable[T]) !&autograd.Variable[T] {
 	output := internal.adaptive_maxpool2d_forward[T](input.value, layer.output_size)!
 	mut result := input.context.variable(output)
@@ -446,11 +458,13 @@ fn adaptive_max_pool2_d_layer_forward_dispatch[T](layer voidptr, input voidptr) 
 	return voidptr(result)
 }
 
+// AdaptiveMaxPool2DGate implements the backward pass for 2D adaptive max pooling.
 pub struct AdaptiveMaxPool2DGate[T] {
 	input       &vtl.Tensor[T] = unsafe { nil }
 	output_size []int
 }
 
+// adaptive_maxpool2d_gate creates an autograd gate for 2D adaptive max pooling.
 pub fn adaptive_maxpool2d_gate[T](input &vtl.Tensor[T], output_size []int) &AdaptiveMaxPool2DGate[T] {
 	return &AdaptiveMaxPool2DGate[T]{
 		input:       input
@@ -458,6 +472,7 @@ pub fn adaptive_maxpool2d_gate[T](input &vtl.Tensor[T], output_size []int) &Adap
 	}
 }
 
+// backward routes output gradients to the maximum elements of each adaptive 2D window.
 pub fn (g &AdaptiveMaxPool2DGate[T]) backward(payload &autograd.Payload[T]) ![]&vtl.Tensor[T] {
 	grad := internal.adaptive_maxpool2d_backward[T](payload.variable.grad, g.input, g.output_size)!
 	return [grad]
@@ -469,6 +484,7 @@ fn adaptive_max_pool2_d_gate_backward_dispatch[T](gate voidptr, payload voidptr)
 	return autograd.tensor_ptrs_to_voidptrs[T](tensors)
 }
 
+// cache registers the 2D adaptive max pooling gate and its input variable with the autograd graph.
 pub fn (g &AdaptiveMaxPool2DGate[T]) cache(mut result autograd.Variable[T], args ...autograd.CacheParam) ! {
 	a := args[0]
 	match a {
@@ -480,11 +496,13 @@ pub fn (g &AdaptiveMaxPool2DGate[T]) cache(mut result autograd.Variable[T], args
 	}
 }
 
+// AdaptiveAvgPool1DLayer applies 1D adaptive average pooling to produce a fixed output length.
 pub struct AdaptiveAvgPool1DLayer[T] {
 	output_size int
 	input_shape []int
 }
 
+// adaptive_avgpool1d_layer creates a 1D adaptive average pooling layer.
 pub fn adaptive_avgpool1d_layer[T](ctx &autograd.Context[T], input_shape []int, output_size int) types.Layer[T] {
 	layer := &AdaptiveAvgPool1DLayer[T]{
 		output_size: output_size
@@ -495,14 +513,17 @@ pub fn adaptive_avgpool1d_layer[T](ctx &autograd.Context[T], input_shape []int, 
 		adaptive_avg_pool1_d_layer_forward_dispatch[T])
 }
 
+// output_shape returns [channels, output_size] for this layer.
 pub fn (layer &AdaptiveAvgPool1DLayer[T]) output_shape() []int {
 	return [layer.input_shape[0], layer.output_size]
 }
 
+// variables returns an empty slice because AdaptiveAvgPool1DLayer has no trainable parameters.
 pub fn (layer &AdaptiveAvgPool1DLayer[T]) variables() []&autograd.Variable[T] {
 	return []
 }
 
+// forward applies 1D adaptive average pooling to input and caches the gate when gradients are required.
 pub fn (layer &AdaptiveAvgPool1DLayer[T]) forward(input &autograd.Variable[T]) !&autograd.Variable[T] {
 	output := internal.adaptive_avgpool1d_forward[T](input.value, layer.output_size)!
 	mut result := input.context.variable(output)
@@ -528,11 +549,13 @@ fn adaptive_avg_pool1_d_layer_forward_dispatch[T](layer voidptr, input voidptr) 
 	return voidptr(result)
 }
 
+// AdaptiveAvgPool1DGate implements the backward pass for 1D adaptive average pooling.
 pub struct AdaptiveAvgPool1DGate[T] {
 	input       &vtl.Tensor[T] = unsafe { nil }
 	output_size int
 }
 
+// adaptive_avgpool1d_gate creates an autograd gate for 1D adaptive average pooling.
 pub fn adaptive_avgpool1d_gate[T](input &vtl.Tensor[T], output_size int) &AdaptiveAvgPool1DGate[T] {
 	return &AdaptiveAvgPool1DGate[T]{
 		input:       input
@@ -540,6 +563,7 @@ pub fn adaptive_avgpool1d_gate[T](input &vtl.Tensor[T], output_size int) &Adapti
 	}
 }
 
+// backward distributes output gradients across each adaptive 1D pooling window.
 pub fn (g &AdaptiveAvgPool1DGate[T]) backward(payload &autograd.Payload[T]) ![]&vtl.Tensor[T] {
 	grad := internal.adaptive_avgpool1d_backward[T](payload.variable.grad, g.input, g.output_size)!
 	return [grad]
@@ -551,6 +575,7 @@ fn adaptive_avg_pool1_d_gate_backward_dispatch[T](gate voidptr, payload voidptr)
 	return autograd.tensor_ptrs_to_voidptrs[T](tensors)
 }
 
+// cache registers the 1D adaptive average pooling gate and its input variable with the autograd graph.
 pub fn (g &AdaptiveAvgPool1DGate[T]) cache(mut result autograd.Variable[T], args ...autograd.CacheParam) ! {
 	a := args[0]
 	match a {
@@ -562,11 +587,13 @@ pub fn (g &AdaptiveAvgPool1DGate[T]) cache(mut result autograd.Variable[T], args
 	}
 }
 
+// AdaptiveMaxPool1DLayer applies 1D adaptive max pooling to produce a fixed output length.
 pub struct AdaptiveMaxPool1DLayer[T] {
 	output_size int
 	input_shape []int
 }
 
+// adaptive_maxpool1d_layer creates a 1D adaptive max pooling layer.
 pub fn adaptive_maxpool1d_layer[T](ctx &autograd.Context[T], input_shape []int, output_size int) types.Layer[T] {
 	layer := &AdaptiveMaxPool1DLayer[T]{
 		output_size: output_size
@@ -577,14 +604,17 @@ pub fn adaptive_maxpool1d_layer[T](ctx &autograd.Context[T], input_shape []int, 
 		adaptive_max_pool1_d_layer_forward_dispatch[T])
 }
 
+// output_shape returns [channels, output_size] for this layer.
 pub fn (layer &AdaptiveMaxPool1DLayer[T]) output_shape() []int {
 	return [layer.input_shape[0], layer.output_size]
 }
 
+// variables returns an empty slice because AdaptiveMaxPool1DLayer has no trainable parameters.
 pub fn (layer &AdaptiveMaxPool1DLayer[T]) variables() []&autograd.Variable[T] {
 	return []
 }
 
+// forward applies 1D adaptive max pooling to input and caches the gate when gradients are required.
 pub fn (layer &AdaptiveMaxPool1DLayer[T]) forward(input &autograd.Variable[T]) !&autograd.Variable[T] {
 	output := internal.adaptive_maxpool1d_forward[T](input.value, layer.output_size)!
 	mut result := input.context.variable(output)
@@ -610,11 +640,13 @@ fn adaptive_max_pool1_d_layer_forward_dispatch[T](layer voidptr, input voidptr) 
 	return voidptr(result)
 }
 
+// AdaptiveMaxPool1DGate implements the backward pass for 1D adaptive max pooling.
 pub struct AdaptiveMaxPool1DGate[T] {
 	input       &vtl.Tensor[T] = unsafe { nil }
 	output_size int
 }
 
+// adaptive_maxpool1d_gate creates an autograd gate for 1D adaptive max pooling.
 pub fn adaptive_maxpool1d_gate[T](input &vtl.Tensor[T], output_size int) &AdaptiveMaxPool1DGate[T] {
 	return &AdaptiveMaxPool1DGate[T]{
 		input:       input
@@ -622,6 +654,7 @@ pub fn adaptive_maxpool1d_gate[T](input &vtl.Tensor[T], output_size int) &Adapti
 	}
 }
 
+// backward routes output gradients to the maximum elements of each adaptive 1D window.
 pub fn (g &AdaptiveMaxPool1DGate[T]) backward(payload &autograd.Payload[T]) ![]&vtl.Tensor[T] {
 	grad := internal.adaptive_maxpool1d_backward[T](payload.variable.grad, g.input, g.output_size)!
 	return [grad]
@@ -633,6 +666,7 @@ fn adaptive_max_pool1_d_gate_backward_dispatch[T](gate voidptr, payload voidptr)
 	return autograd.tensor_ptrs_to_voidptrs[T](tensors)
 }
 
+// cache registers the 1D adaptive max pooling gate and its input variable with the autograd graph.
 pub fn (g &AdaptiveMaxPool1DGate[T]) cache(mut result autograd.Variable[T], args ...autograd.CacheParam) ! {
 	a := args[0]
 	match a {
@@ -644,11 +678,13 @@ pub fn (g &AdaptiveMaxPool1DGate[T]) cache(mut result autograd.Variable[T], args
 	}
 }
 
+// AdaptiveAvgPool3DLayer applies 3D adaptive average pooling to produce a fixed spatial output shape.
 pub struct AdaptiveAvgPool3DLayer[T] {
 	output_size []int
 	input_shape []int
 }
 
+// adaptive_avgpool3d_layer creates a 3D adaptive average pooling layer.
 pub fn adaptive_avgpool3d_layer[T](ctx &autograd.Context[T], input_shape []int, output_size []int) types.Layer[T] {
 	layer := &AdaptiveAvgPool3DLayer[T]{
 		output_size: output_size.clone()
@@ -659,14 +695,17 @@ pub fn adaptive_avgpool3d_layer[T](ctx &autograd.Context[T], input_shape []int, 
 		adaptive_avg_pool3_d_layer_forward_dispatch[T])
 }
 
+// output_shape returns [channels, output_depth, output_height, output_width] for this layer.
 pub fn (layer &AdaptiveAvgPool3DLayer[T]) output_shape() []int {
 	return [layer.input_shape[0], layer.output_size[0], layer.output_size[1], layer.output_size[2]]
 }
 
+// variables returns an empty slice because AdaptiveAvgPool3DLayer has no trainable parameters.
 pub fn (layer &AdaptiveAvgPool3DLayer[T]) variables() []&autograd.Variable[T] {
 	return []
 }
 
+// forward applies 3D adaptive average pooling to input and caches the gate when gradients are required.
 pub fn (layer &AdaptiveAvgPool3DLayer[T]) forward(input &autograd.Variable[T]) !&autograd.Variable[T] {
 	output := internal.adaptive_avgpool3d_forward[T](input.value, layer.output_size)!
 	mut result := input.context.variable(output)
@@ -692,11 +731,13 @@ fn adaptive_avg_pool3_d_layer_forward_dispatch[T](layer voidptr, input voidptr) 
 	return voidptr(result)
 }
 
+// AdaptiveAvgPool3DGate implements the backward pass for 3D adaptive average pooling.
 pub struct AdaptiveAvgPool3DGate[T] {
 	input       &vtl.Tensor[T] = unsafe { nil }
 	output_size []int
 }
 
+// adaptive_avgpool3d_gate creates an autograd gate for 3D adaptive average pooling.
 pub fn adaptive_avgpool3d_gate[T](input &vtl.Tensor[T], output_size []int) &AdaptiveAvgPool3DGate[T] {
 	return &AdaptiveAvgPool3DGate[T]{
 		input:       input
@@ -704,6 +745,7 @@ pub fn adaptive_avgpool3d_gate[T](input &vtl.Tensor[T], output_size []int) &Adap
 	}
 }
 
+// backward distributes output gradients across each adaptive 3D pooling volume.
 pub fn (g &AdaptiveAvgPool3DGate[T]) backward(payload &autograd.Payload[T]) ![]&vtl.Tensor[T] {
 	grad := internal.adaptive_avgpool3d_backward[T](payload.variable.grad, g.input, g.output_size)!
 	return [grad]
@@ -715,6 +757,7 @@ fn adaptive_avg_pool3_d_gate_backward_dispatch[T](gate voidptr, payload voidptr)
 	return autograd.tensor_ptrs_to_voidptrs[T](tensors)
 }
 
+// cache registers the 3D adaptive average pooling gate and its input variable with the autograd graph.
 pub fn (g &AdaptiveAvgPool3DGate[T]) cache(mut result autograd.Variable[T], args ...autograd.CacheParam) ! {
 	a := args[0]
 	match a {
@@ -726,11 +769,13 @@ pub fn (g &AdaptiveAvgPool3DGate[T]) cache(mut result autograd.Variable[T], args
 	}
 }
 
+// AdaptiveMaxPool3DLayer applies 3D adaptive max pooling to produce a fixed spatial output shape.
 pub struct AdaptiveMaxPool3DLayer[T] {
 	output_size []int
 	input_shape []int
 }
 
+// adaptive_maxpool3d_layer creates a 3D adaptive max pooling layer.
 pub fn adaptive_maxpool3d_layer[T](ctx &autograd.Context[T], input_shape []int, output_size []int) types.Layer[T] {
 	layer := &AdaptiveMaxPool3DLayer[T]{
 		output_size: output_size.clone()
@@ -741,14 +786,17 @@ pub fn adaptive_maxpool3d_layer[T](ctx &autograd.Context[T], input_shape []int, 
 		adaptive_max_pool3_d_layer_forward_dispatch[T])
 }
 
+// output_shape returns [channels, output_depth, output_height, output_width] for this layer.
 pub fn (layer &AdaptiveMaxPool3DLayer[T]) output_shape() []int {
 	return [layer.input_shape[0], layer.output_size[0], layer.output_size[1], layer.output_size[2]]
 }
 
+// variables returns an empty slice because AdaptiveMaxPool3DLayer has no trainable parameters.
 pub fn (layer &AdaptiveMaxPool3DLayer[T]) variables() []&autograd.Variable[T] {
 	return []
 }
 
+// forward applies 3D adaptive max pooling to input and caches the gate when gradients are required.
 pub fn (layer &AdaptiveMaxPool3DLayer[T]) forward(input &autograd.Variable[T]) !&autograd.Variable[T] {
 	output := internal.adaptive_maxpool3d_forward[T](input.value, layer.output_size)!
 	mut result := input.context.variable(output)
@@ -774,11 +822,13 @@ fn adaptive_max_pool3_d_layer_forward_dispatch[T](layer voidptr, input voidptr) 
 	return voidptr(result)
 }
 
+// AdaptiveMaxPool3DGate implements the backward pass for 3D adaptive max pooling.
 pub struct AdaptiveMaxPool3DGate[T] {
 	input       &vtl.Tensor[T] = unsafe { nil }
 	output_size []int
 }
 
+// adaptive_maxpool3d_gate creates an autograd gate for 3D adaptive max pooling.
 pub fn adaptive_maxpool3d_gate[T](input &vtl.Tensor[T], output_size []int) &AdaptiveMaxPool3DGate[T] {
 	return &AdaptiveMaxPool3DGate[T]{
 		input:       input
@@ -786,6 +836,7 @@ pub fn adaptive_maxpool3d_gate[T](input &vtl.Tensor[T], output_size []int) &Adap
 	}
 }
 
+// backward routes output gradients to the maximum elements of each adaptive 3D volume.
 pub fn (g &AdaptiveMaxPool3DGate[T]) backward(payload &autograd.Payload[T]) ![]&vtl.Tensor[T] {
 	grad := internal.adaptive_maxpool3d_backward[T](payload.variable.grad, g.input, g.output_size)!
 	return [grad]
@@ -797,6 +848,7 @@ fn adaptive_max_pool3_d_gate_backward_dispatch[T](gate voidptr, payload voidptr)
 	return autograd.tensor_ptrs_to_voidptrs[T](tensors)
 }
 
+// cache registers the 3D adaptive max pooling gate and its input variable with the autograd graph.
 pub fn (g &AdaptiveMaxPool3DGate[T]) cache(mut result autograd.Variable[T], args ...autograd.CacheParam) ! {
 	a := args[0]
 	match a {
@@ -808,6 +860,7 @@ pub fn (g &AdaptiveMaxPool3DGate[T]) cache(mut result autograd.Variable[T], args
 	}
 }
 
+// AveragePool1DLayer applies 1D average pooling over a 3D input tensor.
 pub struct AveragePool1DLayer[T] {
 	kernel      int
 	padding     int
@@ -815,6 +868,7 @@ pub struct AveragePool1DLayer[T] {
 	input_shape []int
 }
 
+// avgpool1d_layer creates a 1D average pooling layer.
 pub fn avgpool1d_layer[T](ctx &autograd.Context[T], input_shape []int, kernel int, padding int, stride int) types.Layer[T] {
 	layer := &AveragePool1DLayer[T]{
 		kernel:      kernel
@@ -827,15 +881,18 @@ pub fn avgpool1d_layer[T](ctx &autograd.Context[T], input_shape []int, kernel in
 		average_pool1_d_layer_forward_dispatch[T])
 }
 
+// output_shape returns [channels, out_length] for this layer.
 pub fn (layer &AveragePool1DLayer[T]) output_shape() []int {
 	return [layer.input_shape[0],
 		(layer.input_shape[1] - layer.kernel + 2 * layer.padding) / layer.stride + 1]
 }
 
+// variables returns an empty slice because AveragePool1DLayer has no trainable parameters.
 pub fn (layer &AveragePool1DLayer[T]) variables() []&autograd.Variable[T] {
 	return []
 }
 
+// forward applies 1D average pooling to input and caches the gate when gradients are required.
 pub fn (layer &AveragePool1DLayer[T]) forward(input &autograd.Variable[T]) !&autograd.Variable[T] {
 	output := internal.avgpool1d_forward[T](input.value, layer.kernel, layer.padding, layer.stride)!
 	mut result := input.context.variable(output)
@@ -861,6 +918,7 @@ fn average_pool1_d_layer_forward_dispatch[T](layer voidptr, input voidptr) !void
 	return voidptr(result)
 }
 
+// AvgPool1DGate implements the backward pass for 1D average pooling.
 pub struct AvgPool1DGate[T] {
 	input   &vtl.Tensor[T] = unsafe { nil }
 	kernel  int
@@ -868,6 +926,7 @@ pub struct AvgPool1DGate[T] {
 	stride  int
 }
 
+// avgpool1d_gate creates an autograd gate for 1D average pooling.
 pub fn avgpool1d_gate[T](input &vtl.Tensor[T], kernel int, padding int, stride int) &AvgPool1DGate[T] {
 	return &AvgPool1DGate[T]{
 		input:   input
@@ -877,6 +936,7 @@ pub fn avgpool1d_gate[T](input &vtl.Tensor[T], kernel int, padding int, stride i
 	}
 }
 
+// backward distributes output gradients across each 1D average pooling window.
 pub fn (g &AvgPool1DGate[T]) backward(payload &autograd.Payload[T]) ![]&vtl.Tensor[T] {
 	grad := internal.avgpool1d_backward[T](payload.variable.grad, g.input, g.kernel, g.padding, g.stride)!
 	return [grad]
@@ -888,6 +948,7 @@ fn avg_pool1_d_gate_backward_dispatch[T](gate voidptr, payload voidptr) ![]voidp
 	return autograd.tensor_ptrs_to_voidptrs[T](tensors)
 }
 
+// cache registers the 1D average pooling gate and its input variable with the autograd graph.
 pub fn (g &AvgPool1DGate[T]) cache(mut result autograd.Variable[T], args ...autograd.CacheParam) ! {
 	a := args[0]
 	match a {
@@ -899,6 +960,7 @@ pub fn (g &AvgPool1DGate[T]) cache(mut result autograd.Variable[T], args ...auto
 	}
 }
 
+// MaxPool1DLayer applies 1D max pooling over a 3D input tensor.
 pub struct MaxPool1DLayer[T] {
 	kernel      int
 	padding     int
@@ -906,6 +968,7 @@ pub struct MaxPool1DLayer[T] {
 	input_shape []int
 }
 
+// maxpool1d_layer creates a 1D max pooling layer.
 pub fn maxpool1d_layer[T](ctx &autograd.Context[T], input_shape []int, kernel int, padding int, stride int) types.Layer[T] {
 	layer := &MaxPool1DLayer[T]{
 		kernel:      kernel
@@ -917,15 +980,18 @@ pub fn maxpool1d_layer[T](ctx &autograd.Context[T], input_shape []int, kernel in
 		max_pool1_d_layer_variables_dispatch[T], max_pool1_d_layer_forward_dispatch[T])
 }
 
+// output_shape returns [channels, out_length] for this layer.
 pub fn (layer &MaxPool1DLayer[T]) output_shape() []int {
 	return [layer.input_shape[0],
 		(layer.input_shape[1] - layer.kernel + 2 * layer.padding) / layer.stride + 1]
 }
 
+// variables returns an empty slice because MaxPool1DLayer has no trainable parameters.
 pub fn (layer &MaxPool1DLayer[T]) variables() []&autograd.Variable[T] {
 	return []
 }
 
+// forward applies 1D max pooling to input and caches the gate when gradients are required.
 pub fn (layer &MaxPool1DLayer[T]) forward(input &autograd.Variable[T]) !&autograd.Variable[T] {
 	output := internal.maxpool1d_forward[T](input.value, layer.kernel, layer.padding, layer.stride)!
 	mut result := input.context.variable(output)
@@ -951,6 +1017,7 @@ fn max_pool1_d_layer_forward_dispatch[T](layer voidptr, input voidptr) !voidptr 
 	return voidptr(result)
 }
 
+// MaxPool1DGate implements the backward pass for 1D max pooling.
 pub struct MaxPool1DGate[T] {
 	input   &vtl.Tensor[T] = unsafe { nil }
 	kernel  int
@@ -958,6 +1025,7 @@ pub struct MaxPool1DGate[T] {
 	stride  int
 }
 
+// maxpool1d_gate creates an autograd gate for 1D max pooling.
 pub fn maxpool1d_gate[T](input &vtl.Tensor[T], kernel int, padding int, stride int) &MaxPool1DGate[T] {
 	return &MaxPool1DGate[T]{
 		input:   input
@@ -967,6 +1035,7 @@ pub fn maxpool1d_gate[T](input &vtl.Tensor[T], kernel int, padding int, stride i
 	}
 }
 
+// backward routes output gradients to the maximum elements of each 1D pooling window.
 pub fn (g &MaxPool1DGate[T]) backward(payload &autograd.Payload[T]) ![]&vtl.Tensor[T] {
 	grad := internal.maxpool1d_backward[T](payload.variable.grad, g.input, g.kernel, g.padding, g.stride)!
 	return [grad]
@@ -978,6 +1047,7 @@ fn max_pool1_d_gate_backward_dispatch[T](gate voidptr, payload voidptr) ![]voidp
 	return autograd.tensor_ptrs_to_voidptrs[T](tensors)
 }
 
+// cache registers the 1D max pooling gate and its input variable with the autograd graph.
 pub fn (g &MaxPool1DGate[T]) cache(mut result autograd.Variable[T], args ...autograd.CacheParam) ! {
 	a := args[0]
 	match a {

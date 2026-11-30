@@ -45,7 +45,15 @@ tensor planes and propagate gradients through the inverse rotation.
 `Variable.repeat` and `Variable.repeat_axis` sum gradients across copies.
 `Variable.tile` reduces gradients from each repeated block to the input.
 `Variable.pad` routes gradients according to its constant, edge, wrap, reflect,
-or symmetric boundary mode.
+or symmetric boundary mode. `Tensor.view` shares storage, while `Tensor.clone`
+returns an owning contiguous copy preserving logical values, shape, and memory
+format: non-contiguous views are materialized with recalculated contiguous
+strides rather than duplicated source strides.
+
+A first operator-semantics audit covers `reshape`, `transpose`, `unsqueeze`,
+and `squeeze` with contract tests and a documented `squeeze` axis-clamping
+difference; see [operator semantics](./OPERATOR_SEMANTICS.md) and
+[#731](https://github.com/vlang/vtl/issues/731).
 
 **Next:** Audit operator coverage and semantics against `torch.Tensor`, including
 dtype promotion, scalar behavior, strides, views, in-place operations, and error
@@ -55,8 +63,11 @@ cases.
 
 **VTL today:** V supports multiple numeric types; optional CUDA and Vulkan paths
 exist for selected operations. OpenCL currently covers tensor transfer and a
-small `add_scalar` smoke path; broader compute and neural-network dispatch are
-tracked in [#750](https://github.com/vlang/vtl/issues/750).
+small `add_scalar` smoke path. The [OpenCL matrix](OPENCL.md) records the
+operation/dtype matrix, and root-`vtl` capability checks turn unsupported
+requests into explicit errors instead of silent CPU fallback; broader compute
+and neural-network dispatch are tracked in
+[#750](https://github.com/vlang/vtl/issues/750).
 
 **Next:** Define a consistent dtype promotion and device model. Broaden backend
 coverage and test transfers, mixed precision, and device-specific behavior.
@@ -85,10 +96,23 @@ tensor or differentiable-variable functions over an input axis, with
 negative-axis support, output-axis insertion relative to the callback result,
 shape validation, and functions that return either vectors or scalar-shaped
 tensors. They intentionally do not yet transform module state or randomness.
+`autograd.jacobian` returns analytic derivatives with shape
+`output_shape + input_shape` by re-evaluating the callback on a fresh graph for
+each output element; see [#784](https://github.com/vlang/vtl/issues/784). It is
+correct but not vectorized and does not transform module state or randomness.
+
+`autograd.jvp` computes a Jacobian-vector product by evaluating each output
+element on a fresh graph and contracting the resulting rows with the tangent;
+see [#784](https://github.com/vlang/vtl/issues/784). It is analytic but not
+vectorized and does not transform module state or randomness.
+
+`Variable.zero_grad`, `Context.clear_graph`, `Context.len`, `with_grad`, and
+`no_grad` provide explicit graph lifecycle and gradient-tracking controls;
+see [#733](https://github.com/vlang/vtl/issues/733).
 
 **Next:** Expand operation coverage and add gradient APIs and graph controls
-comparable to `torch.autograd`, including higher-order gradients and retained
-graphs where feasible.
+comparable to `torch.autograd`, including higher-order gradients, retained
+graphs, and saved-tensor hooks where feasible.
 
 ### Neural-network modules
 
@@ -99,7 +123,12 @@ and pooling (`pad1d`/`pad2d`/`pad3d`, `avgpool1d`/`avgpool2d`/`avgpool3d`,
 `adaptive_avgpool2d`/`adaptive_avgpool3d` and `adaptive_maxpool1d`/
 `adaptive_maxpool2d`/`adaptive_maxpool3d`), recurrent, attention, and
 normalization layers. Typed CPU LSTM layers support
-stacked hidden/cell state through `forward_with_state`; typed CPU GRU layers
+stacked hidden/cell state through `forward_with_state`; the typed
+`BidirectionalLSTMLayer` composes two stacked directions and concatenates their
+outputs on the feature axis, with each direction owning half of the hidden
+size; `layers.bidirectional_lstm_layer(...)` wraps it as a `types.Layer[T]` for
+`Sequential` composition and optimizer parameter registration; see
+[#734](https://github.com/vlang/vtl/issues/734). Typed CPU GRU layers
 support an explicit initial and final hidden state. Their default input layouts
 differ: LSTM is `[batch, sequence, features]`, while GRU is
 `[sequence, batch, features]`. The typed GRU API also provides
@@ -174,6 +203,10 @@ non-negative limit. Both update
 trainable gradients in place; norm clipping supports f32/f64 gradients and
 rejects non-finite values. Optimizer integration and PyTorch's foreach/device
 behavior remain gaps.
+For CUDA Adam, `VTL_CUDA_OPTIMIZER_RESIDENT=1` keeps moments on the device
+between steps and mirrors updated parameters to the CPU `Variable` each step;
+`optimizers.sync_optimizer_state_f64` is the explicit checkpoint sync (only for
+initialized slots), tracked in [#758](https://github.com/vlang/vtl/issues/758).
 `get_total_grad_norm` computes the norm without mutation, and
 `clip_grads_with_norm` applies a previously computed norm, matching the split
 offered by PyTorch's `get_total_norm` and `clip_grads_with_norm_` APIs.
@@ -186,7 +219,12 @@ All seven optimizers (`SgdOptimizer`, `AdamOptimizer`, `AdamWOptimizer`,
 `add_param_group`, each with its own learning rate and optimizer-specific
 settings and independent state buffers (including per-group step counters
 and NAdam momentum products); `set_group_learning_rate` is the scheduler
-integration point.
+integration point. `step_group_learning_rates(base_lrs, step, next_lr, apply)`
+advances a scheduler across groups from each group's retained base rate and an
+absolute training step, validating every computed rate before any group is
+updated. Absolute-step callbacks such as `StepLR.next_lr` carry their cumulative
+decay exponent, so a decayed current rate must not be passed back in; doing so
+compounds the decay between milestones.
 
 `nll_loss` supports weighted class-index and one-hot/soft targets, mean and sum
 reductions, per-position `none` reduction, and `ignore_index` for class-index
@@ -227,7 +265,10 @@ and `drop_last`. `DataLoader.set_collate_fn`, `collated_batch`, and
 rows and optional labels.
 `vtl.datasets.TransformPipeline` composes fallible CPU tensor transforms in
 order for individual samples or batches; custom collation can use it for batch
-transforms.
+transforms. `new_prefetch_loader` adds a bounded single-worker queue with
+deterministic batch order, positional error propagation, and drain-on-close;
+pinned memory and multi-worker seeding remain tracked in
+[#738](https://github.com/vlang/vtl/issues/738).
 The dense tensor API returns feature and label tensors; it does not represent
 arbitrary Python objects or nested sample structures. Iterable datasets,
 worker processes, and pinned-memory loading remain unavailable.
@@ -252,30 +293,65 @@ squared gradients. NAdam checkpoints preserve the scheduled momentum product;
 RAdam checkpoints preserve the rectification step. Both persist configuration
 and first/second moments.
 
-**Next:** Add device remapping, version migration, and safe loading behavior.
-PyTorch pickle compatibility is not implied.
+`models.migrate_checkpoint` upgrades legacy (version 0) inference checkpoints
+to the current schema and validates the result before use; `models.parse_map_location`
+accepts only `cpu`, so accelerator remapping fails explicitly. The inference
+checkpoint load path checks the location and migrates bytes in memory, so a
+legacy payload can be loaded without writing a temporary file; see
+[#739](https://github.com/vlang/vtl/issues/739).
+
+**Next:** Add multi-version migration coverage beyond v0→v1, device remapping
+to accelerators, and broader hostile-payload fixtures. PyTorch pickle
+compatibility is not implied.
 
 ### Compilation and execution
 
-**VTL today:** Eager V execution with optional backend kernels.
+**VTL today:** Eager V execution with optional backend kernels. An opt-in CPU
+profiler in `vtl.profiler` reports operation timing and peak/active bytes for
+caller-attributed buffers; see
+[#741](https://github.com/vlang/vtl/issues/741).
 
-**Next:** Add graph capture or compilation, operator fusion, memory planning,
-and profiling tools before comparing with `torch.compile` or graph execution.
+`vtl.graph.Plan` provides an explicit replayable elementwise plan with fixed
+shape validation and adjacent-step fusion; see
+[#740](https://github.com/vlang/vtl/issues/740). Replay shares the core
+`vtl.fused_scalar_chain` kernel, which allocates one tensor instead of one per
+operation. Plans expose `forward_variable` for autograd inference and
+`plan_layer` for use in `vtl.nn.Sequential`; they are not automatic capture and
+have no gradient-aware capture or device dispatch yet.
+
+**Next:** Add graph capture or compilation, operator fusion, reusable-buffer
+planning, in-kernel instrumentation, accelerator memory attribution, and
+profiling examples before comparing with `torch.compile` or graph execution.
 
 ### Distributed and mixed precision
 
 **VTL today:** VSL includes selected backend and MPI support; VTL's training
 surface is primarily local.
 
+`vtl.amp.GradScaler` provides backend-independent loss scaling, in-place
+gradient unscaling with overflow detection, growth/backoff updates, and
+checkpointable state; see
+[#742](https://github.com/vlang/vtl/issues/742).
+
 **Next:** Establish tensor and gradient synchronization, distributed optimizers,
-autocast and scaling, and multi-device training contracts with dedicated tests.
+autocast policies, device-aware scaling, and multi-device training contracts
+with dedicated tests.
 
 ### Ecosystem
 
 **VTL today:** V-native documentation, tutorials, examples, and VSL integration.
+`models.export_portable_weights` writes CPU Sequential parameters as `.npy`
+files with a JSON manifest, and `models.load_portable_weights` restores them
+with dtype, layer, parameter-count, entry-path confinement, and shape
+validation; `models.read_portable_manifest` validates the manifest before any
+file is read. Only trainable parameters reported by `layer.variables()` are
+exported — non-trainable buffers such as BatchNorm running mean/variance are
+not included; see [#743](https://github.com/vlang/vtl/issues/743). This is a
+portable weight path, not a full ONNX or model-graph interchange.
 
-**Next:** Grow interoperability, pretrained model availability, deployment and
-export paths, community examples, and migration guidance.
+**Next:** Grow interoperability, ONNX/model-graph interchange, pretrained model
+availability, deployment and export paths, community examples, and migration
+guidance.
 
 ## Verification rules
 

@@ -181,10 +181,12 @@ pub fn (mut nn Sequential[T]) avgpool2d(kernel []int, padding []int, stride []in
 	nn.info.avgpool2d(kernel, padding, stride)
 }
 
+// avgpool3d adds a 3D average-pooling layer to the network.
 pub fn (mut nn Sequential[T]) avgpool3d(kernel []int, padding []int, stride []int) {
 	nn.info.avgpool3d(kernel, padding, stride)
 }
 
+// maxpool3d adds a 3D max-pooling layer to the network.
 pub fn (mut nn Sequential[T]) maxpool3d(kernel []int, padding []int, stride []int) {
 	nn.info.maxpool3d(kernel, padding, stride)
 }
@@ -199,42 +201,52 @@ pub fn (mut nn Sequential[T]) adaptive_avgpool2d(output_size []int) {
 	nn.info.adaptive_avgpool2d(output_size)
 }
 
+// adaptive_maxpool2d adds a fixed-output 2D adaptive max-pooling layer to the network.
 pub fn (mut nn Sequential[T]) adaptive_maxpool2d(output_size []int) {
 	nn.info.adaptive_maxpool2d(output_size)
 }
 
+// adaptive_avgpool1d adds a fixed-output 1D adaptive average-pooling layer to the network.
 pub fn (mut nn Sequential[T]) adaptive_avgpool1d(output_size int) {
 	nn.info.adaptive_avgpool1d(output_size)
 }
 
+// adaptive_maxpool1d adds a fixed-output 1D adaptive max-pooling layer to the network.
 pub fn (mut nn Sequential[T]) adaptive_maxpool1d(output_size int) {
 	nn.info.adaptive_maxpool1d(output_size)
 }
 
+// adaptive_avgpool3d adds a fixed-output 3D adaptive average-pooling layer to the network.
 pub fn (mut nn Sequential[T]) adaptive_avgpool3d(output_size []int) {
 	nn.info.adaptive_avgpool3d(output_size)
 }
 
+// adaptive_maxpool3d adds a fixed-output 3D adaptive max-pooling layer to the network.
 pub fn (mut nn Sequential[T]) adaptive_maxpool3d(output_size []int) {
 	nn.info.adaptive_maxpool3d(output_size)
 }
 
+// avgpool1d adds a 1D average-pooling layer to the network.
 pub fn (mut nn Sequential[T]) avgpool1d(kernel int, padding int, stride int) {
 	nn.info.avgpool1d(kernel, padding, stride)
 }
 
+// maxpool1d adds a 1D max-pooling layer to the network.
 pub fn (mut nn Sequential[T]) maxpool1d(kernel int, padding int, stride int) {
 	nn.info.maxpool1d(kernel, padding, stride)
 }
 
+// pad2d adds a 2D padding layer to the network.
 pub fn (mut nn Sequential[T]) pad2d(padding []int, mode vtl.PadMode, constant T) {
 	nn.info.pad2d(padding, mode, constant)
 }
 
+// pad1d adds a 1D padding layer to the network.
 pub fn (mut nn Sequential[T]) pad1d(padding []int, mode vtl.PadMode, constant T) {
 	nn.info.pad1d(padding, mode, constant)
 }
 
+// pad3d adds a 3D padding layer to the network.
 pub fn (mut nn Sequential[T]) pad3d(padding []int, mode vtl.PadMode, constant T) {
 	nn.info.pad3d(padding, mode, constant)
 }

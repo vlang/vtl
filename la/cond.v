@@ -3,14 +3,15 @@ module la
 import math
 import vtl
 
-// cond computes a matrix condition number for each trailing square matrix.
-// Supported orders match NumPy's real matrix orders: 2, -2, 1, -1, inf,
-// -inf, and fro. A single matrix returns a one-element tensor.
+// CondOptions configures the matrix norm order used by cond.
 pub struct CondOptions {
 pub:
 	ord string = '2'
 }
 
+// cond computes a matrix condition number for each trailing square matrix.
+// Supported orders match NumPy's real matrix orders: 2, -2, 1, -1, inf,
+// -inf, and fro. A single matrix returns a one-element tensor.
 pub fn cond[T](input &vtl.Tensor[T], options CondOptions) !&vtl.Tensor[f64] {
 	order := match options.ord {
 		'I' { 'inf' }

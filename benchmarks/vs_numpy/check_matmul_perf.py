@@ -33,6 +33,10 @@ STAT_ROW = re.compile(
     r"^\s*(vtl|numpy)_(sum|mean)\s*\|\s*(\d+)\s*\|\s*([0-9.eE+-]+)\s*\|\s*checksum=([0-9.eE+-]+)\s*$"
 )
 STAT_SIZES = (100_000, 1_000_000)
+TANH_ROW = re.compile(
+    r"^\s*(vtl|numpy)_tanh\s*\|\s*(\d+)\s*\|\s*([0-9.eE+-]+)\s*\|\s*checksum=([0-9.eE+-]+)\s*$"
+)
+TANH_SIZES = (100_000, 1_000_000)
 
 
 def find_gflops(report: str, pattern: re.Pattern[str], label: str) -> float:
@@ -188,6 +192,78 @@ def statistics_benchmark_group(report: str) -> dict[str, object]:
     }
 
 
+def find_tanh_rows(report: str, heading: str, source: str) -> dict[int, tuple[float, float]]:
+    marker = f"### {heading}"
+    if report.count(marker) != 1:
+        raise ValueError(f"expected one {source} tanh section, found {report.count(marker)}")
+
+    section = report.split(marker, maxsplit=1)[1]
+    next_heading = re.search(r"^#{2,3} ", section, flags=re.MULTILINE)
+    if next_heading is not None:
+        section = section[: next_heading.start()]
+
+    results: dict[int, tuple[float, float]] = {}
+    for line in section.splitlines():
+        match = TANH_ROW.match(line)
+        if match is None or match.group(1) != source:
+            continue
+        size = int(match.group(2))
+        mean_ms, checksum = float(match.group(3)), float(match.group(4))
+        if size not in TANH_SIZES:
+            raise ValueError(f"unexpected {source} tanh size {size}")
+        if size in results:
+            raise ValueError(f"duplicate {source} tanh result for size {size}")
+        if not math.isfinite(mean_ms) or mean_ms <= 0.0:
+            raise ValueError(f"{source} tanh time for size {size} must be finite and positive")
+        if not math.isfinite(checksum):
+            raise ValueError(f"{source} tanh checksum for size {size} must be finite")
+        results[size] = (mean_ms, checksum)
+
+    if tuple(sorted(results)) != TANH_SIZES:
+        raise ValueError(
+            f"expected {source} tanh results for sizes {TANH_SIZES}, found {tuple(sorted(results))}"
+        )
+    return results
+
+
+def tanh_benchmark_group(report: str) -> dict[str, object]:
+    vtl_rows = find_tanh_rows(report, "VTL contiguous tanh", "vtl")
+    numpy_rows = find_tanh_rows(report, "NumPy contiguous tanh", "numpy")
+    results = []
+    for size in TANH_SIZES:
+        vtl_ms, vtl_checksum = vtl_rows[size]
+        numpy_ms, numpy_checksum = numpy_rows[size]
+        checksum_error = abs(vtl_checksum - numpy_checksum)
+        checksum_tolerance = 1e-4 * max(1.0, abs(numpy_checksum))
+        if checksum_error > checksum_tolerance:
+            raise ValueError(
+                f"tanh checksum mismatch at size {size}: VTL {vtl_checksum}, NumPy {numpy_checksum}"
+            )
+        slowdown = numpy_ms / vtl_ms
+        if not math.isfinite(slowdown):
+            raise ValueError(f"tanh slowdown at size {size} is not finite")
+        results.append(
+            {
+                "operation": "tanh",
+                "dtype": "f64",
+                "shape": [size],
+                "vtl_mean_ms": vtl_ms,
+                "numpy_mean_ms": numpy_ms,
+                "numpy_over_vtl": slowdown,
+                "vtl_checksum": vtl_checksum,
+                "numpy_checksum": numpy_checksum,
+                "checksum_abs_error": checksum_error,
+                "correctness_status": "pass",
+            }
+        )
+    return {
+        "benchmark": "contiguous-tanh",
+        "unit": "ms",
+        "baseline": "numpy",
+        "results": results,
+    }
+
+
 def environment_metadata() -> dict[str, object]:
     return {
         "os": platform.platform(),
@@ -241,6 +317,7 @@ def check_report(path: Path, annotate: bool = False, json_path: Path | None = No
                     svd_benchmark_group(report, "pure-v", "VTL reduced SVD pure-V"),
                     svd_benchmark_group(report, "lapacke", "VTL reduced SVD LAPACKE"),
                     statistics_benchmark_group(report),
+                    tanh_benchmark_group(report),
                 ],
             }
             json_path.write_text(

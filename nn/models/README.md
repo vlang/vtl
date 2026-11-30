@@ -56,6 +56,15 @@ definitions, per-layer weight maps, optimizer metadata, and checkpoint
 metadata; tensor weights are base64 encoded. Loading rejects a version
 mismatch.
 
+For portable `.npy` weight bundles, use
+`models.export_portable_weights(model, directory)` and
+`models.load_portable_weights(mut model, manifest_path)`; the JSON manifest is
+read and validated by `models.read_portable_manifest(path)`, and each `.npy`
+entry path must stay inside the bundle directory. Only trainable parameters
+from `layer.variables()` are exported; non-trainable buffers such as BatchNorm
+running mean/variance are not included. This is a weight-only format, separate
+from the JSON+base64 checkpoint and inference-checkpoint APIs below.
+
 For versioned, inference-only CPU weights, use
 `save_inference_checkpoint(path)` and `load_inference_checkpoint(path)` on a
 prebuilt `Sequential`. This separate data-only JSON format currently supports

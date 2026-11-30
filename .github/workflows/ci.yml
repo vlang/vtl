@@ -1,5 +1,8 @@
 name: Continuous Integration
 
+permissions:
+  contents: read
+
 env:
   VJOBS: '2'
 
@@ -20,12 +23,14 @@ on:
       - '**.yml'
       - '!.github/workflows/ci.yml'
       - '!.github/workflows/ci-full-ml.yml'
+      - '!.github/workflows/shellcheck.yml'
   pull_request:
     paths-ignore:
       - '**.md'
       - '**.yml'
       - '!.github/workflows/ci.yml'
       - '!.github/workflows/ci-full-ml.yml'
+      - '!.github/workflows/shellcheck.yml'
 
 jobs:
   shellcheck:
@@ -46,12 +51,16 @@ jobs:
     steps:
       - name: Checkout VTL
         id: checkout_vtl
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           path: vtl
 
       - name: Test paired release validator
         run: python3 vtl/tools/test_check_paired_release.py
+
+      - name: Audit public documentation
+        run: python3 vtl/tools/audit_public_docs.py --root vtl --summary
 
       - name: Setup V
         id: setup_v
@@ -147,15 +156,17 @@ jobs:
     steps:
       - name: Checkout VTL
         id: checkout_vtl
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           path: vtl
 
       - name: Checkout VSL
         id: checkout_vsl
         if: ${{ success() && !cancelled() && steps.checkout_vtl.outcome == 'success' }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           repository: vlang/vsl
           path: vsl
 
@@ -238,15 +249,17 @@ jobs:
     steps:
       - name: Checkout VTL
         id: checkout_vtl
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           path: vtl
 
       - name: Checkout VSL
         id: checkout_vsl
         if: ${{ success() && !cancelled() && steps.checkout_vtl.outcome == 'success' }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           repository: vlang/vsl
           path: vsl
 
@@ -299,15 +312,17 @@ jobs:
     steps:
       - name: Checkout VTL
         id: checkout_vtl
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           path: vtl
 
       - name: Checkout VSL
         id: checkout_vsl
         if: ${{ success() && !cancelled() && steps.checkout_vtl.outcome == 'success' }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           repository: vlang/vsl
           path: vsl
 
@@ -358,43 +373,48 @@ jobs:
     steps:
       - name: Checkout VTL
         id: checkout_vtl
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           path: vtl
 
       - name: Checkout VSL
         id: checkout_vsl
         if: ${{ success() && !cancelled() && steps.checkout_vtl.outcome == 'success' }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           repository: vlang/vsl
           path: vsl
 
       - name: Checkout V compiler source
         id: checkout_v_compiler_source
         if: ${{ success() && !cancelled() && steps.checkout_vsl.outcome == 'success' }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           repository: vlang/v
-          ref: master
+          ref: 7f5b9a3ddedafcfa86a88a4697c12c10e5901168
           path: v
 
       - name: Checkout V Windows bootstrap source
         id: checkout_v_windows_bootstrap_source
         if: ${{ success() && !cancelled() && steps.checkout_v_compiler_source.outcome == 'success' }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           repository: vlang/vc
-          ref: master
+          ref: caf995ea5694ba9f2a044972e3b74388576bde8c
           path: v/vc
 
       - name: Checkout bundled Windows TCC
         id: checkout_bundled_windows_tcc
         if: ${{ success() && !cancelled() && steps.checkout_v_windows_bootstrap_source.outcome == 'success' }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           repository: vlang/tccbin
-          ref: thirdparty-windows-amd64
+          ref: c2f1eaf22973877b336b8064271d725aa15a420a
           path: v/thirdparty/tcc
 
       - name: Build current V compiler (Windows)

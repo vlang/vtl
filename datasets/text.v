@@ -1,6 +1,8 @@
 module datasets
 
+// text_pad_token is the reserved vocabulary token used for sequence padding.
 pub const text_pad_token = '<pad>'
+// text_unknown_token is the reserved vocabulary token used for out-of-vocabulary terms.
 pub const text_unknown_token = '<unk>'
 
 // TextVocabulary maps normalized text tokens to stable integer IDs.

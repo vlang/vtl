@@ -978,6 +978,7 @@ pub fn poisson_nll[T](input &vtl.Tensor[T], target &vtl.Tensor[T], log_input boo
 	return vtl.from_1d([vtl.cast[T](total / f64(input.size()))])
 }
 
+// poisson_nll_backward computes the gradient of Poisson negative log-likelihood loss with respect to input.
 pub fn poisson_nll_backward[T](gradient &vtl.Tensor[T], input &vtl.Tensor[T], target &vtl.Tensor[T], log_input bool, eps f64) !&vtl.Tensor[T] {
 	if input.shape != target.shape {
 		return error('PoissonNLL loss requires input and target with identical shapes')

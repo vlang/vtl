@@ -13,6 +13,7 @@ pub struct Pad2DLayer[T] {
 	input_shape []int
 }
 
+// pad2d_layer creates a 2D padding layer for channel-first image tensors.
 pub fn pad2d_layer[T](ctx &autograd.Context[T], input_shape []int, padding []int, mode vtl.PadMode, constant T) types.Layer[T] {
 	layer := &Pad2DLayer[T]{
 		padding:     padding.clone()
@@ -24,6 +25,7 @@ pub fn pad2d_layer[T](ctx &autograd.Context[T], input_shape []int, padding []int
 		pad_2_d_layer_variables_dispatch[T], pad_2_d_layer_forward_dispatch[T])
 }
 
+// output_shape returns the padded [channels, out_height, out_width] shape.
 pub fn (layer &Pad2DLayer[T]) output_shape() []int {
 	return [
 		layer.input_shape[0],
@@ -32,10 +34,12 @@ pub fn (layer &Pad2DLayer[T]) output_shape() []int {
 	]
 }
 
+// variables returns an empty slice because Pad2DLayer has no trainable parameters.
 pub fn (layer &Pad2DLayer[T]) variables() []&autograd.Variable[T] {
 	return []
 }
 
+// forward pads the spatial dimensions of input according to mode and constant.
 pub fn (layer &Pad2DLayer[T]) forward(input &autograd.Variable[T]) !&autograd.Variable[T] {
 	pad_width := [[0, 0], [0, 0], [layer.padding[2], layer.padding[3]],
 		[layer.padding[0], layer.padding[1]]]
@@ -66,6 +70,7 @@ pub struct Pad1DLayer[T] {
 	input_shape []int
 }
 
+// pad1d_layer creates a 1D padding layer for channel-first sequence tensors.
 pub fn pad1d_layer[T](ctx &autograd.Context[T], input_shape []int, padding []int, mode vtl.PadMode, constant T) types.Layer[T] {
 	layer := &Pad1DLayer[T]{
 		padding:     padding.clone()
@@ -77,14 +82,17 @@ pub fn pad1d_layer[T](ctx &autograd.Context[T], input_shape []int, padding []int
 		pad_1_d_layer_variables_dispatch[T], pad_1_d_layer_forward_dispatch[T])
 }
 
+// output_shape returns the padded [channels, out_length] shape.
 pub fn (layer &Pad1DLayer[T]) output_shape() []int {
 	return [layer.input_shape[0], layer.input_shape[1] + layer.padding[0] + layer.padding[1]]
 }
 
+// variables returns an empty slice because Pad1DLayer has no trainable parameters.
 pub fn (layer &Pad1DLayer[T]) variables() []&autograd.Variable[T] {
 	return []
 }
 
+// forward pads the sequence dimension of input according to mode and constant.
 pub fn (layer &Pad1DLayer[T]) forward(input &autograd.Variable[T]) !&autograd.Variable[T] {
 	pad_width := [[0, 0], [0, 0], [layer.padding[0], layer.padding[1]]]
 	return input.pad(pad_width, layer.mode, layer.constant)
@@ -114,6 +122,7 @@ pub struct Pad3DLayer[T] {
 	input_shape []int
 }
 
+// pad3d_layer creates a 3D padding layer for channel-first volumetric tensors.
 pub fn pad3d_layer[T](ctx &autograd.Context[T], input_shape []int, padding []int, mode vtl.PadMode, constant T) types.Layer[T] {
 	layer := &Pad3DLayer[T]{
 		padding:     padding.clone()
@@ -125,6 +134,7 @@ pub fn pad3d_layer[T](ctx &autograd.Context[T], input_shape []int, padding []int
 		pad_3_d_layer_variables_dispatch[T], pad_3_d_layer_forward_dispatch[T])
 }
 
+// output_shape returns the padded [channels, out_depth, out_height, out_width] shape.
 pub fn (layer &Pad3DLayer[T]) output_shape() []int {
 	return [
 		layer.input_shape[0],
@@ -134,10 +144,12 @@ pub fn (layer &Pad3DLayer[T]) output_shape() []int {
 	]
 }
 
+// variables returns an empty slice because Pad3DLayer has no trainable parameters.
 pub fn (layer &Pad3DLayer[T]) variables() []&autograd.Variable[T] {
 	return []
 }
 
+// forward pads the volumetric dimensions of input according to mode and constant.
 pub fn (layer &Pad3DLayer[T]) forward(input &autograd.Variable[T]) !&autograd.Variable[T] {
 	pad_width := [
 		[0, 0],
