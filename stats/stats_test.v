@@ -552,3 +552,41 @@ fn test_passing_empty() {
 	assert sum(data) == f64(0)
 	assert prod(data) == f64(1)
 }
+
+fn test_extrema_dense_fast_path_matches_strided_views_and_nan() ! {
+	data := [3.0, -1.0, 7.0, 7.0, -1.0, 2.0, 0.5, 4.0]
+	dense := vtl.from_array[f64](data, [2, 4])!
+	strided := dense.transpose([1, 0])!
+	assert min(dense) == -1.0
+	assert max(dense) == 7.0
+	assert min_index(dense) == 1
+	assert max_index(dense) == 2
+	lo, hi := minmax(dense)
+	assert lo == -1.0 && hi == 7.0
+	lo_at, hi_at := minmax_index(dense)
+	assert lo_at == 1 && hi_at == 2
+	// Transposed view reads elements in logical order [3, -1, -1, 2, 7, 0.5, 7, 4].
+	assert min(strided) == -1.0
+	assert max(strided) == 7.0
+	assert min_index(strided) == 1
+	assert max_index(strided) == 4
+	s_lo_at, s_hi_at := minmax_index(strided)
+	assert s_lo_at == 1 && s_hi_at == 4
+	// First NaN wins for every reduction, wherever it sits.
+	for nan_at in [0, 3, 7] {
+		mut with_nan := data.clone()
+		with_nan[nan_at] = math.nan()
+		t := vtl.from_array[f64](with_nan, [8])!
+		assert math.is_nan(min(t))
+		assert math.is_nan(max(t))
+		assert min_index(t) == nan_at
+		assert max_index(t) == nan_at
+		n_lo_at, n_hi_at := minmax_index(t)
+		assert n_lo_at == nan_at && n_hi_at == nan_at
+	}
+	ints := vtl.from_1d[int]([4, -9, 4, 12, 12, -9])!
+	assert min_index(ints) == 1
+	assert max_index(ints) == 3
+	i_lo, i_hi := minmax(ints)
+	assert i_lo == -9 && i_hi == 12
+}

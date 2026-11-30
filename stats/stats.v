@@ -635,6 +635,9 @@ pub fn minmax[T](t &vtl.Tensor[T]) (T, T) {
 }
 
 fn minmax_with_indices[T](t &vtl.Tensor[T]) (T, T, int, int) {
+	if stats_is_dense[T](t) {
+		return minmax_with_indices_slice[T](t.data.data)
+	}
 	mut min_value := t.get_nth[T](0)
 	mut max_value := min_value
 	mut min_at := 0
@@ -657,6 +660,9 @@ fn minmax_with_indices[T](t &vtl.Tensor[T]) (T, T, int, int) {
 }
 
 fn min_with_index[T](t &vtl.Tensor[T]) (T, int) {
+	if stats_is_dense[T](t) {
+		return extreme_with_index_slice[T](t.data.data, false)
+	}
 	mut min_value := t.get_nth[T](0)
 	mut min_at := 0
 	for i in 1 .. t.size {
@@ -673,6 +679,9 @@ fn min_with_index[T](t &vtl.Tensor[T]) (T, int) {
 }
 
 fn max_with_index[T](t &vtl.Tensor[T]) (T, int) {
+	if stats_is_dense[T](t) {
+		return extreme_with_index_slice[T](t.data.data, true)
+	}
 	mut max_value := t.get_nth[T](0)
 	mut max_at := 0
 	for i in 1 .. t.size {
@@ -686,6 +695,85 @@ fn max_with_index[T](t &vtl.Tensor[T]) (T, int) {
 		}
 	}
 	return max_value, max_at
+}
+
+// stats_is_dense reports whether the tensor's elements are exactly the first
+// size entries of its backing array in row-major order, so reductions can scan
+// the slice directly instead of decoding an index per element.
+@[inline]
+fn stats_is_dense[T](t &vtl.Tensor[T]) bool {
+	return t.is_row_major_contiguous() && t.data.data.len == t.size
+}
+
+// extreme_with_index_slice returns the first minimum (or maximum) and its
+// position. The first NaN encountered wins, matching the strided path.
+@[direct_array_access]
+fn extreme_with_index_slice[T](values []T, want_max bool) (T, int) {
+	mut best := values[0]
+	mut best_at := 0
+	$if T is $float {
+		if best != best {
+			return best, 0
+		}
+	}
+	if want_max {
+		for i in 1 .. values.len {
+			value := values[i]
+			$if T is $float {
+				if value != value {
+					return value, i
+				}
+			}
+			if value > best {
+				best = value
+				best_at = i
+			}
+		}
+	} else {
+		for i in 1 .. values.len {
+			value := values[i]
+			$if T is $float {
+				if value != value {
+					return value, i
+				}
+			}
+			if value < best {
+				best = value
+				best_at = i
+			}
+		}
+	}
+	return best, best_at
+}
+
+@[direct_array_access]
+fn minmax_with_indices_slice[T](values []T) (T, T, int, int) {
+	mut min_value := values[0]
+	mut max_value := min_value
+	mut min_at := 0
+	mut max_at := 0
+	$if T is $float {
+		if min_value != min_value {
+			return min_value, min_value, 0, 0
+		}
+	}
+	for i in 1 .. values.len {
+		value := values[i]
+		$if T is $float {
+			if value != value {
+				return value, value, i, i
+			}
+		}
+		if value < min_value {
+			min_value = value
+			min_at = i
+		}
+		if value > max_value {
+			max_value = value
+			max_at = i
+		}
+	}
+	return min_value, max_value, min_at, max_at
 }
 
 fn stats_value_is_nan[T](value T) bool {
@@ -1009,6 +1097,13 @@ fn median_of_three(a f64, b f64, c f64) f64 {
 }
 
 fn tensor_float64_values[T](t &vtl.Tensor[T], ignore_nan bool) []f64 {
+	if t.is_row_major_contiguous() && t.data.data.len == t.size {
+		$if T is f64 {
+			if !ignore_nan {
+				return t.data.data[..t.size].clone()
+			}
+		}
+	}
 	mut values := []f64{cap: t.size}
 	if t.is_row_major_contiguous() {
 		for value in t.data.data[..t.size] {
