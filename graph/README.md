@@ -5,7 +5,7 @@
 eager calls; callers record the supported operations once and replay them for
 repeated workloads.
 
-```v
+```v ignore
 mut plan := graph.new_plan[f64]([1024])!
 plan.add_scalar(1.0)!
 plan.multiply_scalar(0.5)!

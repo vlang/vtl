@@ -26,7 +26,7 @@ unit bracket, and `|` byte order is only valid for single-byte numeric widths.
 The `.npy` reader applies the policy to every non-numeric descriptor and to
 list-form structured descriptors before reading values.
 
-```v
+```v ignore
 descriptor := npy.parse_descriptor_policy('<U3')!
 descriptor.ensure_supported() or {
 	println(err.msg()) // names the unicode string family and the boundary

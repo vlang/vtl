@@ -6,7 +6,7 @@ and peak/active CPU memory for bytes that callers explicitly attribute to
 labels. It does not intercept VTL allocations automatically, so overhead is
 paid only where instrumentation is inserted.
 
-```v
+```v ignore
 mut p := profiler.new(true)
 p.allocate('weights', 4096)!
 value := profiler.timed[f64](mut p, 'forward', fn () !f64 {

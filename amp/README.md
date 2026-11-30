@@ -5,7 +5,7 @@
 dtype or dispatch kernels; it implements the scaling state machine that sits
 around a low-precision training step.
 
-```v
+```v ignore
 mut scaler := amp.new(amp.GradScalerConfig{init_scale: 65536.0})!
 scaled_loss := scaler.scale_loss(loss)
 // backprop scaled_loss, collect gradients
