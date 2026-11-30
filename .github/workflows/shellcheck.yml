@@ -3,6 +3,9 @@ name: Shellcheck
 on:
   workflow_call:
 
+permissions:
+  contents: read
+
 jobs:
   shellcheck:
     name: Shellcheck
@@ -11,10 +14,12 @@ jobs:
     steps:
       - name: Begin CI...
         id: begin_ci
-        uses: actions/checkout@v3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Run ShellCheck
         id: run_shellcheck
         if: ${{ success() && !cancelled() && steps.begin_ci.outcome == 'success' }}
-        uses: ludeeus/action-shellcheck@1.1.0
+        uses: ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38 # 2.0.0
         with:
           severity: error

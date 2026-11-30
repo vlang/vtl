@@ -1,175 +1,127 @@
-# VTL Neural Network Roadmap
+# VTL Roadmap
 
-> **Goal**: Production-grade Neural Network support in VTL with CUDA/GPU
-> acceleration, DataLoader, CIFAR-10 example, and model serialization.
+> **How to contribute to this roadmap:** Pick an open scoped issue below—or open a new feature issue using the [Feature Request template](.github/ISSUE_TEMPLATE/feature-request.yml)—and align on scope and module placement with maintainers **before writing code or opening a PR**. Active planning across `vlang/vsl` and `vlang/vtl` is tracked on **[GitHub Project #8 (Vlang ML Roadmap)](https://github.com/orgs/vlang/projects/8)**. See [`AGENTS.md`](AGENTS.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), and [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-**Reposity**: [vlang/vtl](https://github.com/vlang/vtl) · **VSL Backend**: [vlang/vsl](https://github.com/vlang/vsl)
-
----
-
-## ✅ Completed
-
-### Phase 0 — Foundation
-- [x] Tensor core (`vtl.Tensor`), creation, slicing, broadcasting, map/reduce
-- [x] Autograd engine (`Variable`, `Context`, reverse-mode backprop)
-- [x] Linear Algebra via VSL (`matmul`, `solve`, `lstsq`, `qr`, `lu`, `cholesky`, `pinv`)
-- [x] NN layers: Linear, Conv2D, MaxPool, Flatten, LSTM, LayerNorm, Attention
-- [x] Losses: MSE, BCE, CrossEntropy, Huber
-- [x] Optimizers: Adam, AdamW, RMSProp, AdaGrad, SGD + schedulers
-
-### Phase 1 — Vulkan Compute Foundation
-- [x] `vtl/examples/vtl_vandermont/README.md` — VTL/Compute integration
-- [x] `vtl/examples/vtl_opencl_vcl_support/README.md` — VCL/OpenCL support
-- [x] Issue [#58](https://github.com/vlang/vtl/issues/58) — Phase 1: Vulkan Compute Foundation
-
-### Phase 2 — Neural Network Forward Pass on GPU
-- [x] Issue [#59](https://github.com/vlang/vtl/issues/59) — Phase 2: Forward Pass on Vulkan GPU
-
-### Phase 3 — VSL Integration + CUDA Backend
-- [x] Issue [#60](https://github.com/vlang/vtl/issues/60) — Phase 3: VSL + CUDA Backend
-- [x] VTL imports from VSL: `import vtl.la` (LA operations), `import vtl.storage` (persistence)
-- [x] CIFAR-10 dataset loader (`datasets/cifar10.v`)
-- [x] `nn_cifar10` example with CUDA-aware config
-
-### Phase 4 — GPU Autograd (partial; issue closed on GitHub)
-- [ ] Issue [#61](https://github.com/vlang/vtl/issues/61) — Phase 4: GPU Autograd
-- [x] Vulkan f32 Linear backward uses GPU GEMM
-- [x] Vulkan f32 Conv2D weight gradients use GPU GEMM; input and bias gradients retain the CPU path
-- [x] Vulkan f32 Adam updates use the fused VSL optimizer shader
-- [ ] GPU backward coverage for LSTM, attention, norms, embeddings, and pooling
-- [ ] Full device-resident backward and optimizer updates across the supported model stack
-
-### Phase 5 — OpenCL Backend
-- [x] Issue [#162](https://github.com/vlang/vtl/issues/162) — runnable OpenCL/VCL transfer and `add_scalar` smoke example
-- [ ] Issue [#62](https://github.com/vlang/vtl/issues/62) — full VTL OpenCL compute integration (closed on GitHub; implementation remains incomplete)
-  - [x] VTL tensor transfer to and from VCL storage
-  - [x] VCL broadcast view metadata
-  - [x] OpenCL/VCL smoke for tensor round-trip and `add_scalar`
-  - [ ] VTL `matmul`/GEMM and GEMV dispatch on VCL tensors
-  - [ ] VTL elementwise, reduction, softmax, LayerNorm, and Conv2D kernels
-  - [ ] Device-resident VCL tensor operations and NN-layer dispatch
-  - [ ] VCL parity and correctness tests across VTL tensor, LA, and NN APIs
-
-### Phase 6 — ARM GPU Support
-- [ ] Issue [#63](https://github.com/vlang/vtl/issues/63) — Phase 6: ARM GPU Support (Android, iOS, Embedded)
-
-### Phase 7+ — Performance Engineering
-- [ ] Issue [#64](https://github.com/vlang/vtl/issues/64) — Phase 7+: Kernel Fusion, Mixed Precision, Computation Graph Optimization (closed on GitHub; scope remains incomplete)
-  - [x] Fused Vulkan Adam update kernel
-  - [ ] General operator fusion and computation graph optimization
-  - [ ] FP16/BF16 storage and automatic mixed-precision training
-  - [ ] Reusable GPU memory pools and asynchronous Vulkan execution
-  - [ ] Backend profiling and gradient checkpointing
-  - [ ] Quantization and multi-GPU training
+**Repository:** [vlang/vtl](https://github.com/vlang/vtl) · **VSL Backend:** [vlang/vsl](https://github.com/vlang/vsl) · **ML Status Notes:** [`docs/ML_ROADMAP.md`](docs/ML_ROADMAP.md) · **Parity Trackers:** [`docs/NUMPY_PARITY.md`](docs/NUMPY_PARITY.md) · [`docs/PYTORCH_PARITY.md`](docs/PYTORCH_PARITY.md)
 
 ---
 
-## 🎯 Active Development
+## Recently Shipped Milestones
 
-### Phase A — CIFAR-10 End-to-End
-- [x] CIFAR-10 path bug fixed (`datasets/cifar10.v`)
-- [x] Configurable subset loading (`Cifar10Config.train_count`, `test_count`)
-- [x] `nn_cifar10_safe` variant — safe defaults for dev/CI
-- [x] `nn_cifar10_tiny` variant — real data subset (64 train, 16 test)
-- [x] `nn_cifar10_tiny_synth` variant — synthetic data, no I/O (pipeline validation)
-- [x] CI: scoped `bin/test` on PRs; full tree + `nn_cifar10/main.v` via label `full-ml` (#109)
-- [ ] Full `nn_cifar10` training remains local/high-RAM (~9 GB compile peak on small hosts)
-
-### Phase B — DataLoader Infrastructure
-- [x] `datasets/dataloader.v` — `DataLoader[T]` with batching, shuffle, labels ([issue #86](https://github.com/vlang/vtl/issues/86) closed)
-- [x] Used in `nn_cifar10_*` examples
-
-### Phase C — Model Serialization Polish — closed [#87](https://github.com/vlang/vtl/issues/87)
-- [x] `serialization_test.v` round-trip at 1e-9
-- [x] `nn_cifar10/main.v` checkpoints + `--resume` (PR #95)
-
-### Phase C2 — VTL ↔ VSL GPU Integration — closed [#89](https://github.com/vlang/vtl/issues/89)–[#91](https://github.com/vlang/vtl/issues/91) (PR #93)
-- [x] CUDA Linear, Conv2D, DeviceSession (opt-in `VTL_USE_CUDA=1`, `-d cuda`)
-
-### Phase D — Numpy Benchmark Suite — closed [#88](https://github.com/vlang/vtl/issues/88) (PR #94)
-- [x] `benchmarks/vs_numpy/` matmul + conv2d + `bench_util`
-- [x] `autograd_bench.v` + `pytorch_baseline.py`
-- [x] PR comment workflow (`benchmark-pr-comment.yml`, PR #96)
-
-### Phase E — Example Consolidation
-- [x] `nn_cifar10_cuda` — opt-in CUDA smoke (`VTL_USE_CUDA=1`, `-d cuda`)
-- [x] `nn_cifar10_vulkan` — f32 smoke with Vulkan Linear, Conv2D, ReLU/Sigmoid, Adam
-- [x] Root `README.md` passes `v check-md -hide-warnings`
-- [x] All example READMEs pass `v check-md -hide-warnings`
-
-### Phase F — GPU training loop (follow-up to #91)
-- [x] Phase 1: `DeviceSession` buffer reuse; CUDA forward for Linear/Conv2D
-- [x] Phase 2: GPU-resident `Variable` (forward tensors, #101/#104)
-- [x] Phase 3: CUDA backward for Linear + Conv2D (opt-in `VTL_CUDA_BACKWARD`, #107)
-- [x] Phase 4: Adam on GPU with persistent optimizer slots (`VTL_CUDA_OPTIMIZER`, #106)
-
-See [docs/DEVICE_MEMORY.md](docs/DEVICE_MEMORY.md).
+- **Public Documentation Zero Debt (`142d6856`):** Achieved `missing_public_docs=0` across all public VTL declarations via `tools/audit_public_docs.py`.
+- **Tensor Core, Shape & Sparse Foundations:**
+  - Owning contiguous tensor clones (`#911`)
+  - Audited tensor shape operator semantics and contract tests (`#930`, [`docs/OPERATOR_SEMANTICS.md`](docs/OPERATOR_SEMANTICS.md))
+  - Validated COO sparse tensor format with dense round-trip (`#906`)
+  - BLAS `dgemm` acceleration for complex128 matrix multiplication (`#902`)
+- **Autograd, Mixed Precision & Optimizers:**
+  - Differentiable masked sum gate (`#915`)
+  - Backend-independent `GradScaler` in `amp/` (`#912`)
+  - Validated per-group learning-rate scheduler step helper (`#907`)
+- **Data, Profiling, Quantization & Accelerators:**
+  - Bounded prefetch `DataLoader` worker (`#913`)
+  - Opt-in CPU timing and memory profiler in `profiler/` (`#908`)
+  - INT8 quantization and CUDA INT8 Conv2D inference (`#903`)
+  - Vulkan `f32` sequential ReLU/Sigmoid inference residency (`#797`, closed)
+  - CUDA forward/backward (`Linear`, `Conv2D`, `BatchNorm2D`, `MaxPool2D`, `f64` `Dropout`) and persistent `DeviceSession` Adam slots (`docs/DEVICE_MEMORY.md`)
+- **Benchmarks:** Matched VTL vs PyTorch CPU benchmark pair (`#905`) and matched `tanh` workload in `benchmarks/vs_numpy/` (`#925`).
 
 ---
 
-## 🔜 Next priorities
+## Active Priority Tracks
 
-| Priority | Work item |
-|----------|-----------|
-| P1 | Implement CUDA backward coverage for the remaining neural-network layers ([#161](https://github.com/vlang/vtl/issues/161)) |
-| P1 | Close the remaining correctness, API, and performance gaps in [NumPy and Arraymancer parity](docs/NUMPY_PARITY.md) |
-| P2 | Improve CPU kernel performance and revisit alias/compiler optimizations when V provides a safe contract ([#3](https://github.com/vlang/vtl/issues/3)) |
-| P2 | Add ARM GPU support ([#63](https://github.com/vlang/vtl/issues/63)) |
-| P2 | Expand measured YOLO gate/layer fusion beyond binary multiply/divide backward kernels ([#40](https://github.com/vlang/vtl/issues/40)) |
+1. **Lockstep Release `v0.2.0-beta.3`:** Coordinate `v.mod` manifest bump, paired validation via `tools/check_paired_release.py` against `vsl@v0.2.0-beta.3`, and full scoped test verification (`docs/PAIRED_RELEASES.md`).
+2. **Unified NumPy & PyTorch Benchmark Matrix (`#729`, `#771`):** Reproducible `-prod` CPU/GPU benchmark comparisons across NumPy and PyTorch with automated PR regression checks.
+3. **GPU Optimization, OpenCL & Execution Planning (`#758`, `#750`, `#740`, `#741`):** Resident CUDA optimizer state across steps, OpenCL/VCL tensor compute and NN dispatch, graph capture/fusion, and tensor memory planning.
+4. **Maintainer DX & PR Governance:** Issue-first workflow, `AGENTS.md`, `docs/ARCHITECTURE.md`, fork-safe Danger.js enforcement, and Project #8 synchronization.
 
 ---
 
-## 🧩 Open issues (VTL)
+## Open Scoped Issues by Domain
 
-| # | Title | Priority | Notes |
-|---|-------|----------|-------|
-| [#3](https://github.com/vlang/vtl/issues/3) | V aliasing (`restrict`) | 🟡 Perf | Open; await safe compiler support; see note below |
-| [#40](https://github.com/vlang/vtl/issues/40) | YOLO for autograd gates | 🟡 Performance | Open; requires end-to-end benchmark evidence |
-| [#63](https://github.com/vlang/vtl/issues/63) | ARM GPU support | 🟡 P2 | Open; requires ARM GPU hardware for device validation |
-| [#161](https://github.com/vlang/vtl/issues/161) | CUDA backward gaps | 🔴 ML | Open; LSTM, attention, norms, embeddings, and pooling remain |
+Every open feature issue below maps to canonical existing directories (`AGENTS.md`, `docs/ARCHITECTURE.md`). Do not introduce new top-level directories without explicit issue approval.
 
-**Issue #3 compiler status:** V 0.5.2 does not emit a `restrict` alias
-contract. The upstream [V issue #1839](https://github.com/vlang/v/issues/1839)
-is closed, but the current C generator source still does not emit a non-aliasing
-qualifier for tensor kernel pointers. `@[direct_array_access]` removes bounds
-checks but does not establish non-aliasing. Keep #3 open; benchmark safe kernel
-changes and revisit when upstream compiler support is available.
+### Tensor Core, Creation, Dtypes & Complex
+| Issue | Scope | Canonical Target |
+|---|---|---|
+| [#718](https://github.com/vlang/vtl/issues/718) | Unify dtype and device options for tensor creation | Root `vtl` (`creation.v`) |
+| [#722](https://github.com/vlang/vtl/issues/722) | Expand complex tensor and linear algebra coverage | `la/`, root `complex.v` |
+| [#728](https://github.com/vlang/vtl/issues/728) | Define structured-array and table interoperability scope | Companion package boundary ([ADR-0001](docs/adr/0001-structured-array-boundary.md)) |
+| [#731](https://github.com/vlang/vtl/issues/731) | Complete PyTorch tensor operator semantics audit | [`docs/OPERATOR_SEMANTICS.md`](docs/OPERATOR_SEMANTICS.md), `tests/core/` |
+| [#747](https://github.com/vlang/vtl/issues/747) | Define non-numeric NumPy dtype support | `npy/` |
+| [#748](https://github.com/vlang/vtl/issues/748) | Add explicit array interoperability APIs | `storage/`, root `vtl` |
 
-The complete NumPy and Arraymancer comparison is tracked in
-[docs/NUMPY_PARITY.md](docs/NUMPY_PARITY.md). The GitHub project board is not
-used as a source for this roadmap.
+### Autograd, Masked Arrays & Functional Transforms
+| Issue | Scope | Canonical Target |
+|---|---|---|
+| [#727](https://github.com/vlang/vtl/issues/727) | Connect masked arrays to autograd and neural networks | `autograd/`, `nn/` |
+| [#733](https://github.com/vlang/vtl/issues/733) | Add higher-order autograd and graph controls | `autograd/` |
+| [#784](https://github.com/vlang/vtl/issues/784) | Add functional tensor transforms | `autograd/`, root `functional.v` |
 
-**Closed ML epics:** #58–#64, #86–#91 — see [ML_ROADMAP.md](docs/ML_ROADMAP.md).
+### Neural Networks, Optimizers, AMP & Quantization
+| Issue | Scope | Canonical Target |
+|---|---|---|
+| [#734](https://github.com/vlang/vtl/issues/734) | Add stacked and bidirectional recurrent APIs | `nn/layers/`, `nn/gates/layers/` |
+| [#736](https://github.com/vlang/vtl/issues/736) | Integrate schedulers and complete optimizer parity | `nn/optimizers/` |
+| [#742](https://github.com/vlang/vtl/issues/742) | Add distributed training and mixed-precision primitives | `amp/` |
+| [#792](https://github.com/vlang/vtl/issues/792) | Add INT8 tensor and inference support | `quantization/` |
+
+### Data, Interop, Checkpoints & Sparse
+| Issue | Scope | Canonical Target |
+|---|---|---|
+| [#738](https://github.com/vlang/vtl/issues/738) | Add worker loading, prefetch and pinned-memory batches | `datasets/` |
+| [#739](https://github.com/vlang/vtl/issues/739) | Add safe checkpoint migration and device remapping | `nn/models/` |
+| [#743](https://github.com/vlang/vtl/issues/743) | Expand VTL model interoperability and deployment | `nn/models/` |
+| [#746](https://github.com/vlang/vtl/issues/746) | Add sparse tensor formats and operations | `sparse/` |
+| [#779](https://github.com/vlang/vtl/issues/779) | Add optional HDF5 tensor interoperability | `docs/adr/` boundary policy |
+
+### Devices, CUDA, OpenCL & ARM GPU
+| Issue | Scope | Canonical Target |
+|---|---|---|
+| [#732](https://github.com/vlang/vtl/issues/732) | Define a unified PyTorch-style dtype and device model | Root `vtl`, `storage/` |
+| [#750](https://github.com/vlang/vtl/issues/750) | Expand OpenCL tensor compute and neural-network dispatch | `tensor_vcl*`, `storage/` |
+| [#758](https://github.com/vlang/vtl/issues/758) | Keep CUDA optimizer state resident across training steps | `autograd_cuda/`, `nn/optimizers/` |
+| [#63](https://github.com/vlang/vtl/issues/63) | ARM GPU support (Android, iOS, embedded; requires hardware validation) | `storage/`, backend hooks |
+
+### Graph Fusion, Profiling & Benchmarks
+| Issue | Scope | Canonical Target |
+|---|---|---|
+| [#740](https://github.com/vlang/vtl/issues/740) | Add graph capture and fused tensor execution | `autograd/`, `nn/` |
+| [#741](https://github.com/vlang/vtl/issues/741) | Add tensor memory planning and profiling tools | `profiler/`, `storage/` |
+| [#729](https://github.com/vlang/vtl/issues/729) | Publish a reproducible NumPy backend benchmark matrix | `benchmarks/vs_numpy/` |
+| [#771](https://github.com/vlang/vtl/issues/771) | Add matched VTL and PyTorch benchmarks | `benchmarks/` |
 
 ---
 
-## 🔗 Cross-Repository Dependencies
+## Project Board Synchronization
+
+All open and closed roadmap items across `vlang/vsl` and `vlang/vtl` are tracked on **[GitHub Project #8](https://github.com/orgs/vlang/projects/8)**. Maintainers synchronize open/closed issue states with:
+
+```bash
+./.github/scripts/sync-ml-project-8.sh
+```
+
+Requires `gh` CLI authentication with `read:project` and `project` scopes.
+
+---
+
+## Cross-Repository Dependencies (`vsl` ↔ `vtl`)
 
 | Dependency | Repo | Status |
-|------------|------|--------|
-| VSL LA ops (matmul, conv2d, solve, etc.) | [vlang/vsl](https://github.com/vlang/vsl) | ✅ Done |
-| VSL CUDA (`vsl/cuda`, cuBLAS/cuDNN) | [vlang/vsl](https://github.com/vlang/vsl) | ✅ #280 |
-| VSL Vulkan compute | [vlang/vsl](https://github.com/vlang/vsl) | ✅ #283–#284 |
-| VSL OpenCL (VCL) | [vlang/vsl](https://github.com/vlang/vsl) | ✅ VSL transport/kernels exist; ❌ VTL compute and NN dispatch are incomplete (see #62) |
-| vs NumPy / PR benchmarks | [vlang/vtl](https://github.com/vlang/vtl) | ✅ #88, workflow |
+|---|---|---|
+| VSL linear algebra, BLAS/LAPACK & AVX2 `sgemm` | [vlang/vsl](https://github.com/vlang/vsl) | Shipped (`#628` AVX2+FMA `sgemm`) |
+| VSL CUDA (`vsl/cuda`, cuBLAS/cuDNN) | [vlang/vsl](https://github.com/vlang/vsl) | Shipped (`#280`); GPU memory pool (`#526`) & CUDA LayerNorm (`#550`) active |
+| VSL Vulkan compute (`vsl/vulkan`) | [vlang/vsl](https://github.com/vlang/vsl) | Shipped (`#283`–`#284`, `adam_step` `#305`) |
+| VSL OpenCL (`vsl/vcl`) | [vlang/vsl](https://github.com/vlang/vsl) | VSL kernels exist; VTL dispatch open in `#750` |
+| Paired release manifest gate | [vlang/vtl](https://github.com/vlang/vtl) | Enforced by `tools/check_paired_release.py` & `.github/workflows/paired-release.yml` |
 
 ---
 
 ## Benchmark Strategy
 
-### NumPy Baseline
-All benchmarks compare VTL against NumPy using equivalent operations:
+All benchmarks compare VTL against NumPy and PyTorch using equivalent inputs, dtypes, and thread limits (`OPENBLAS_NUM_THREADS` / `VJOBS`):
 
-```python
-# NumPy reference
-import numpy as np
-a = np.random.rand(1024, 1024)
-b = np.random.rand(1024, 1024)
-%timeit np.dot(a, b)
-```
-
-### VTL Implementation
-```v
+```v ignore
 import vtl
 import vtl.la
 
@@ -178,69 +130,5 @@ b := vtl.random[f64](0.0, 1.0, [1024, 1024], vtl.TensorData{})
 _ = la.matmul(a, b)!
 ```
 
-### CI Integration
-- The path-filtered `.github/workflows/benchmark-pr-comment.yml` workflow
-  compiles its V benchmarks with `-prod`, runs them separately from compilation,
-  and posts a report with VTL and NumPy timings.
-- The report currently includes CPU matmul, Conv2D, reduced SVD, statistics,
-  and linear bias-gradient reduction. These results are diagnostic except for
-  the optimized CPU GEMM budget below.
-- CI fails when either f32 or f64 optimized CBLAS GEMM at 512×512 is more than
-  3× slower than NumPy. The report is posted before this gate runs. A
-  `performance-exempt` label bypasses the threshold while leaving the measured
-  ratios visible.
-- The gate does not establish pure-V, CUDA, Conv2D, autograd, or end-to-end
-  training performance parity. Add explicit, equivalent baselines and budgets
-  before treating those workloads as CI performance requirements.
-
-### Planned Benchmark Coverage
-1. **Matmul** — add larger shapes and CUDA comparisons with matching backends.
-2. **Conv2D** — add an optimized backend comparison for
-   `f64[64, 3, 32, 32]` and kernel `f64[3, 3, 3, 64]`.
-3. **Autograd backprop** — three-layer MLP with 256 hidden units.
-4. **Training step** — full forward, loss, backpropagation, and optimizer update.
-
----
-
-## 📁 File Inventory
-
-### VTL Examples
-```
-vtl/examples/
-├── nn_cifar10/           # Full CIFAR-10 CNN (local machine recommended)
-├── nn_cifar10_safe/      # Safe defaults, CI-friendly
-├── nn_cifar10_tiny/      # Real data subset (64 train, 16 test)
-├── nn_cifar10_tiny_synth/# Synthetic data, no I/O
-├── nn_cifar10_cuda/      # CUDA smoke (opt-in)
-├── nn_cifar10_vulkan/    # Vulkan GEMM smoke (opt-in)
-├── nn_mnist/             # MNIST example
-├── nn_xor/               # XOR training example
-├── nn_regression_sine/   # Sine regression
-├── nn_multiclass_iris/   # Iris multi-class
-├── nn_simple_two_layer/  # Two-layer MLP
-├── nn_autoencoder_simple/# Autoencoder
-├── autograd_backprop/    # Backprop demonstration
-├── vtl_basic_usage/      # Basic tensor operations
-├── vtl_vandermont/       # Vandermonde matrix example
-└── vtl_opencl_vcl_support/ # OpenCL/VCL support demo
-```
-
-### VTL Core
-```
-vtl/
-├── nn/
-│   ├── layers/           # Linear, Conv2D, MaxPool, LSTM, LayerNorm, Attention
-│   ├── models/           # Sequential, Serialization
-│   ├── optimizers/       # Adam, AdamW, RMSProp, AdaGrad, SGD
-│   └── losses/           # MSE, BCE, CrossEntropy, Huber
-├── datasets/
-│   └── cifar10.v         # CIFAR-10 loader with subset support
-├── autograd/
-│   └── gates/            # Autograd gate implementations
-├── benchmarks/vs_numpy/  # matmul, conv2d, autograd_bench
-└── docs/                 # Tutorials + ML_ROADMAP
-```
-
----
-
-*Last updated: 2026-10-05*
+- **Compile separately with `-prod`:** Never time `v run`; compile with `-prod -no-prod-options -cflags -O3 -cflags -fno-lto` (plus `-cflags "-march=native"` locally) and execute the binary separately.
+- **CI Budget Gate:** `.github/workflows/benchmark-pr-comment.yml` runs matched VTL vs NumPy workloads and fails if `f32` or `f64` CBLAS 512×512 GEMM is more than **3× slower** than NumPy (unless labeled `performance-exempt`).
