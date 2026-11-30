@@ -90,3 +90,39 @@ fn test_promoted_extrema_reject_string_tensors() ! {
 		assert false, 'promoted extrema must reject string tensors'
 	}
 }
+
+fn test_contiguous_extrema_fast_path_matches_numpy_ties_nan_and_views() ! {
+	nan := math.nan()
+	// Length 7 exercises more than one element and an odd tail.
+	left64 := vtl.from_1d[f64]([1.0, nan, -0.0, 5.0, 2.0, nan, 0.0])!
+	right64 := vtl.from_1d[f64]([2.0, 3.0, 0.0, nan, 2.0, nan, -0.0])!
+	max64 := left64.max(right64)!
+	assert max64.get_nth(0) == 2.0
+	assert math.is_nan(max64.get_nth(1))
+	assert math.is_nan(max64.get_nth(3))
+	assert math.is_nan(max64.get_nth(5))
+	// Tie returns the right operand, so signed zeros follow `b`.
+	assert !math.signbit(max64.get_nth(2))
+	assert math.signbit(max64.get_nth(6))
+	min64 := left64.min(right64)!
+	assert min64.get_nth(0) == 1.0
+	assert math.is_nan(min64.get_nth(1))
+	assert math.is_nan(min64.get_nth(3))
+	assert min64.get_nth(4) == 2.0
+	assert math.signbit(min64.get_nth(2)) == false
+	left32 := vtl.from_1d[f32]([f32(1), f32(nan), f32(4)])!
+	right32 := vtl.from_1d[f32]([f32(2), f32(3), f32(nan)])!
+	max32 := left32.max(right32)!
+	assert max32.get_nth(0) == f32(2)
+	assert math.is_nan(f64(max32.get_nth(1)))
+	assert math.is_nan(f64(max32.get_nth(2)))
+	min32 := left32.min(right32)!
+	assert min32.get_nth(0) == f32(1)
+	assert math.is_nan(f64(min32.get_nth(2)))
+	// fmax still ignores a single NaN operand.
+	assert left32.fmax(right32)!.get_nth(1) == f32(3)
+	// Strided operands take the generic path and agree with dense data.
+	base := vtl.from_array[f64]([1, 6, 3, 4], [2, 2])!
+	other := vtl.from_array[f64]([5, 2, 7, 0], [2, 2])!
+	assert base.transpose([1, 0])!.max(other)!.to_array() == [5.0, 3.0, 7.0, 4.0]
+}

@@ -1054,13 +1054,11 @@ pub fn (a &Tensor[T]) fmin[T](b &Tensor[T]) !&Tensor[T] {
 @[direct_array_access]
 fn tensor_extreme[T](a &Tensor[T], b &Tensor[T], want_max bool, ignore_nan bool) !&Tensor[T] {
 	$if T is f64 {
-		if want_max && !ignore_nan && a.shape == b.shape && a.is_row_major_contiguous()
+		if !ignore_nan && a.shape == b.shape && a.is_row_major_contiguous()
 			&& b.is_row_major_contiguous() && a.data.data.len == a.size && b.data.data.len == b.size {
 			mut result := empty_uninitialized_float[f64](a.shape, memory: .row_major)
-			for i in 0 .. a.size {
-				result.data.data[i] = numpy_extreme[f64](a.data.data[i], b.data.data[i], true,
-					false)
-			}
+			propagate_extreme_slices[f64](mut result.data.data, a.data.data, b.data.data,
+				want_max)
 			return result
 		}
 	}
@@ -1068,9 +1066,14 @@ fn tensor_extreme[T](a &Tensor[T], b &Tensor[T], want_max bool, ignore_nan bool)
 		if a.shape == b.shape && a.is_row_major_contiguous()
 			&& b.is_row_major_contiguous() && a.data.data.len == a.size && b.data.data.len == b.size {
 			mut result := empty_uninitialized_float[f32](a.shape, memory: .row_major)
-			for i in 0 .. a.size {
-				result.data.data[i] = numpy_extreme[f32](a.data.data[i], b.data.data[i], want_max,
-					ignore_nan)
+			if ignore_nan {
+				for i in 0 .. a.size {
+					result.data.data[i] = numpy_extreme[f32](a.data.data[i], b.data.data[i],
+						want_max, ignore_nan)
+				}
+			} else {
+				propagate_extreme_slices[f32](mut result.data.data, a.data.data, b.data.data,
+					want_max)
 			}
 			return result
 		}
@@ -1087,6 +1090,31 @@ fn tensor_extreme[T](a &Tensor[T], b &Tensor[T], want_max bool, ignore_nan bool)
 	return a.nmap[T]([b], fn [want_max, ignore_nan] [T](xs []T, _ []int) T {
 		return numpy_extreme[T](xs[0], xs[1], want_max, ignore_nan)
 	})
+}
+
+// propagate_extreme_slices writes the NaN-propagating elementwise maximum (or
+// minimum) of two equal-length slices. Ties return b, matching numpy_extreme
+// without ignore_nan. The NaN case selects x + y, which is NaN whenever either
+// operand is, so the loop body is a pair of compares and a blend that the C
+// compiler can vectorize instead of a call to is_nan per element.
+@[direct_array_access]
+fn propagate_extreme_slices[T](mut dst []T, a []T, b []T, want_max bool) {
+	n := dst.len
+	if want_max {
+		for i in 0 .. n {
+			x := a[i]
+			y := b[i]
+			m := if x > y { x } else { y }
+			dst[i] = if x != x || y != y { x + y } else { m }
+		}
+	} else {
+		for i in 0 .. n {
+			x := a[i]
+			y := b[i]
+			m := if x < y { x } else { y }
+			dst[i] = if x != x || y != y { x + y } else { m }
+		}
+	}
 }
 
 @[inline]
