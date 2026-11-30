@@ -152,6 +152,24 @@ opt.update()!
 | `vtl.ml.metrics` | Machine-learning metrics and evaluation | [Source](ml/metrics/) |
 | `vtl.storage` | CPU, CUDA, VCL, and Vulkan storage | [Device memory](docs/DEVICE_MEMORY.md) |
 
+## Device naming
+
+Device families and ordinals live in the root `vtl` module, beside tensors and
+dtypes: `vtl.parse_device('cuda:0')!` returns a `DeviceRef` with private,
+validated fields and accessors (`family()`, `ordinal()`,
+`has_explicit_ordinal()`, `name()`). `compiled()` reports whether the build
+includes that backend using the same flags as tensor transfer paths (`-d cuda`,
+`-d vulkan`, `-d vcl` for OpenCL/VCL). `ensure_available()` also checks the
+runtime device count, so an out-of-range ordinal such as `cuda:99` is rejected.
+
+```v ignore
+import vtl
+
+device := vtl.parse_device('cuda:0')!
+device.ensure_available()!
+println(device.name())
+```
+
 ## Installation
 
 VTL uses [VSL](https://github.com/vlang/vsl) for linear algebra. The core `vtl`

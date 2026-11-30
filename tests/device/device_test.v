@@ -1,26 +1,28 @@
-module devices_test
+module device_test
 
-import vtl.devices
+import vtl
 
 fn test_parse_canonical_device_names() ! {
 	for name in ['cpu', 'cuda', 'vulkan', 'opencl'] {
-		parsed := devices.parse(name)!
+		parsed := vtl.parse_device(name)!
 		assert parsed.name() == name
-		assert parsed.index == 0
+		assert parsed.ordinal() == 0
+		assert !parsed.has_explicit_ordinal()
 	}
-	assert devices.cpu().name() == 'cpu'
+	assert vtl.cpu_device().name() == 'cpu'
 }
 
-fn test_parse_explicit_indices() ! {
-	cuda := devices.parse('cuda:2')!
-	assert cuda.device == .cuda
-	assert cuda.index == 2
+fn test_parse_explicit_ordinals() ! {
+	cuda := vtl.parse_device('cuda:2')!
+	assert cuda.family() == .cuda
+	assert cuda.ordinal() == 2
 	assert cuda.name() == 'cuda:2'
+	assert cuda.has_explicit_ordinal()
 	assert cuda.is_accelerator()
 }
 
-fn test_cpu_rejects_index() ! {
-	devices.parse('cpu:0') or {
+fn test_cpu_rejects_ordinal() ! {
+	vtl.parse_device('cpu:0') or {
 		assert err.msg().contains('does not take a device index')
 		return
 	}
@@ -28,23 +30,21 @@ fn test_cpu_rejects_index() ! {
 }
 
 fn test_unknown_device_is_rejected() ! {
-	devices.parse('tpu') or {
+	vtl.parse_device('tpu') or {
 		assert err.msg().contains('unknown device')
 		return
 	}
 	assert false, 'unknown device should be rejected'
 }
 
-fn test_bad_indices_are_rejected() ! {
-	devices.parse('cuda:abc') or {
+fn test_bad_ordinals_are_rejected() ! {
+	vtl.parse_device('cuda:abc') or {
 		assert err.msg().contains('invalid device index')
 		return
 	}
 	assert false, 'non-numeric index should be rejected'
-}
 
-fn test_negative_index_is_rejected() ! {
-	devices.parse('vulkan:-1') or {
+	vtl.parse_device('vulkan:-1') or {
 		assert err.msg().contains('non-negative')
 		return
 	}
@@ -52,19 +52,26 @@ fn test_negative_index_is_rejected() ! {
 }
 
 fn test_empty_device_string_is_rejected() ! {
-	devices.parse('') or {
+	vtl.parse_device('') or {
 		assert err.msg().contains('empty device string')
 		return
 	}
 	assert false, 'empty string should be rejected'
 }
 
+fn test_opencl_capability_uses_vcl_build_flag() ! {
+	assert vtl.compiled_with(.opencl, ['vcl'])
+	assert !vtl.compiled_with(.opencl, ['opencl'])
+	assert !vtl.compiled_with(.cuda, ['vcl'])
+	assert vtl.compiled_with(.cpu, [])
+}
+
 fn test_capability_checks() ! {
-	cpu := devices.cpu()
+	cpu := vtl.cpu_device()
 	assert cpu.compiled()
 	cpu.ensure_available()!
 
-	for candidate in devices.candidates() {
+	for candidate in vtl.device_candidates() {
 		if candidate.is_accelerator() && !candidate.compiled() {
 			candidate.ensure_available() or {
 				assert err.msg().contains('not available in this build')
@@ -73,4 +80,16 @@ fn test_capability_checks() ! {
 			assert false, '${candidate.name()} should be unavailable when not compiled'
 		}
 	}
+}
+
+fn test_runtime_ordinal_validation() ! {
+	in_range := vtl.parse_device('cuda:1')!
+	in_range.ensure_ordinal(2)!
+
+	out_of_range := vtl.parse_device('cuda:99')!
+	out_of_range.ensure_ordinal(2) or {
+		assert err.msg().contains('out of range')
+		return
+	}
+	assert false, 'ordinal beyond the available device count must be rejected'
 }

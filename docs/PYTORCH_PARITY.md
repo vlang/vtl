@@ -54,10 +54,13 @@ cases.
 ### Dtypes and devices
 
 **VTL today:** V supports multiple numeric types; optional CUDA and Vulkan paths
-exist for selected operations. `vtl.devices` provides a unified device naming
-and build-capability model (`cpu`, `cuda`, `vulkan`, `opencl`, with optional
-indices) without making dtype a runtime value; see
-[#732](https://github.com/vlang/vtl/issues/732). OpenCL currently covers
+exist for selected operations. Root `vtl` provides device naming and
+capability helpers (`parse_device`, `DeviceRef`, `device_candidates`) with
+private fields and validated ordinals; `compiled()` uses the same build flags
+as the `Tensor.cuda`/`vulkan`/`vcl` transfer paths (OpenCL/VCL is `-d vcl`),
+and `ensure_available()` also rejects ordinals beyond the runtime device count.
+This keeps device concepts beside tensor and dtype concepts in one namespace;
+see [#732](https://github.com/vlang/vtl/issues/732). OpenCL currently covers
 tensor transfer and a small `add_scalar` smoke path; broader compute and
 neural-network dispatch are tracked in
 [#750](https://github.com/vlang/vtl/issues/750).
