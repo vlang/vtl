@@ -294,6 +294,14 @@ profiler in `vtl.profiler` reports operation timing and peak/active bytes for
 caller-attributed buffers; see
 [#741](https://github.com/vlang/vtl/issues/741).
 
+`vtl.graph.Plan` provides an explicit replayable elementwise plan with fixed
+shape validation and adjacent-step fusion; see
+[#740](https://github.com/vlang/vtl/issues/740). Replay shares the core
+`vtl.fused_scalar_chain` kernel, which allocates one tensor instead of one per
+operation. Plans expose `forward_variable` for autograd inference and
+`plan_layer` for use in `vtl.nn.Sequential`; they are not automatic capture and
+have no gradient-aware capture or device dispatch yet.
+
 **Next:** Add graph capture or compilation, operator fusion, reusable-buffer
 planning, in-kernel instrumentation, accelerator memory attribution, and
 profiling examples before comparing with `torch.compile` or graph execution.
