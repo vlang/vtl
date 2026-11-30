@@ -812,8 +812,16 @@ requested V type matches. Read-only `.npy` mappings expose leading-axis row
 ranges as owned tensors without decoding the full payload at open.
 `.npz` read/write also supports complex128 members.
 
-**Remaining:** support more text formats and dtypes, add optional HDF5
-interoperability, and continue rejecting unsupported object/structured values.
+The optional HDF5 boundary is recorded in
+[ADR-0002](adr/0002-optional-hdf5-boundary.md): root-level dataset paths,
+supported numeric dtypes, uncompressed layouts only, and an explicit
+missing-backend error; see [#779](https://github.com/vlang/vtl/issues/779).
+Dataset I/O is not yet implemented, and `gzip` is out of scope until the VSL
+HDF5 backend supports compression.
+
+**Remaining:** support more text formats and dtypes, implement HDF5 dataset
+I/O and CI for the optional backend, and continue rejecting unsupported
+object/structured values.
 Mapped reads currently copy the requested row range and do not support writes.
 See [#779](https://github.com/vlang/vtl/issues/779).
 
