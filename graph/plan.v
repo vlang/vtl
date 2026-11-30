@@ -2,6 +2,7 @@ module graph
 
 import math
 import vtl
+import vtl.autograd
 
 // StepKind identifies a replayable elementwise operation. This initial slice
 // covers scalar arithmetic chains, which can be fused into one replay step
@@ -114,27 +115,38 @@ pub fn (mut p Plan[T]) optimize() int {
 	return removed
 }
 
-// run validates the input shape and replays the plan. Outputs match the
-// equivalent eager scalar operations in the same order, including per-step
-// scalar conversion and floating-point rounding.
+// run validates the input shape and replays the plan through the fused vtl
+// kernel: one output tensor is allocated and updated in place instead of one
+// tensor per scalar. Results match the equivalent eager scalar operations in
+// the same order, including per-step scalar conversion and floating-point
+// rounding.
 pub fn (p &Plan[T]) run(input &vtl.Tensor[T]) !&vtl.Tensor[T] {
 	if input.shape != p.input_shape {
 		return error('graph: input shape ${input.shape} does not match plan shape ${p.input_shape}')
 	}
-	mut current := input
+	mut ops := []vtl.FusedScalarOp{cap: p.steps.len}
+	mut scalars := []f64{cap: p.steps.len}
 	for step in p.steps {
+		op := match step.kind {
+			.add_scalar { vtl.FusedScalarOp.add_scalar }
+			.multiply_scalar { vtl.FusedScalarOp.multiply_scalar }
+		}
 		values := if step.values.len > 0 { step.values } else { [step.value] }
-		for scalar_value in values {
-			scalar := vtl.cast[T](scalar_value)
-			match step.kind {
-				.add_scalar {
-					current = vtl.add_scalar_promoted[T, T, T](current, scalar)!
-				}
-				.multiply_scalar {
-					current = vtl.multiply_scalar_promoted[T, T, T](current, scalar)!
-				}
-			}
+		for scalar in values {
+			ops << op
+			scalars << scalar
 		}
 	}
-	return current
+	if ops.len == 0 {
+		return input
+	}
+	return vtl.fused_scalar_chain[T](input, ops, scalars)
+}
+
+// forward_variable replays a plan on an autograd Variable for inference.
+// The result is a fresh Variable on the input's context with requires_grad
+// false: gradient-aware capture remains on the eager autograd path.
+pub fn (p &Plan[T]) forward_variable(input &autograd.Variable[T]) !&autograd.Variable[T] {
+	output := p.run(input.value)!
+	return input.context.variable(output, requires_grad: false)
 }
