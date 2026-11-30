@@ -25,8 +25,26 @@ or `v test vtl` can spike **RAM into the 10–20+ GB** range during compilation 
 | `VTL_TEST_VULKAN` | off | Optional Vulkan integration tests (conv2d, activations, Adam, training smoke). |
 | `VTL_NO_PARALLEL` | off | Set to `1` to pass `-no-parallel` to V for each local `bin/test` command. |
 | `VJOBS` | `2` locally | Cap compiler parallelism; use `1` for GPU tests when needed. |
+| `VTEST_NO_BATCH` | off | Set to `1` so `v test <dir>` compiles one test file per binary instead of batching up to 16 files into one V process (see below). |
 
 CUDA is **opt-in** so normal CPU work never touches the GPU driver.
+
+### Directory-mode `v test` and the 2 GiB cap
+
+`v test ./vtl/nn/models/` or `./vtl/nn/layers/` can be killed with exit code 143 after about
+11 seconds under `MemoryMax=2G` even though every file passes alone. The cause is memory, not a
+test: directory mode batches up to 16 test files into one `test_batch` compile, and that single
+V process grows to roughly 1.3-2 GiB, so the kernel OOM killer fires (`journalctl --user` shows
+"The kernel OOM killer killed some processes"). `-no-parallel` and `VJOBS=1` do not disable
+batching, and `/tmp` tmpfs usage was stable during reproduction, so it is not the cause. Run
+directories with batching off, or one file at a time:
+
+```bash
+VTEST_NO_BATCH=1 systemd-run --user --scope -p MemoryMax=2G -p MemorySwapMax=0 -- \
+  env VJOBS=1 v -no-parallel -cc gcc test ./vtl/nn/models/
+```
+
+`./bin/test` already runs these directories one file at a time.
 
 ## Recommended commands
 
