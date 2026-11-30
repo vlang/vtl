@@ -687,6 +687,10 @@ matrices. A first CPU-only COO slice in `vtl.sparse` supports validated
 2-D construction, dense round-trips, and duplicate coalescing; CSR/CSC,
 sparse arithmetic, reductions, and autograd remain tracked in
 [#746](https://github.com/vlang/vtl/issues/746).
+`la.qr_complex` adds reduced complex QR via modified
+Gram-Schmidt, with unitary `Q`, upper-triangular `R`, and explicit rejection of
+rank-deficient or empty inputs; see
+[#722](https://github.com/vlang/vtl/issues/722).
 
 `la.vector_norm_axes(t, ord, axes, keepdims)` reduces any non-empty tuple of
 unique axes in one operation. It accepts negative axes, preserves retained
