@@ -1,0 +1,111 @@
+name: Benchmark Matrix
+
+# Manual and weekly only. Never runs on pull_request: shared runners are noisy and the
+# numbers are evidence for #729/#771, not a merge gate.
+on:
+  workflow_dispatch:
+    inputs:
+      quick:
+        description: 'Run with --quick (1 recorded run, no warmup runs)'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17 4 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  VJOBS: '2'
+
+jobs:
+  matrix:
+    name: NumPy and PyTorch benchmark matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout VTL
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          path: vtl
+
+      - name: Resolve pinned VSL version
+        id: vsl_pin
+        run: |
+          set -euo pipefail
+          tag="$(sed -n "s/.*'vsl@\([^']*\)'.*/\1/p" vtl/v.mod | head -n 1)"
+          test -n "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout VSL
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: vlang/vsl
+          ref: refs/tags/${{ steps.vsl_pin.outputs.tag }}
+          path: vsl
+
+      - name: Setup V
+        uses: vlang/setup-v@663cc08827d1fc0532ee755b4dedbb183c11d06a # v1.7
+        with:
+          version: 7f5b9a3ddedafcfa86a88a4697c12c10e5901168
+
+      - name: Move sources to V modules
+        run: |
+          mkdir -p ~/.vmodules
+          mv ./vtl ~/.vmodules/vtl
+          mv ./vsl ~/.vmodules/vsl
+
+      - name: Install system libraries
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install gfortran libopenblas-dev liblapacke-dev
+
+      - name: Install Python baselines
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet numpy scipy
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/venv/bin/python" -c "import numpy, scipy, torch; print(numpy.__version__, scipy.__version__, torch.__version__)"
+
+      - name: V doctor
+        run: |
+          cd ~/.vmodules
+          v doctor
+
+      - name: Run benchmark matrix
+        env:
+          QUICK: ${{ inputs.quick && '--quick' || '' }}
+        run: |
+          set -euo pipefail
+          cd ~/.vmodules/vtl
+          # shellcheck disable=SC2086
+          "$RUNNER_TEMP/venv/bin/python" benchmarks/vs_numpy/run_matrix.py \
+            --out-dir "$RUNNER_TEMP/matrix" \
+            --python "$RUNNER_TEMP/venv/bin/python" \
+            --threads 2 \
+            $QUICK
+
+      - name: Publish summary
+        if: ${{ always() }}
+        run: |
+          if [ -f "$RUNNER_TEMP/matrix/results.md" ]; then
+            cat "$RUNNER_TEMP/matrix/results.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: benchmark-matrix
+          path: |
+            ${{ runner.temp }}/matrix/results.json
+            ${{ runner.temp }}/matrix/results.md
+          if-no-files-found: warn

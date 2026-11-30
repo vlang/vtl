@@ -24,7 +24,7 @@ performance, or ecosystem.
 | Graph execution and memory profiling | [#740](https://github.com/vlang/vtl/issues/740), [#741](https://github.com/vlang/vtl/issues/741) |
 | Distributed training and mixed precision | [#742](https://github.com/vlang/vtl/issues/742) |
 | Interoperability and deployment | [#743](https://github.com/vlang/vtl/issues/743) |
-| Sparse tensor formats and operations | [#746](https://github.com/vlang/vtl/issues/746) |
+| Sparse formats beyond CPU COO/CSR containers (CSC, arithmetic, autograd) | [#746](https://github.com/vlang/vtl/issues/746) |
 | In-process tensor buffer interoperability | [#748](https://github.com/vlang/vtl/issues/748) |
 | Matched VTL/PyTorch performance benchmarks | [#771](https://github.com/vlang/vtl/issues/771) |
 
@@ -175,8 +175,8 @@ passes but does not expose PyTorch's single-module `num_layers` or stacked
 hidden-state contract.
 
 **Next:** Add a PyTorch-style stacked recurrent state API, recurrent dropout and
-variable-length packed sequences. The bidirectional LSTM layer landed in
-[#916](https://github.com/vlang/vtl/pull/916). `Sequential`
+variable-length packed sequences. The bidirectional LSTM layer is already
+available (see above). `Sequential`
 supports `train()`/`eval()` behavior for Dropout, BatchNorm1D, BatchNorm2D and
 BatchNorm3D (mode propagation and running-statistics behavior are covered by
 `nn/models/sequential_normalization_test.v`); LayerNorm, GroupNorm and RMSNorm

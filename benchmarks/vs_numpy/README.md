@@ -38,6 +38,13 @@ python3 vtl/benchmarks/vs_numpy/run_matrix.py --v-command "$HOME/.cache/vlanes/v
 #          --reuse-binaries (iteration only), --build-dir DIR
 ```
 
+The `Benchmark Matrix` workflow (`.github/workflows/benchmark-matrix.yml`) runs
+the matrix on `ubuntu-24.04` with OpenBLAS, LAPACKE, NumPy, SciPy and CPU-only
+PyTorch. It starts only from `workflow_dispatch` or a weekly schedule, never
+from a pull request, and uploads `results.json` and `results.md` as an
+artifact and in the job summary. Shared runners are noisy; treat the ratios as
+evidence for that run only.
+
 Groups covered: cpu-gemm (f64), contiguous sum/mean/variance/tanh, reduced SVD
 (pure-V, and LAPACKE when available), conv2d, cumulative, extrema,
 promoted-remainder, ptp, putmask, vector-norm, quantile select, multi-dot,

@@ -38,7 +38,7 @@ def time_op(operation):
 def report(op, size, samples, checksum):
     median = statistics.median(samples)
     spread = statistics.stdev(samples) if len(samples) > 1 else 0.0
-    print(f"pytorch | {op} | {size} | {median:.4f} | {spread:.4f} | {checksum:.4f}")
+    print(f"pytorch | {op} | {size} | {median:.4f} | {spread:.4f} | {checksum:.6f}")
 
 
 def vector(n):
@@ -127,7 +127,7 @@ def bench_train_step(batch):
                 hidden = torch.relu(hidden)
         loss = torch.mean((hidden - y) ** 2)
         loss.backward()
-        return float(loss)
+        return float(loss.detach())
 
     loss_value = 0.0
     for _ in range(WARMUP):
