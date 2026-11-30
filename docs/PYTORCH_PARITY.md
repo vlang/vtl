@@ -86,8 +86,8 @@ negative-axis support, output-axis insertion relative to the callback result,
 shape validation, and functions that return either vectors or scalar-shaped
 tensors. They intentionally do not yet transform module state or randomness.
 
-`Variable.zero_grad`, `Context.clear_graph`, `Context.graph_len`, and
-`with_grad` provide explicit graph lifecycle and gradient-tracking controls;
+`Variable.zero_grad`, `Context.clear_graph`, `Context.len`, `with_grad`, and
+`no_grad` provide explicit graph lifecycle and gradient-tracking controls;
 see [#733](https://github.com/vlang/vtl/issues/733).
 
 **Next:** Expand operation coverage and add gradient APIs and graph controls
