@@ -273,11 +273,14 @@ autocast and scaling, and multi-device training contracts with dedicated tests.
 ### Ecosystem
 
 **VTL today:** V-native documentation, tutorials, examples, and VSL integration.
-`models.export_weights` writes CPU Sequential parameters as `.npy` files with
-a JSON manifest, and `models.load_weights` restores them with dtype, layer,
-parameter-count, and shape validation; see
-[#743](https://github.com/vlang/vtl/issues/743). This is a portable weight
-path, not a full ONNX or model-graph interchange.
+`models.export_portable_weights` writes CPU Sequential parameters as `.npy`
+files with a JSON manifest, and `models.load_portable_weights` restores them
+with dtype, layer, parameter-count, entry-path confinement, and shape
+validation; `models.read_portable_manifest` validates the manifest before any
+file is read. Only trainable parameters reported by `layer.variables()` are
+exported — non-trainable buffers such as BatchNorm running mean/variance are
+not included; see [#743](https://github.com/vlang/vtl/issues/743). This is a
+portable weight path, not a full ONNX or model-graph interchange.
 
 **Next:** Grow interoperability, ONNX/model-graph interchange, pretrained model
 availability, deployment and export paths, community examples, and migration

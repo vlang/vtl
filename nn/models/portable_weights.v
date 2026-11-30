@@ -44,9 +44,11 @@ fn portable_dtype[T]() !string {
 	}
 }
 
-// export_weights writes every Sequential parameter as a `.npy` file plus a
-// JSON manifest. Paths inside the manifest are relative to `directory`.
-pub fn export_weights[T](nn &Sequential[T], directory string) !PortableManifest {
+// export_portable_weights writes every Sequential parameter as a `.npy` file
+// plus a JSON manifest. Paths inside the manifest are relative to `directory`.
+// Only trainable parameters reported by `layer.variables()` are exported;
+// non-trainable buffers such as BatchNorm running statistics are not included.
+pub fn export_portable_weights[T](nn &Sequential[T], directory string) !PortableManifest {
 	dtype := portable_dtype[T]()!
 	os.mkdir_all(directory)!
 	manifest_path := os.join_path(directory, 'manifest.json')
@@ -79,8 +81,27 @@ pub fn export_weights[T](nn &Sequential[T], directory string) !PortableManifest 
 	return manifest
 }
 
-// read_manifest validates a portable weights manifest before any file is read.
-pub fn read_manifest(path string) !PortableManifest {
+// portable_entry_path resolves a manifest entry relative to the bundle
+// directory. Empty, absolute, and parent-traversing entries are rejected so a
+// manifest cannot make the loader read files outside its own bundle.
+fn portable_entry_path(directory string, file string) !string {
+	if file.len == 0 {
+		return error('portable weights: manifest entry file is empty')
+	}
+	if os.is_abs_path(file) {
+		return error('portable weights: manifest entry file is not confined to the bundle: ${file}')
+	}
+	for part in file.replace('\\', '/').split('/') {
+		if part == '..' {
+			return error('portable weights: manifest entry file is not confined to the bundle: ${file}')
+		}
+	}
+	return os.join_path(directory, file)
+}
+
+// read_portable_manifest validates a portable weights manifest before any
+// file is read.
+pub fn read_portable_manifest(path string) !PortableManifest {
 	data := os.read_file(path)!
 	manifest := json2.decode[PortableManifest](data)!
 	if manifest.format != portable_weights_format || manifest.version != portable_weights_version {
@@ -95,12 +116,12 @@ pub fn read_manifest(path string) !PortableManifest {
 	return manifest
 }
 
-// load_weights restores parameters into an already-constructed Sequential
-// model. Architecture, dtype, file count, and each shape are validated before
-// values are copied.
-pub fn load_weights[T](mut nn Sequential[T], manifest_path string) ! {
+// load_portable_weights restores parameters into an already-constructed
+// Sequential model. Architecture, dtype, file count, entry path confinement,
+// and each shape are validated before values are copied.
+pub fn load_portable_weights[T](mut nn Sequential[T], manifest_path string) ! {
 	expected_dtype := portable_dtype[T]()!
-	manifest := read_manifest(manifest_path)!
+	manifest := read_portable_manifest(manifest_path)!
 	if manifest.dtype != expected_dtype {
 		return error('portable weights: dtype mismatch, expected ${expected_dtype}, got ${manifest.dtype}')
 	}
@@ -137,7 +158,7 @@ pub fn load_weights[T](mut nn Sequential[T], manifest_path string) ! {
 			if entry.dtype != expected_dtype {
 				return error('portable weights: dtype mismatch for ${entry.name}')
 			}
-			tensor := npy.read[T](os.join_path(directory, entry.file))!
+			tensor := npy.read[T](portable_entry_path(directory, entry.file)!)!
 			if tensor.shape != variable.value.shape {
 				return error('portable weights: file shape mismatch for ${entry.name}')
 			}
