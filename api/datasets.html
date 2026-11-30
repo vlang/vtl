@@ -192,9 +192,15 @@
 <td><code>datasets.IterableDataLoader[T]</code></td>
 <td>Stream and batch samples on demand</td>
 </tr>
+<tr>
+<td>PrefetchLoader</td>
+<td><code>datasets.PrefetchLoader[T]</code></td>
+<td>Bounded worker queue over a DataLoader</td>
+</tr>
 </tbody>
 </table>
 <p>DataLoader returns a view when a batch's sample indices form a contiguous range. Shuffled, non-contiguous batches allocate tensors to preserve the requested sample order. A non-positive <code>batch_size</code> produces an empty loader.</p>
+<p><code>new_prefetch_loader(loader, capacity)</code> starts one producer that walks batch indices in order through a bounded queue. <code>next()</code> returns a <code>PrefetchStep</code> with either a batch or <code>done: true</code>; worker errors are reported at the position where they occurred. <code>close()</code> drains the queue so the worker cannot remain blocked on a full channel. Pinning and device transfer remain explicit caller responsibilities; see <a href="https://github.com/vlang/vtl/issues/738">#738</a>.</p>
 <p><code>DataLoaderConfig</code> defaults to <code>batch_size: 32</code>, <code>shuffle: true</code>, and <code>drop_last: true</code>. These differ from PyTorch's defaults (<code>1</code>, <code>false</code>, and <code>false</code>), so set all three explicitly when porting a training pipeline. Call <code>reset()</code> between epochs to advance the deterministic shuffle order from the configured seed.</p>
 <p>For sources that should not be materialized as one tensor, implement <code>IterableDataset[T]</code> with <code>next_sample()</code> and <code>reset()</code>, then pass it to <code>new_iterable_data_loader</code>. The loader holds at most one batch of samples, stacks matching feature and optional label shapes, and returns source errors. It snapshots each sample as it is read, so a source may reuse mutable buffers. <code>StreamSample.finished</code> ends iteration; <code>reset()</code> delegates replay to the source, which may return an error when it cannot rewind. Use <code>next_batch_with_transform_pipeline</code> for deterministic feature transforms or <code>next_batch_with_random_transforms</code> to apply random transforms with an explicit generator.</p>
 <p><code>TransformPipeline[T]</code> composes tensor transforms in order and propagates the first transform error. Apply it to a sample or batch tensor; transforms receive the preceding transform's output, and an empty pipeline returns its input. Transforms that should preserve their input must return a new tensor rather than mutating the input. For batch transforms, pass a pipeline to <code>DataLoader.set_batch_transform_pipeline</code>; <code>collated_batch</code> applies it to features after default batching or custom collation, preserves labels, and returns transform errors to the caller. <code>split</code> preserves the configured pipeline.</p>
@@ -485,6 +491,14 @@ v run ./vtl/examples/nn_cifar10_tiny_synth/main.v
 
 </section>
 
+		<section id="new_prefetch_loader" class="doc-node">
+			<div class="title"><h2>fn new_prefetch_loader <a href="#new_prefetch_loader">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/datasets/prefetch.v#L35"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">new_prefetch_loader</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">(</span>loader <span class="token operator">&amp;</span><span class="token type_name">DataLoader</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">,</span> capacity <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token type_name">PrefetchLoader</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span></code></pre>
+<p>new_prefetch_loader starts a worker with a bounded queue of <code>capacity</code> batches. The default CPU path is always available; pinning and device transfer remain explicit caller responsibilities.</p>
+
+</section>
+
 		<section id="tokenize_text" class="doc-node">
 			<div class="title"><h2>fn tokenize_text <a href="#tokenize_text">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/datasets/text.v#L22"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -699,6 +713,30 @@ v run ./vtl/examples/nn_cifar10_tiny_synth/main.v
 
 </section>
 
+		<section id="PrefetchLoader[T].next" class="doc-node">
+			<div class="title"><h2>fn (PrefetchLoader[T]) next <a href="#PrefetchLoader[T].next">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/datasets/prefetch.v#L72"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> p <span class="token type_name">PrefetchLoader</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token function">next</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">PrefetchStep</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span></code></pre>
+<p>next returns the next batch, a done step after the final batch, or the worker's error at the position where it occurred.</p>
+
+</section>
+
+		<section id="PrefetchLoader[T].close" class="doc-node">
+			<div class="title"><h2>fn (PrefetchLoader[T]) close <a href="#PrefetchLoader[T].close">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/datasets/prefetch.v#L90"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> p <span class="token type_name">PrefetchLoader</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token function">close</span><span class="token punctuation">(</span><span class="token punctuation">)</span></code></pre>
+<p>close marks the loader closed and signals the worker to stop collating. It drains the bounded queue until the worker's terminal item arrives, so a send already in progress is released before close returns.</p>
+
+</section>
+
+		<section id="PrefetchLoader[T].is_closed" class="doc-node">
+			<div class="title"><h2>fn (PrefetchLoader[T]) is_closed <a href="#PrefetchLoader[T].is_closed">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/datasets/prefetch.v#L105"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>p <span class="token operator">&amp;</span><span class="token type_name">PrefetchLoader</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token function">is_closed</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">bool</span></code></pre>
+<p>is_closed reports whether close has been called.</p>
+
+</section>
+
 		<section id="RandomTensorTransform" class="doc-node">
 			<div class="title"><h2>type RandomTensorTransform <a href="#RandomTensorTransform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/datasets/transforms.v#L10"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -886,6 +924,31 @@ v run ./vtl/examples/nn_cifar10_tiny_synth/main.v
 
 </section>
 
+		<section id="PrefetchLoader" class="doc-node">
+			<div class="title"><h2>struct PrefetchLoader <a href="#PrefetchLoader">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/datasets/prefetch.v#L25"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">PrefetchLoader</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span> <span class="token punctuation">{</span>
+<span class="token keyword">mut</span><span class="token punctuation">:</span>
+	items     <span class="token builtin">chan</span> <span class="token type_name">PrefetchItem</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span>
+	closed    <span class="token builtin">bool</span>
+	cancelled <span class="token builtin">u64</span>
+<span class="token punctuation">}</span></code></pre>
+<p>PrefetchLoader reads a DataLoader's batches through a bounded queue using a single producer worker. Ordering is deterministic because the worker walks batch indices in ascending order.</p>
+
+</section>
+
+		<section id="PrefetchStep" class="doc-node">
+			<div class="title"><h2>struct PrefetchStep <a href="#PrefetchStep">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/datasets/prefetch.v#L16"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">PrefetchStep</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	batch <span class="token type_name">CollatedBatch</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span>
+	done  <span class="token builtin">bool</span>
+<span class="token punctuation">}</span></code></pre>
+<p>PrefetchStep is the consumer-facing result of one queue read.</p>
+
+</section>
+
 		<section id="RandomTransformPipeline" class="doc-node">
 			<div class="title"><h2>struct RandomTransformPipeline <a href="#RandomTransformPipeline">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/datasets/transforms.v#L18"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -970,7 +1033,7 @@ v run ./vtl/examples/nn_cifar10_tiny_synth/main.v
 </section>
 
 
-						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 01:41:11</div>
+						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 03:53:27</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_datasets">README</a></li>
 <li class="open"><a href="#Constants">Constants</a></li>
@@ -1019,6 +1082,9 @@ v run ./vtl/examples/nn_cifar10_tiny_synth/main.v
 <li class="open"><a href="#new_iterable_data_loader">fn new_iterable_data_loader</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#new_prefetch_loader">fn new_prefetch_loader</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#tokenize_text">fn tokenize_text</a>        <ul>
 </ul>
 </li>
@@ -1064,6 +1130,12 @@ v run ./vtl/examples/nn_cifar10_tiny_synth/main.v
 <li><a href="#IterableDataLoader[T].reset">fn reset</a></li>
 </ul>
 </li>
+<li class="open"><a href="#PrefetchLoader[T].next">type PrefetchLoader[T]</a>        <ul>
+<li><a href="#PrefetchLoader[T].next">fn next</a></li>
+<li><a href="#PrefetchLoader[T].close">fn close</a></li>
+<li><a href="#PrefetchLoader[T].is_closed">fn is_closed</a></li>
+</ul>
+</li>
 <li class="open"><a href="#RandomTensorTransform">type RandomTensorTransform</a>        <ul>
 </ul>
 </li>
@@ -1106,6 +1178,12 @@ v run ./vtl/examples/nn_cifar10_tiny_synth/main.v
 </ul>
 </li>
 <li class="open"><a href="#MnistDataset">struct MnistDataset</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#PrefetchLoader">struct PrefetchLoader</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#PrefetchStep">struct PrefetchStep</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#RandomTransformPipeline">struct RandomTransformPipeline</a>        <ul>

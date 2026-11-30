@@ -1122,6 +1122,15 @@ matches <span class="token operator">:=</span> <span class="token module_">autog
 
 </section>
 
+		<section id="Variable[T].masked_sum" class="doc-node">
+			<div class="title"><h2>fn (Variable[T]) masked_sum <a href="#Variable[T].masked_sum">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/autograd/masked_operations.v#L13"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>v <span class="token operator">&amp;</span><span class="token type_name">Variable</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token function">masked_sum</span><span class="token punctuation">(</span>mask <span class="token operator">&amp;</span><span class="token module_">vtl</span><span class="token punctuation">.</span><span class="token type_name">Tensor</span><span class="token punctuation">[</span><span class="token builtin">bool</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token type_name">Variable</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span></code></pre>
+<p>masked_sum sums only unmasked values through a differentiable path. As in NumPy's MaskedArray, <code>true</code> marks a missing value. Mask positions are replaced with zero by <code>masked_fill</code>, which already blocks their input gradients, so missing values neither contribute to the result nor receive gradient even when their underlying payload is NaN or Inf.</p>
+<p>The mask must match the value shape exactly. An all-masked input returns zero and produces zero gradient for every position.</p>
+
+</section>
+
 		<section id="Variable[T].slice" class="doc-node">
 			<div class="title"><h2>fn (Variable[T]) slice <a href="#Variable[T].slice">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/autograd/variable.v#L74"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -2115,7 +2124,7 @@ y <span class="token operator">:=</span> x<span class="token punctuation">.</spa
 </section>
 
 
-						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 01:41:11</div>
+						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 03:53:27</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_autograd">README</a></li>
 <li class="open"><a href="#abs_gate">fn abs_gate</a>        <ul>
@@ -2424,7 +2433,8 @@ y <span class="token operator">:=</span> x<span class="token punctuation">.</spa
 <li><a href="#TransposeGate[T].cache">fn cache</a></li>
 </ul>
 </li>
-<li class="open"><a href="#Variable[T].slice">type Variable[T]</a>        <ul>
+<li class="open"><a href="#Variable[T].masked_sum">type Variable[T]</a>        <ul>
+<li><a href="#Variable[T].masked_sum">fn masked_sum</a></li>
 <li><a href="#Variable[T].slice">fn slice</a></li>
 <li><a href="#Variable[T].slice_hilo">fn slice_hilo</a></li>
 <li><a href="#Variable[T].is_grad_needed">fn is_grad_needed</a></li>
