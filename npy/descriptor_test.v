@@ -1,43 +1,41 @@
-module dtypes
-
-import vtl.dtypes as dt
+module npy
 
 fn test_parse_numeric_descriptors() ! {
-	i4 := dt.parse('<i4')!
+	i4 := parse_descriptor_policy('<i4')!
 	assert i4.family == .integer
 	assert i4.width == 4
 	assert i4.byte_order == `<`
 	assert i4.is_numeric()
 
-	assert dt.parse('|b1')!.family == .boolean
-	assert dt.parse('>u2')!.family == .unsigned
-	assert dt.parse('<f8')!.family == .float
-	assert dt.parse('<c16')!.family == .complex
+	assert parse_descriptor_policy('|b1')!.family == .boolean
+	assert parse_descriptor_policy('>u2')!.family == .unsigned
+	assert parse_descriptor_policy('<f8')!.family == .float
+	assert parse_descriptor_policy('<c16')!.family == .complex
 }
 
 fn test_parse_non_numeric_descriptors() ! {
-	bytes := dt.parse('|S5')!
+	bytes := parse_descriptor_policy('|S5')!
 	assert bytes.family == .bytes
 	assert bytes.width == 5
 	assert !bytes.is_numeric()
 	assert bytes.label() == 'fixed-width bytes'
 
-	unicode := dt.parse('<U3')!
+	unicode := parse_descriptor_policy('<U3')!
 	assert unicode.family == .unicode
 	assert unicode.width == 3
 
-	assert dt.parse('<M8[ns]')!.family == .datetime
-	assert dt.parse('<m8[us]')!.unit == 'us'
-	assert dt.parse('|O')!.family == .object
-	assert dt.parse('|V4')!.family == .void
+	assert parse_descriptor_policy('<M8[ns]')!.family == .datetime
+	assert parse_descriptor_policy('<m8[us]')!.unit == 'us'
+	assert parse_descriptor_policy('|O')!.family == .object
+	assert parse_descriptor_policy('|V4')!.family == .void
 }
 
 fn test_datetime_keeps_unit_and_requires_width_eight() ! {
-	dt_desc := dt.parse('<M8[ms]')!
+	dt_desc := parse_descriptor_policy('<M8[ms]')!
 	assert dt_desc.unit == 'ms'
 	assert dt_desc.width == 8
 
-	dt.parse('<M4[ns]') or {
+	parse_descriptor_policy('<M4[ns]') or {
 		assert err.msg().contains('width must be 8')
 		return
 	}
@@ -46,7 +44,7 @@ fn test_datetime_keeps_unit_and_requires_width_eight() ! {
 
 fn test_ensure_supported_accepts_numeric_families() ! {
 	for descriptor in ['|b1', '<i4', '>u8', '<f8', '<c16'] {
-		dt.parse(descriptor)!.ensure_supported()!
+		parse_descriptor_policy(descriptor)!.ensure_supported()!
 	}
 }
 
@@ -60,7 +58,7 @@ fn test_ensure_supported_rejects_non_numeric_families() ! {
 		['|V4', 'structured/void'],
 	]
 	for case in cases {
-		descriptor := dt.parse(case[0])!
+		descriptor := parse_descriptor_policy(case[0])!
 		descriptor.ensure_supported() or {
 			assert err.msg().contains(case[1])
 			assert err.msg().contains('companion table/array package')
@@ -71,7 +69,7 @@ fn test_ensure_supported_rejects_non_numeric_families() ! {
 }
 
 fn test_ensure_supported_rejects_unsupported_numeric_widths() ! {
-	dt.parse('<f2')!.ensure_supported() or {
+	parse_descriptor_policy('<f2')!.ensure_supported() or {
 		assert err.msg().contains('unsupported width')
 		return
 	}
@@ -79,7 +77,7 @@ fn test_ensure_supported_rejects_unsupported_numeric_widths() ! {
 }
 
 fn test_parse_rejects_malformed_descriptors() ! {
-	dt.parse('') or {
+	parse_descriptor_policy('') or {
 		assert err.msg().contains('empty descriptor')
 		return
 	}
@@ -87,7 +85,7 @@ fn test_parse_rejects_malformed_descriptors() ! {
 }
 
 fn test_parse_rejects_unknown_kind() ! {
-	dt.parse('|X4') or {
+	parse_descriptor_policy('|X4') or {
 		assert err.msg().contains('unknown kind')
 		return
 	}
@@ -95,7 +93,7 @@ fn test_parse_rejects_unknown_kind() ! {
 }
 
 fn test_parse_rejects_missing_datetime_unit() ! {
-	dt.parse('<M8') or {
+	parse_descriptor_policy('<M8') or {
 		assert err.msg().contains('missing datetime unit')
 		return
 	}
@@ -103,7 +101,7 @@ fn test_parse_rejects_missing_datetime_unit() ! {
 }
 
 fn test_parse_rejects_trailing_data_after_datetime_unit() ! {
-	dt.parse('<M8[ns]x') or {
+	parse_descriptor_policy('<M8[ns]x') or {
 		assert err.msg().contains('trailing data')
 		return
 	}
@@ -112,20 +110,20 @@ fn test_parse_rejects_trailing_data_after_datetime_unit() ! {
 
 fn test_parse_rejects_pipe_byte_order_for_multibyte_numeric() ! {
 	for descriptor in ['|i4', '|u2', '|f8', '|c16'] {
-		dt.parse(descriptor) or {
+		parse_descriptor_policy(descriptor) or {
 			assert err.msg().contains('invalid byte order')
 			continue
 		}
 		assert false, '${descriptor} should be rejected'
 	}
 	// Single-byte pipe descriptors remain valid.
-	dt.parse('|i1')!.ensure_supported()!
-	dt.parse('|b1')!.ensure_supported()!
+	parse_descriptor_policy('|i1')!.ensure_supported()!
+	parse_descriptor_policy('|b1')!.ensure_supported()!
 }
 
 fn test_family_lists_are_disjoint() ! {
-	supported := dt.supported_families()
-	excluded := dt.excluded_families()
+	supported := supported_families()
+	excluded := excluded_families()
 	assert supported.len == 5
 	assert excluded.len == 6
 	for family in supported {

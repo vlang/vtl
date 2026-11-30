@@ -1,9 +1,13 @@
-module dtypes
+module npy
 
 import strconv
 
-// Family is the NumPy dtype family of a descriptor.
-pub enum Family {
+// NumPy dtype descriptor classification and support policy. This lives in
+// vtl.npy because it only describes `.npy` `descr` strings; tensor element
+// types remain the root `vtl.DType` model and are not duplicated here.
+
+// DescriptorFamily is the NumPy dtype family of a descriptor.
+pub enum DescriptorFamily {
 	boolean
 	integer
 	unsigned
@@ -28,11 +32,11 @@ pub:
 	kind       u8
 	width      int
 	unit       string
-	family     Family
+	family     DescriptorFamily
 }
 
-// parse decodes a NumPy dtype descriptor string.
-pub fn parse(text string) !Descriptor {
+// parse_descriptor_policy decodes a NumPy dtype descriptor string.
+pub fn parse_descriptor_policy(text string) !Descriptor {
 	if text.len < 2 {
 		return error('dtype: empty descriptor')
 	}
@@ -81,7 +85,7 @@ pub fn parse(text string) !Descriptor {
 	}
 }
 
-fn family_for(kind u8) Family {
+fn family_for(kind u8) DescriptorFamily {
 	return match kind {
 		`b` { .boolean }
 		`i` { .integer }
@@ -145,11 +149,11 @@ pub fn (d &Descriptor) ensure_supported() ! {
 }
 
 // supported_families lists the families VTL tensors accept.
-pub fn supported_families() []Family {
+pub fn supported_families() []DescriptorFamily {
 	return [.boolean, .integer, .unsigned, .float, .complex]
 }
 
 // excluded_families lists families that are intentionally out of scope.
-pub fn excluded_families() []Family {
+pub fn excluded_families() []DescriptorFamily {
 	return [.bytes, .unicode, .datetime, .timedelta, .object, .void]
 }
