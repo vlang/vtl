@@ -920,8 +920,13 @@ backends. Contiguous `f64` p=2 vector norms use VSL's backend-dispatching
 `dnrm2`, so CBLAS builds can call the configured implementation.
 OpenCL currently covers tensor transfer and a small `add_scalar` smoke path;
 broader compute and neural-network dispatch are tracked in
-[#750](https://github.com/vlang/vtl/issues/750). A matched VTL/PyTorch CPU pair
-for `f64` `sum`, `mean`, `tanh`, and GEMM lives in
+[#750](https://github.com/vlang/vtl/issues/750). A reproducible NumPy/PyTorch benchmark matrix with a single entry point
+(`benchmarks/vs_numpy/run_matrix.py`, documented in
+[`benchmarks/vs_numpy/README.md`](../benchmarks/vs_numpy/README.md#single-entry-point-the-benchmark-matrix))
+emits JSON and a Markdown table with explicit `skipped` records for missing
+backends; see [#729](https://github.com/vlang/vtl/issues/729). A matched
+VTL/PyTorch CPU pair
+for `f64` `sum`, `mean`, `tanh`, GEMM, an MLP training step, and data loading lives in
 `benchmarks/vs_numpy/pytorch_pair_bench.v` and
 `benchmarks/vs_numpy/pytorch_pair_baseline.py`, with matched values, warmup,
 repetitions, checksums, and environment metadata; see

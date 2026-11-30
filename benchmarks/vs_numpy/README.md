@@ -19,13 +19,63 @@ adds a `contiguous-tanh` group to the machine-readable JSON matrix and fails
 closed on a checksum mismatch. This extends [#729](https://github.com/vlang/vtl/issues/729)
 with an elementwise case; it is not a general performance claim.
 
+## Single entry point: the benchmark matrix
+
+`run_matrix.py` drives the existing V/NumPy/PyTorch driver pairs in this
+directory and writes one machine-readable `results.json` (`schema_version` 3)
+and one Markdown table `results.md`. It compiles every VTL driver with
+`-prod` before any timed execution, then runs each driver `--warmup-runs`
+discarded plus `--reps` recorded times (the drivers keep their own internal
+warmups and iterations) and reports the median, min/max and relative spread
+across executions together with environment metadata and checksum validation.
+
+```bash
+cd ~/.vmodules
+python3 vtl/benchmarks/vs_numpy/run_matrix.py --out-dir /tmp/vtl-matrix
+# serialized/capped V launcher (as used by the maintainers' lanes):
+python3 vtl/benchmarks/vs_numpy/run_matrix.py --v-command "$HOME/.cache/vlanes/vrun v"
+# options: --quick (1 recorded run), --only cpu-gemm,ptp, --reps N, --threads N,
+#          --reuse-binaries (iteration only), --build-dir DIR
+```
+
+Groups covered: cpu-gemm (f64), contiguous sum/mean/variance/tanh, reduced SVD
+(pure-V, and LAPACKE when available), conv2d, cumulative, extrema,
+promoted-remainder, ptp, putmask, vector-norm, quantile select, multi-dot,
+histogram2d, hypergeometric, real FFT (f64/f32), and the VTL / PyTorch pair.
+`<baseline>_over_vtl` is the baseline median time divided by the VTL median
+time as measured on that host; it is not a performance claim. A checksum
+failure sets `correctness_status: fail` and a non-zero exit code. Hypergeometric
+uses distinct RNG streams, so its checksums are validated statistically.
+
+Capability gating: backends or libraries that are not installed produce
+explicit entries in the `skipped` array (`status`, `side`, `reason`, and
+provenance from the capability probe) and never numbers. Examples: no `torch`
+skips the PyTorch side while the VTL side still runs and is reported with
+`baseline_status: skipped`; no `libopenblas` skips the CBLAS variants; no
+LAPACKE skips the LAPACKE SVD. CUDA/Vulkan GEMM drivers exist but are not
+wired into the matrix yet and are recorded as skipped with that reason.
+Known remaining gaps: GPU backends, f32 GEMM (still covered by the PR budget
+job), `linear_bias_reduction_bench.v` (compares VTL strategies in CSV form),
+batched/N-D FFT and complex FFT, `vector_norm` f32, and scheduled coverage.
+The existing PR workflow and its schema-2 JSON are unchanged.
+
 ## Matched VTL / PyTorch CPU pair
 
 `pytorch_pair_bench.v` and `pytorch_pair_baseline.py` run the same `f64` CPU
 workloads with identical input values, three warmups, ten timed calls, and the
 same checksums. Both emit `source | op | size | median_ms | stddev_ms |
 checksum` rows so results can be paired directly. The cases are `sum`, `mean`,
-and `tanh` on 100k and 1M contiguous values, plus `gemm` at 128/256/512. Build
+and `tanh` on 100k and 1M contiguous values, plus `gemm` at 128/256/512, an
+`mlp_train_step` (forward + MSE loss + backward of a 128-64-64-32 ReLU MLP at
+batch 32 and 64, no optimizer update) and two `dataload_*` cases (one epoch of
+batch production over a 16384x64 dataset in batches of 256, sequential
+zero-copy views and a deterministic permuted gather `(j * 7919) % 16384`).
+Weights, inputs and targets are closed-form patterns, so the training-step
+checksum (loss + sum of the first-layer weight gradient + sum of the last-layer
+bias gradient) is comparable across libraries; the VTL value was cross-checked
+against an independent NumPy forward/backward computation. Data loading times
+only batch production (PyTorch side: manual slicing/`index` gather, not
+`torch.utils.data.DataLoader`, which adds worker/collation policy). Build
 the V binary with `-prod` before timing; do not use `v run`.
 
 ```bash

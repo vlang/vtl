@@ -10,6 +10,16 @@ the f32/f64 512×512 CPU GEMM regression budget; other matrix results remain in
 the Markdown report. Only those two GEMM cases enforce the 3× slowdown budget.
 These checks do not establish library-wide performance parity.
 
+## Reproducible matrix (single entry point)
+
+`python3 benchmarks/vs_numpy/run_matrix.py --out-dir DIR` compiles the
+benchmark drivers with `-prod`, runs the matched NumPy and (when installed)
+PyTorch baselines, validates checksums, and writes `DIR/results.json` plus a
+Markdown table `DIR/results.md`. Unavailable backends or libraries are recorded
+as explicit `skipped` entries with a reason. See
+[vs_numpy/README.md](vs_numpy/README.md#single-entry-point-the-benchmark-matrix)
+for options, covered groups, and known gaps.
+
 ## Run locally
 
 Compile benchmark programs with `-prod`, then execute the produced binary in a
