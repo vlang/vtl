@@ -33,6 +33,16 @@
     persistent `DeviceSession` Adam slots (`docs/DEVICE_MEMORY.md`)
 - **Benchmarks:** Matched VTL vs PyTorch CPU benchmark pair (`#905`) and matched `tanh` workload
   in `benchmarks/vs_numpy/` (`#925`).
+- **Parity Wave (merged 2026-11-30):**
+  - PyTorch-side: bidirectional stacked LSTM (`#916`), unified device naming (`#917`),
+    analytic `jacobian`/`jvp` (`#919`, `#932`), graph lifecycle controls (`#920`),
+    resident CUDA Adam state (`#923`), whole-model `Sequential` INT8 conversion (`#924`),
+    checkpoint migration and map-location policy (`#926`), fused elementwise plans (`#922`),
+    autocast policy (`#931`), portable `.npy` weight export (`#914`), OpenCL support
+    matrix (`#921`)
+  - NumPy-side: complex matmul as three real products (`#904`), borrowed buffer views
+    (`#909`), non-numeric dtype policy (`#910`), optional HDF5 boundary (`#918`), reduced
+    complex QR (`#927`), shared creation options (`#928`), CSR container (`#929`)
 
 ---
 
@@ -60,7 +70,7 @@ approval.
 ### Tensor Core, Creation, Dtypes & Complex
 | Issue | Scope | Canonical Target |
 |---|---|---|
-| [#718](https://github.com/vlang/vtl/issues/718) | Unify dtype and device options for tensor creation | Root `vtl` (`creation.v`) |
+| [#718](https://github.com/vlang/vtl/issues/718) | Unify dtype and device options for tensor creation (shared `*_on` options landed in [#928](https://github.com/vlang/vtl/pull/928)) | Root `vtl` (`creation.v`) |
 | [#722](https://github.com/vlang/vtl/issues/722) | Expand complex tensor and linear algebra coverage | `la/`, root `complex.v` |
 | [#728](https://github.com/vlang/vtl/issues/728) | Define structured-array and table interoperability scope | Companion package boundary ([ADR-0001](docs/adr/0001-structured-array-boundary.md)) |
 | [#731](https://github.com/vlang/vtl/issues/731) | Complete PyTorch tensor operator semantics audit | [`docs/OPERATOR_SEMANTICS.md`](docs/OPERATOR_SEMANTICS.md), `tests/core/` |
@@ -71,13 +81,13 @@ approval.
 | Issue | Scope | Canonical Target |
 |---|---|---|
 | [#727](https://github.com/vlang/vtl/issues/727) | Connect masked arrays to autograd and neural networks | `autograd/`, `nn/` |
-| [#733](https://github.com/vlang/vtl/issues/733) | Add higher-order autograd and graph controls | `autograd/` |
+| [#733](https://github.com/vlang/vtl/issues/733) | Add higher-order autograd (graph controls landed in [#920](https://github.com/vlang/vtl/pull/920)) | `autograd/` |
 | [#784](https://github.com/vlang/vtl/issues/784) | Add functional tensor transforms | `autograd/`, root `functional.v` |
 
 ### Neural Networks, Optimizers, AMP & Quantization
 | Issue | Scope | Canonical Target |
 |---|---|---|
-| [#734](https://github.com/vlang/vtl/issues/734) | Add stacked and bidirectional recurrent APIs | `nn/layers/`, `nn/gates/layers/` |
+| [#734](https://github.com/vlang/vtl/issues/734) | Add stacked recurrent APIs (bidirectional LSTM landed in [#916](https://github.com/vlang/vtl/pull/916)) | `nn/layers/`, `nn/gates/layers/` |
 | [#736](https://github.com/vlang/vtl/issues/736) | Integrate schedulers and complete optimizer parity | `nn/optimizers/` |
 | [#742](https://github.com/vlang/vtl/issues/742) | Add distributed training and mixed-precision primitives | `amp/` |
 | [#792](https://github.com/vlang/vtl/issues/792) | Add INT8 tensor and inference support | `quantization/` |
@@ -86,7 +96,7 @@ approval.
 | Issue | Scope | Canonical Target |
 |---|---|---|
 | [#738](https://github.com/vlang/vtl/issues/738) | Add worker loading, prefetch and pinned-memory batches | `datasets/` |
-| [#739](https://github.com/vlang/vtl/issues/739) | Add safe checkpoint migration and device remapping | `nn/models/` |
+| [#739](https://github.com/vlang/vtl/issues/739) | Add device remapping (legacy migration landed in [#926](https://github.com/vlang/vtl/pull/926)) | `nn/models/` |
 | [#743](https://github.com/vlang/vtl/issues/743) | Expand VTL model interoperability and deployment | `nn/models/` |
 | [#746](https://github.com/vlang/vtl/issues/746) | Add sparse tensor formats and operations | `sparse/` |
 | [#779](https://github.com/vlang/vtl/issues/779) | Add optional HDF5 tensor interoperability | `docs/adr/` boundary policy |
@@ -94,15 +104,15 @@ approval.
 ### Devices, CUDA, OpenCL & ARM GPU
 | Issue | Scope | Canonical Target |
 |---|---|---|
-| [#732](https://github.com/vlang/vtl/issues/732) | Define a unified PyTorch-style dtype and device model | Root `vtl`, `storage/` |
+| [#732](https://github.com/vlang/vtl/issues/732) | Define a unified PyTorch-style dtype and device model (device naming landed in [#917](https://github.com/vlang/vtl/pull/917)) | Root `vtl`, `storage/` |
 | [#750](https://github.com/vlang/vtl/issues/750) | Expand OpenCL tensor compute and neural-network dispatch | `tensor_vcl*`, `storage/` |
-| [#758](https://github.com/vlang/vtl/issues/758) | Keep CUDA optimizer state resident across training steps | `autograd_cuda/`, `nn/optimizers/` |
+| [#758](https://github.com/vlang/vtl/issues/758) | Keep CUDA optimizer state resident across training steps (opt-in Adam landed in [#923](https://github.com/vlang/vtl/pull/923)) | `autograd_cuda/`, `nn/optimizers/` |
 | [#63](https://github.com/vlang/vtl/issues/63) | ARM GPU support (Android, iOS, embedded; requires hardware validation) | `storage/`, backend hooks |
 
 ### Graph Fusion, Profiling & Benchmarks
 | Issue | Scope | Canonical Target |
 |---|---|---|
-| [#740](https://github.com/vlang/vtl/issues/740) | Add graph capture and fused tensor execution | `autograd/`, `nn/` |
+| [#740](https://github.com/vlang/vtl/issues/740) | Add graph capture and fused tensor execution (replayable elementwise plans landed in [#922](https://github.com/vlang/vtl/pull/922)) | `autograd/`, `nn/` |
 | [#741](https://github.com/vlang/vtl/issues/741) | Add tensor memory planning and profiling tools | `profiler/`, `storage/` |
 | [#729](https://github.com/vlang/vtl/issues/729) | Publish a reproducible NumPy backend benchmark matrix | `benchmarks/vs_numpy/` |
 | [#771](https://github.com/vlang/vtl/issues/771) | Add matched VTL and PyTorch benchmarks | `benchmarks/` |

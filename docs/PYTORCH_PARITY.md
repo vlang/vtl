@@ -75,16 +75,19 @@ capability checks turn unsupported requests into explicit errors instead of
 silent CPU fallback; broader compute and neural-network dispatch are tracked in
 [#750](https://github.com/vlang/vtl/issues/750).
 
-**Next:** Define a consistent dtype promotion and device model. Broaden backend
-coverage and test transfers, mixed precision, and device-specific behavior.
+**Next:** Define consistent dtype promotion on top of the device naming and
+capability model landed in [#917](https://github.com/vlang/vtl/pull/917). Broaden
+backend coverage and test transfers, mixed precision, and device-specific
+behavior.
 
 VTL now has opt-in signed INT8 affine per-tensor/per-channel conversion,
 min/max calibration observers, and an f32-output quantized CPU Linear operator
 plus an NCHW/OIHW CPU Conv2D operator and forward-only Linear/Conv2D weight
 conversion helpers in `vtl.quantization`. Experimental CUDA inference is
 available for Linear and Conv2D through cuBLAS; CUDA Linear can retain weights,
-while CUDA Conv2D currently uses a one-shot path. Broader model conversion,
-additional accelerator coverage, and performance parity remain open in
+while CUDA Conv2D currently uses a one-shot path. Whole-model `Sequential` INT8
+conversion landed in [#924](https://github.com/vlang/vtl/pull/924). Additional accelerator coverage
+and performance parity remain open in
 [#792](https://github.com/vlang/vtl/issues/792).
 
 ### Autograd
@@ -116,9 +119,12 @@ vectorized and does not transform module state or randomness.
 `no_grad` provide explicit graph lifecycle and gradient-tracking controls;
 see [#733](https://github.com/vlang/vtl/issues/733).
 
-**Next:** Expand operation coverage and add gradient APIs and graph controls
-comparable to `torch.autograd`, including higher-order gradients, retained
-graphs, and saved-tensor hooks where feasible.
+**Next:** Expand operation coverage and add gradient APIs comparable to
+`torch.autograd`, including higher-order gradients, retained graphs, and
+saved-tensor hooks where feasible. The analytic `jacobian` and `jvp` transforms
+landed in [#919](https://github.com/vlang/vtl/pull/919) and
+[#932](https://github.com/vlang/vtl/pull/932), and graph lifecycle controls
+landed in [#920](https://github.com/vlang/vtl/pull/920).
 
 ### Neural-network modules
 
@@ -168,8 +174,9 @@ GRUs, each with a zero initial hidden state. This composes stacked forward
 passes but does not expose PyTorch's single-module `num_layers` or stacked
 hidden-state contract.
 
-**Next:** Add bidirectional recurrent layers, a PyTorch-style stacked recurrent
-state API, recurrent dropout and variable-length packed sequences. `Sequential`
+**Next:** Add a PyTorch-style stacked recurrent state API, recurrent dropout and
+variable-length packed sequences. The bidirectional LSTM layer landed in
+[#916](https://github.com/vlang/vtl/pull/916). `Sequential`
 supports `train()`/`eval()` behavior for Dropout, BatchNorm1D, BatchNorm2D and
 BatchNorm3D (mode propagation and running-statistics behavior are covered by
 `nn/models/sequential_normalization_test.v`); LayerNorm, GroupNorm and RMSNorm
@@ -325,7 +332,8 @@ operation. Plans expose `forward_variable` for autograd inference and
 `plan_layer` for use in `vtl.nn.Sequential`; they are not automatic capture and
 have no gradient-aware capture or device dispatch yet.
 
-**Next:** Add graph capture or compilation, operator fusion, reusable-buffer
+**Next:** Add graph capture or compilation, fusion beyond the adjacent elementwise
+plans landed in [#922](https://github.com/vlang/vtl/pull/922), reusable-buffer
 planning, in-kernel instrumentation, accelerator memory attribution, and
 profiling examples before comparing with `torch.compile` or graph execution.
 

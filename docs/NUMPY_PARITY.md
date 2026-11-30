@@ -118,10 +118,11 @@ Flat `from_array` values follow the requested physical memory order; nested
 `from_2d` rows remain logical row-major values and are rearranged for
 column-major storage.
 
-**Remaining:** constructors do not expose a common device option; creation
-allocates CPU tensors, with explicit transfers or backend-specific APIs used
-for supported accelerators. Document and validate device support as the
-storage/device model evolves.
+**Remaining:** plain constructors do not take a device option. The validated
+`*_on` helpers from [#928](https://github.com/vlang/vtl/pull/928) are the
+device-aware entry points; other creation allocates CPU tensors, with explicit
+transfers or backend-specific APIs used for supported accelerators. Document and
+validate device support as the storage/device model evolves.
 
 ### Shape and manipulation
 
@@ -751,9 +752,10 @@ right-hand sides and preserves solution shapes, numerical rank, singular values,
 and residual conventions. It currently embeds the problem in real arithmetic,
 using temporary matrices twice as large along each axis.
 
-**Remaining:** add complex factorizations, complex-input general eigenproblems,
-and complex SVD; benchmark realistic shapes for both the default and LAPACKE
-backends.
+**Remaining:** add complex factorizations beyond the reduced complex QR landed in
+[#927](https://github.com/vlang/vtl/pull/927), complex-input general
+eigenproblems, and complex SVD; benchmark realistic shapes for both the default
+and LAPACKE backends.
 
 ### FFT
 
@@ -873,7 +875,8 @@ extend promoted arithmetic coverage to string conversion, and extend complex
 support beyond elementwise operations, `matmul`, Einstein contractions, `solve_complex`,
 `inv_complex`, `det_complex`, `slogdet_complex`, and `lstsq_complex` to more
 general linear algebra and random generation, add complex32, and define integer
-overflow and structured-data limits.
+overflow limits. The structured-data boundary is set by the descriptor policy in
+[#910](https://github.com/vlang/vtl/pull/910).
 
 ### Masked and missing data
 
@@ -920,9 +923,10 @@ backends. Contiguous `f64` p=2 vector norms use VSL's backend-dispatching
 `dnrm2`, so CBLAS builds can call the configured implementation.
 OpenCL currently covers tensor transfer and a small `add_scalar` smoke path;
 broader compute and neural-network dispatch are tracked in
-[#750](https://github.com/vlang/vtl/issues/750). A reproducible NumPy/PyTorch benchmark matrix with a single entry point
-(`benchmarks/vs_numpy/run_matrix.py`, documented in
-[`benchmarks/vs_numpy/README.md`](../benchmarks/vs_numpy/README.md#single-entry-point-the-benchmark-matrix))
+[#750](https://github.com/vlang/vtl/issues/750). A reproducible NumPy/PyTorch
+benchmark matrix with a single entry point (`benchmarks/vs_numpy/run_matrix.py`,
+documented in
+[`benchmarks/vs_numpy/README.md`][bench-matrix])
 emits JSON and a Markdown table with explicit `skipped` records for missing
 backends; see [#729](https://github.com/vlang/vtl/issues/729). A matched
 VTL/PyTorch CPU pair
@@ -999,3 +1003,4 @@ rows are implemented and independently verified.
 
 [i726]: https://github.com/vlang/vtl/issues/726
 [i779]: https://github.com/vlang/vtl/issues/779
+[bench-matrix]: ../benchmarks/vs_numpy/README.md#single-entry-point-the-benchmark-matrix
