@@ -221,3 +221,26 @@ fn test_single_axis_multi_quantile_keepdims_shapes_and_values() ! {
 		6.0,
 	]
 }
+
+fn test_quantile_selection_matches_sorted_reference_with_duplicates_and_nan() ! {
+	mut data := []f64{len: 257}
+	for i in 0 .. data.len {
+		data[i] = f64((i * 7919 + 17) % 13) - 6.0 // heavy duplication
+	}
+	mut sorted := data.clone()
+	sorted.sort()
+	tensor := vtl.from_1d[f64](data)!
+	for q in [0.0, 0.1, 0.25, 0.5, 0.77, 0.99, 1.0] {
+		for method in [QuantileMethod.linear, .lower, .higher, .nearest, .midpoint] {
+			want := quantile_method_sorted(sorted, q, method)
+			assert quantile_with_method(tensor, q, method)! == want, '${method} q=${q}'
+		}
+	}
+	// A strided view and an f32 tensor go through the generic copy path.
+	grid := vtl.from_array[f64]([5, 1, 4, 2, 3, 6], [2, 3])!
+	assert quantile_with_method(grid.transpose([1, 0])!, 0.5, .linear)! == 3.5
+	assert quantile_with_method(vtl.from_1d[f32]([4, 1, 3, 2])!, 0.5, .linear)! == 2.5
+	mut with_nan := data.clone()
+	with_nan[200] = math.nan()
+	assert math.is_nan(quantile_with_method(vtl.from_1d[f64](with_nan)!, 0.5, .linear)!)
+}

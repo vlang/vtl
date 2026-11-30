@@ -175,11 +175,13 @@ fn quantile_values_result(values []f64, quantiles []f64, method QuantileMethod) 
 }
 
 fn quantile_method_values(mut values []f64, q f64, method QuantileMethod, sort_values bool) f64 {
-	if values.any(math.is_nan(it)) {
-		return math.nan()
-	}
 	if values.len == 0 {
 		return math.nan()
+	}
+	for value in values {
+		if value != value {
+			return math.nan()
+		}
 	}
 	lower_index, upper_index, weight := quantile_order_indices(q, values.len, method)
 	if sort_values {
@@ -261,7 +263,12 @@ fn quantile_order_indices(q f64, n int, method QuantileMethod) (int, int, f64) {
 
 // select_quantile_index partially orders values so the requested order
 // statistic is available without sorting the entire input.
+@[direct_array_access]
 fn select_quantile_index(mut values []f64, target int, left int, right int) {
+	// Hoare/Wirth quickselect: values equal to the pivot stop both scans, so
+	// heavily duplicated inputs still split evenly while the common distinct
+	// case needs far fewer writes than a three-way partition. Values must not
+	// contain NaN (callers filter them first).
 	mut low := left
 	mut high := right
 	mut depth := 2 * int(math.log2(f64(right - left + 1))) + 1
@@ -274,25 +281,25 @@ fn select_quantile_index(mut values []f64, target int, left int, right int) {
 		depth--
 		middle := low + (high - low) / 2
 		pivot := quantile_median_of_three(values[low], values[middle], values[high])
-		mut less := low
-		mut current := low
-		mut greater := high
-		for current <= greater {
-			if values[current] < pivot {
-				values[less], values[current] = values[current], values[less]
-				less++
-				current++
-			} else if values[current] > pivot {
-				values[current], values[greater] = values[greater], values[current]
-				greater--
-			} else {
-				current++
+		mut i := low
+		mut j := high
+		for i <= j {
+			for values[i] < pivot {
+				i++
+			}
+			for pivot < values[j] {
+				j--
+			}
+			if i <= j {
+				values[i], values[j] = values[j], values[i]
+				i++
+				j--
 			}
 		}
-		if target < less {
-			high = less - 1
-		} else if target > greater {
-			low = greater + 1
+		if target <= j {
+			high = j
+		} else if target >= i {
+			low = i
 		} else {
 			return
 		}
