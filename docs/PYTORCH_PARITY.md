@@ -265,9 +265,10 @@ and profiling tools before comparing with `torch.compile` or graph execution.
 ### Distributed and mixed precision
 
 **VTL today:** VSL includes selected backend and MPI support; VTL's training
-surface is primarily local. `vtl.amp.AutocastPolicy` records eligible operation
-rules and selects `f32`/`f64` compute dtypes; half-precision dtypes are rejected
-explicitly because VTL has no f16 tensor; see
+surface is primarily local. `vtl.amp.AutocastPolicy` stores a real `vtl.DType`,
+validates it against `f32`/`f64`, and provides typed helpers that cast actual
+`vtl.Tensor`/autograd inputs and run `la.matmul` at the selected compute dtype;
+half-precision dtypes are rejected explicitly because VTL has no f16 tensor; see
 [#742](https://github.com/vlang/vtl/issues/742).
 
 **Next:** Establish tensor and gradient synchronization, distributed optimizers,
