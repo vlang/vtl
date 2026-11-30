@@ -45,7 +45,10 @@ tensor planes and propagate gradients through the inverse rotation.
 `Variable.repeat` and `Variable.repeat_axis` sum gradients across copies.
 `Variable.tile` reduces gradients from each repeated block to the input.
 `Variable.pad` routes gradients according to its constant, edge, wrap, reflect,
-or symmetric boundary mode.
+or symmetric boundary mode. `Tensor.view` shares storage, while `Tensor.clone`
+returns an owning contiguous copy preserving logical values, shape, and memory
+format: non-contiguous views are materialized with recalculated contiguous
+strides rather than duplicated source strides.
 
 A first operator-semantics audit covers `reshape`, `transpose`, `unsqueeze`,
 and `squeeze` with contract tests and a documented `squeeze` axis-clamping
