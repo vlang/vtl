@@ -22,7 +22,7 @@ pub fn from_dense[T](dense &vtl.Tensor[T]) !CsrTensor[T] {
 	for row in 0 .. dense.shape[0] {
 		for column in 0 .. dense.shape[1] {
 			value := dense.get[T]([row, column])
-			if value != T(0) {
+			if value != vtl.cast[T](0) {
 				entries << Coordinate[T]{row, column, value}
 			}
 		}
@@ -148,10 +148,21 @@ pub fn (t &CsrTensor[T]) nnz() int {
 // to_dense expands the CSR tensor into a dense row-major tensor.
 pub fn (t &CsrTensor[T]) to_dense() !&vtl.Tensor[T] {
 	validate[T](t)!
-	mut data := []T{len: t.shape[0] * t.shape[1], init: T(0)}
+	// int is 64-bit on some V builds, so max_int alone does not guard the
+	// 32-bit dense-size and allocation-byte boundaries. Use max_i32 explicitly.
+	elements := i64(t.shape[0]) * i64(t.shape[1])
+	if elements > i64(max_i32) {
+		return error('csr: shape overflows dense size')
+	}
+	if elements > i64(max_i32) / i64(sizeof(T)) {
+		return error('csr: shape overflows dense allocation')
+	}
+	mut data := []T{len: t.shape[0] * t.shape[1], init: vtl.cast[T](0)}
 	for row in 0 .. t.shape[0] {
 		for k in t.row_ptr[row] .. t.row_ptr[row + 1] {
-			data[row * t.shape[1] + t.col_idx[k]] += t.values[k]
+			// validate guarantees unique (row, column) pairs, so no summation
+			// is needed here.
+			data[row * t.shape[1] + t.col_idx[k]] = t.values[k]
 		}
 	}
 	return vtl.from_array(data, t.shape.clone())
