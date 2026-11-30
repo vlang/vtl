@@ -588,3 +588,56 @@ fn test_matmul_complex128_fallback_avoids_nan_from_opposite_infinities() {
 	assert value.re == 0.0
 	assert value.im == 0.0
 }
+
+fn test_three_product_entry_accurate_exact_zero_components() {
+	// An exactly-zero component needs no relative-error bound when both
+	// contributing component arrays are zero on its row and column: p3 and
+	// p1 take identical inputs, so their difference is exactly zero.
+	assert three_product_entry_accurate(1e10, 0.0, 1.0, false, true)
+	assert three_product_entry_accurate(0.0, 1e10, 1.0, true, false)
+	// The same zero component is not automatically safe when the operands
+	// have significant imaginary or real parts.
+	assert !three_product_entry_accurate(1e10, 0.0, 1.0, false, false)
+	assert !three_product_entry_accurate(0.0, 1e10, 1.0, false, false)
+	assert !three_product_entry_accurate(1.0, 2.0, 1.0, false, false)
+}
+
+fn test_sums_preserve_operands_allows_ordinary_rounding() {
+	// Exact equality to (sum-left)==right rejects most finite inputs and
+	// forced the entire batch term-wise. Ordinary roundoff must pass.
+	left := [0.9672131147540983, 0.123456789]
+	right := [0.018867924528301886, 0.987654321]
+	mut sum := []f64{len: left.len}
+	for i, value in left {
+		sum[i] = value + right[i]
+	}
+	assert sums_preserve_operands(left, right, sum) == [true, true]
+}
+
+fn test_matmul_complex128_pure_real_batch_keeps_zero_imaginary() {
+	// A purely real complex128 batch must not pay the scalar fallback for
+	// every entry just because every imaginary output is exactly zero.
+	n := 32
+	mut a_values := []vcomplex.Complex{len: n * n}
+	mut b_values := []vcomplex.Complex{len: n * n}
+	for i in 0 .. n {
+		for j in 0 .. n {
+			a_values[i * n + j] = vcomplex.Complex{ re: f64((i * 17 + j * 13) % 61 + 1) / 61.0, im: 0.0 }
+			b_values[i * n + j] = vcomplex.Complex{ re: f64((i * 7 + j * 19) % 53 + 1) / 53.0, im: 0.0 }
+		}
+	}
+	a := vtl.from_array(a_values, [n, n])!
+	b := vtl.from_array(b_values, [n, n])!
+	values := matmul(a, b)!.to_array()
+	for i in 0 .. n {
+		for j in 0 .. n {
+			mut expected := 0.0
+			for k in 0 .. n {
+				expected += a_values[i * n + k].re * b_values[k * n + j].re
+			}
+			value := values[i * n + j]
+			assert math.abs(value.re - expected) < 1e-9
+			assert value.im == 0.0
+		}
+	}
+}

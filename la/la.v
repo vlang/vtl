@@ -173,34 +173,31 @@ pub fn matmul[T](a &vtl.Tensor[T], b &vtl.Tensor[T]) !&vtl.Tensor[T] {
 	}
 }
 
-fn array_all_finite(values []f64) bool {
-	for value in values {
-		if !math.is_finite(value) {
-			return false
-		}
-	}
-	return true
-}
-
-fn sums_preserve_operands(left []f64, right []f64, sum []f64) bool {
+fn sums_preserve_operands(left []f64, right []f64, sum []f64) []bool {
+	mut preserved := []bool{len: sum.len, init: true}
 	for i in 0 .. sum.len {
 		if !math.is_finite(sum[i]) {
-			return false
+			preserved[i] = false
+			continue
 		}
-		// The three-product form is only equivalent if (Re+Im) did not
-		// round/absorb either operand; otherwise fall back to 4 products.
-		if (sum[i] - left[i]) != right[i] || (sum[i] - right[i]) != left[i] {
-			return false
+		// Ordinary rounding of (Re+Im) leaves at most a few ulps; allow it
+		// but keep an independent guard against non-finite sums. Accuracy of
+		// the reconstruction is bounded per entry by complex_term_bound.
+		tolerance := 4.0 * 2.220446049250313e-16 * math.abs(sum[i])
+		if math.abs((sum[i] - left[i]) - right[i]) > tolerance || math.abs((sum[i] - right[i]) - left[i]) > tolerance {
+			preserved[i] = false
 		}
 	}
-	return true
+	return preserved
+}
+
+fn three_product_entry_finite(re f64, im f64) bool {
+	return math.is_finite(re) && math.is_finite(im)
 }
 
 fn three_product_results_finite(p1 []f64, p2 []f64, p3 []f64) bool {
 	for i in 0 .. p1.len {
-		re := p1[i] - p2[i]
-		im := p3[i] - p1[i] - p2[i]
-		if !math.is_finite(re) || !math.is_finite(im) {
+		if !three_product_entry_finite(p1[i] - p2[i], p3[i] - p1[i] - p2[i]) {
 			return false
 		}
 	}
@@ -259,12 +256,23 @@ fn complex_term_bound(a_re []f64, a_im []f64, b_re []f64, b_im []f64, rows int, 
 // (see complex_term_bound): the outputs can cancel to almost zero while
 // their terms stay huge, so output magnitudes alone cannot reveal the
 // loss. Accept only when the estimated error is at most 1e-8 of BOTH
-// components; otherwise use the term-wise form.
+// components; otherwise use the term-wise form. A component that is exactly
+// zero by construction (both contributing component arrays are zero on that
+// row/column) needs no bound check: p3 and p1 then share identical inputs and
+// their difference is exactly zero.
+fn three_product_entry_accurate(re f64, im f64, bound f64, exact_re bool, exact_im bool) bool {
+	if !exact_re && bound > 1e-8 * math.abs(re) {
+		return false
+	}
+	if !exact_im && bound > 1e-8 * math.abs(im) {
+		return false
+	}
+	return true
+}
+
 fn three_product_accurate(p1 []f64, p2 []f64, p3 []f64, term_bound []f64) bool {
 	for i in 0 .. p1.len {
-		re := p1[i] - p2[i]
-		im := p3[i] - p1[i] - p2[i]
-		if term_bound[i] > 1e-8 * math.abs(re) || term_bound[i] > 1e-8 * math.abs(im) {
+		if !three_product_entry_accurate(p1[i] - p2[i], p3[i] - p1[i] - p2[i], term_bound[i], false, false) {
 			return false
 		}
 	}
@@ -288,6 +296,34 @@ fn regroup_fallback_component(a_re []f64, a_im []f64, b_re []f64, b_im []f64, in
 		ir += a_im[i * inner + k] * b_re[k * columns + j]
 	}
 	return vcomplex.Complex{ re: rr - ii, im: ri + ir }
+}
+
+// term_wise_component recomputes one entry with the pre-PR accumulation.
+// p1/p2 are separately summed real products, so reusing them would absorb a
+// small real part; two separately summed cross products can absorb a small
+// imaginary part into a large one. A NaN component is re-summed with the
+// four-product grouping, which cancels opposite infinities before they meet.
+fn term_wise_component(a_re []f64, a_im []f64, b_re []f64, b_im []f64, inner int, columns int, i int, j int) vcomplex.Complex {
+	mut re := 0.0
+	mut im := 0.0
+	for k in 0 .. inner {
+		ar := a_re[i * inner + k]
+		ai := a_im[i * inner + k]
+		br := b_re[k * columns + j]
+		bi := b_im[k * columns + j]
+		re += ar * br - ai * bi
+		im += ar * bi + ai * br
+	}
+	if math.is_nan(re) || math.is_nan(im) {
+		regrouped := regroup_fallback_component(a_re, a_im, b_re, b_im, inner, columns, i, j)
+		if math.is_nan(re) && math.is_finite(regrouped.re) {
+			re = regrouped.re
+		}
+		if math.is_nan(im) && math.is_finite(regrouped.im) {
+			im = regrouped.im
+		}
+	}
+	return vcomplex.Complex{ re: re, im: im }
 }
 
 fn matmul_complex(a &vtl.Tensor[vcomplex.Complex], b &vtl.Tensor[vcomplex.Complex]) !&vtl.Tensor[vcomplex.Complex] {
@@ -349,57 +385,60 @@ fn matmul_complex(a &vtl.Tensor[vcomplex.Complex], b &vtl.Tensor[vcomplex.Comple
 		}
 		// Three real products: p1 = Re(A)Re(B), p2 = Im(A)Im(B),
 		// p3 = (Re(A)+Im(A))(Re(B)+Im(B)); Re(C) = p1-p2, Im(C) = p3-p1-p2.
+		// All three GEMMs are computed once. A bad operand sum or an
+		// inaccurate reconstruction disqualifies only the entries it
+		// touches; the rest of the batch still uses the three-product form.
 		blas.dgemm(.no_trans, .no_trans, rows, columns, inner, 1.0, a_re[a_start..], inner, b_re[b_start..], columns, 0.0, mut p1, columns)
 		blas.dgemm(.no_trans, .no_trans, rows, columns, inner, 1.0, a_im[a_start..], inner, b_im[b_start..], columns, 0.0, mut p2, columns)
-		mut used_three_product := false
-		if array_all_finite(a_sum) && array_all_finite(b_sum) && array_all_finite(p1) && array_all_finite(p2) && sums_preserve_operands(a_re[a_start..a_start + rows * inner], a_im[a_start..a_start + rows * inner], a_sum) && sums_preserve_operands(b_re[b_start..b_start + inner * columns], b_im[b_start..b_start + inner * columns], b_sum) {
-			blas.dgemm(.no_trans, .no_trans, rows, columns, inner, 1.0, a_sum, inner, b_sum, columns, 0.0, mut p3, columns)
-			term_bound := complex_term_bound(a_re[a_start..a_start + rows * inner], a_im[a_start..a_start + rows * inner], b_re[b_start..b_start + inner * columns], b_im[b_start..b_start + inner * columns], rows, columns, inner)
-			if array_all_finite(p3) && three_product_results_finite(p1, p2, p3) && three_product_accurate(p1,
-				p2, p3, term_bound)
-			{
-				for i in 0 .. rows * columns {
-					result_data[result_start + i] = vcomplex.Complex{ re: p1[i] - p2[i], im: p3[i] - p1[i] - p2[i] }
+		blas.dgemm(.no_trans, .no_trans, rows, columns, inner, 1.0, a_sum, inner, b_sum, columns, 0.0, mut p3, columns)
+		term_bound := complex_term_bound(a_re[a_start..a_start + rows * inner], a_im[a_start..a_start + rows * inner], b_re[b_start..b_start + inner * columns], b_im[b_start..b_start + inner * columns], rows, columns, inner)
+		a_preserved := sums_preserve_operands(a_re[a_start..a_start + rows * inner], a_im[a_start..a_start + rows * inner], a_sum)
+		b_preserved := sums_preserve_operands(b_re[b_start..b_start + inner * columns], b_im[b_start..b_start + inner * columns], b_sum)
+		mut a_row_ok := []bool{len: rows, init: true}
+		mut b_col_ok := []bool{len: columns, init: true}
+		mut a_re_zero := []bool{len: rows, init: true}
+		mut a_im_zero := []bool{len: rows, init: true}
+		mut b_re_zero := []bool{len: columns, init: true}
+		mut b_im_zero := []bool{len: columns, init: true}
+		for i in 0 .. rows {
+			for k in 0 .. inner {
+				index := i * inner + k
+				if !a_preserved[index] {
+					a_row_ok[i] = false
 				}
-				used_three_product = true
+				if a_re[a_start + index] != 0.0 {
+					a_re_zero[i] = false
+				}
+				if a_im[a_start + index] != 0.0 {
+					a_im_zero[i] = false
+				}
 			}
 		}
-		if !used_three_product {
-			// Accumulate each complex product term by term. p1 and p2 are
-			// separately summed real products, so reusing them would absorb
-			// small real parts; two separately summed cross products can
-			// absorb a small imaginary part into a large one. This form is
-			// the same one used before this PR, including when p1 or p2
-			// overflowed to Inf.
-			//
-			// A term-wise sum can still return NaN while the exact result is
-			// representable: per-pair sums overflowing to +Inf and -Inf add
-			// to NaN (x=2^512 against y=2^511 pairs +2^1024 with -2^1024).
-			// Re-summing the same terms with the four-product grouping adds
-			// the cancelling terms before the opposite infinities meet, so
-			// a NaN component is recomputed that way and kept when finite.
-			for i in 0 .. rows {
-				for j in 0 .. columns {
-					mut re := 0.0
-					mut im := 0.0
-					for k in 0 .. inner {
-						ar := a_re[a_start + i * inner + k]
-						ai := a_im[a_start + i * inner + k]
-						br := b_re[b_start + k * columns + j]
-						bi := b_im[b_start + k * columns + j]
-						re += ar * br - ai * bi
-						im += ar * bi + ai * br
-					}
-					if math.is_nan(re) || math.is_nan(im) {
-						regrouped := regroup_fallback_component(a_re[a_start..a_start + rows * inner], a_im[a_start..a_start + rows * inner], b_re[b_start..b_start + inner * columns], b_im[b_start..b_start + inner * columns], inner, columns, i, j)
-						if math.is_nan(re) && math.is_finite(regrouped.re) {
-							re = regrouped.re
-						}
-						if math.is_nan(im) && math.is_finite(regrouped.im) {
-							im = regrouped.im
-						}
-					}
-					result_data[result_start + i * columns + j] = vcomplex.Complex{ re: re, im: im }
+		for j in 0 .. columns {
+			for k in 0 .. inner {
+				index := k * columns + j
+				if !b_preserved[index] {
+					b_col_ok[j] = false
+				}
+				if b_re[b_start + index] != 0.0 {
+					b_re_zero[j] = false
+				}
+				if b_im[b_start + index] != 0.0 {
+					b_im_zero[j] = false
+				}
+			}
+		}
+		for i in 0 .. rows {
+			for j in 0 .. columns {
+				index := i * columns + j
+				re := p1[index] - p2[index]
+				im := p3[index] - p1[index] - p2[index]
+				exact_re := a_re_zero[i] && b_re_zero[j]
+				exact_im := a_im_zero[i] && b_im_zero[j]
+				if a_row_ok[i] && b_col_ok[j] && three_product_entry_finite(re, im) && three_product_entry_accurate(re, im, term_bound[index], exact_re, exact_im) {
+					result_data[result_start + index] = vcomplex.Complex{ re: re, im: im }
+				} else {
+					result_data[result_start + index] = term_wise_component(a_re[a_start..a_start + rows * inner], a_im[a_start..a_start + rows * inner], b_re[b_start..b_start + inner * columns], b_im[b_start..b_start + inner * columns], inner, columns, i, j)
 				}
 			}
 		}
