@@ -45,7 +45,15 @@ tensor planes and propagate gradients through the inverse rotation.
 `Variable.repeat` and `Variable.repeat_axis` sum gradients across copies.
 `Variable.tile` reduces gradients from each repeated block to the input.
 `Variable.pad` routes gradients according to its constant, edge, wrap, reflect,
-or symmetric boundary mode.
+or symmetric boundary mode. `Tensor.view` shares storage, while `Tensor.clone`
+returns an owning contiguous copy preserving logical values, shape, and memory
+format: non-contiguous views are materialized with recalculated contiguous
+strides rather than duplicated source strides.
+
+A first operator-semantics audit covers `reshape`, `transpose`, `unsqueeze`,
+and `squeeze` with contract tests and a documented `squeeze` axis-clamping
+difference; see [operator semantics](./OPERATOR_SEMANTICS.md) and
+[#731](https://github.com/vlang/vtl/issues/731).
 
 **Next:** Audit operator coverage and semantics against `torch.Tensor`, including
 dtype promotion, scalar behavior, strides, views, in-place operations, and error
@@ -186,7 +194,12 @@ All seven optimizers (`SgdOptimizer`, `AdamOptimizer`, `AdamWOptimizer`,
 `add_param_group`, each with its own learning rate and optimizer-specific
 settings and independent state buffers (including per-group step counters
 and NAdam momentum products); `set_group_learning_rate` is the scheduler
-integration point.
+integration point. `step_group_learning_rates(base_lrs, step, next_lr, apply)`
+advances a scheduler across groups from each group's retained base rate and an
+absolute training step, validating every computed rate before any group is
+updated. Absolute-step callbacks such as `StepLR.next_lr` carry their cumulative
+decay exponent, so a decayed current rate must not be passed back in; doing so
+compounds the decay between milestones.
 
 `nll_loss` supports weighted class-index and one-hot/soft targets, mean and sum
 reductions, per-position `none` reduction, and `ignore_index` for class-index
@@ -227,7 +240,10 @@ and `drop_last`. `DataLoader.set_collate_fn`, `collated_batch`, and
 rows and optional labels.
 `vtl.datasets.TransformPipeline` composes fallible CPU tensor transforms in
 order for individual samples or batches; custom collation can use it for batch
-transforms.
+transforms. `new_prefetch_loader` adds a bounded single-worker queue with
+deterministic batch order, positional error propagation, and drain-on-close;
+pinned memory and multi-worker seeding remain tracked in
+[#738](https://github.com/vlang/vtl/issues/738).
 The dense tensor API returns feature and label tensors; it does not represent
 arbitrary Python objects or nested sample structures. Iterable datasets,
 worker processes, and pinned-memory loading remain unavailable.
@@ -271,8 +287,14 @@ profiling examples before comparing with `torch.compile` or graph execution.
 **VTL today:** VSL includes selected backend and MPI support; VTL's training
 surface is primarily local.
 
+`vtl.amp.GradScaler` provides backend-independent loss scaling, in-place
+gradient unscaling with overflow detection, growth/backoff updates, and
+checkpointable state; see
+[#742](https://github.com/vlang/vtl/issues/742).
+
 **Next:** Establish tensor and gradient synchronization, distributed optimizers,
-autocast and scaling, and multi-device training contracts with dedicated tests.
+autocast policies, device-aware scaling, and multi-device training contracts
+with dedicated tests.
 
 ### Ecosystem
 

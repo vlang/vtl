@@ -1,5 +1,24 @@
 # VTL vs NumPy baselines
 
+## Contiguous tanh
+
+`tanh_bench.v` and `numpy_tanh_baseline.py` time the same contiguous `f64`
+elementwise workload at 100k and 1M values with three warmups and ten timed
+calls. Both print a checksum of the output sum in parseable rows. Build the V
+binary with `-prod` before timing; do not use `v run`.
+
+```bash
+v -no-parallel -cc gcc -prod -o /tmp/vtl-tanh-bench \
+  ./vtl/benchmarks/vs_numpy/tanh_bench.v
+VJOBS=2 /tmp/vtl-tanh-bench
+OPENBLAS_NUM_THREADS=2 python3 ./vtl/benchmarks/vs_numpy/numpy_tanh_baseline.py
+```
+
+The PR benchmark workflow feeds these rows into `check_matmul_perf.py`, which
+adds a `contiguous-tanh` group to the machine-readable JSON matrix and fails
+closed on a checksum mismatch. This extends [#729](https://github.com/vlang/vtl/issues/729)
+with an elementwise case; it is not a general performance claim.
+
 ## Matched VTL / PyTorch CPU pair
 
 `pytorch_pair_bench.v` and `pytorch_pair_baseline.py` run the same `f64` CPU

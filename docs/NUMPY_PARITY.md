@@ -676,7 +676,10 @@ and complex128 values;
 offset diagonal construction and extraction; solve, least squares,
 QR/LU/Cholesky, pseudoinverse, trace, matrix norms,
 flattened, single-axis, and tuple-axis p-norms, and covariance/correlation
-matrices.
+matrices. A first CPU-only COO slice in `vtl.sparse` supports validated
+2-D construction, dense round-trips, and duplicate coalescing; CSR/CSC,
+sparse arithmetic, reductions, and autograd remain tracked in
+[#746](https://github.com/vlang/vtl/issues/746).
 
 `la.vector_norm_axes(t, ord, axes, keepdims)` reduces any non-empty tuple of
 unique axes in one operation. It accepts negative axes, preserves retained
@@ -858,8 +861,12 @@ masked positions stay masked and contribute their operation's identity to the
 running accumulator. Explicit output accumulator types are available for both
 operations. See the [masked data tutorial](./TUTORIAL_MASKED_DATA.md).
 
-**Remaining:** additional masked statistics and interoperability with
-autograd and neural-network operations. NaN-aware
+`autograd.Variable.masked_sum` reduces a differentiable tensor while
+suppressing gradients at missing positions, including non-finite payloads;
+see [#727](https://github.com/vlang/vtl/issues/727).
+
+**Remaining:** additional masked statistics, masked normalization and loss
+paths, and broader neural-network interoperability. NaN-aware
 reductions are separate and do not automatically treat NaN as masked data.
 
 ### Structured and record arrays
