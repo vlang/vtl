@@ -55,9 +55,10 @@ cases.
 
 **VTL today:** V supports multiple numeric types; optional CUDA and Vulkan paths
 exist for selected operations. OpenCL currently covers tensor transfer and a
-small `add_scalar` smoke path. `vtl.opencl` records the operation/dtype matrix
-and turns unsupported requests into explicit errors instead of silent CPU
-fallback; broader compute and neural-network dispatch are tracked in
+small `add_scalar` smoke path. The [OpenCL matrix](OPENCL.md) records the
+operation/dtype matrix, and root-`vtl` capability checks turn unsupported
+requests into explicit errors instead of silent CPU fallback; broader compute
+and neural-network dispatch are tracked in
 [#750](https://github.com/vlang/vtl/issues/750).
 
 **Next:** Define a consistent dtype promotion and device model. Broaden backend
