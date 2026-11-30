@@ -102,7 +102,9 @@ normalization layers. Typed CPU LSTM layers support
 stacked hidden/cell state through `forward_with_state`; the typed
 `BidirectionalLSTMLayer` composes two stacked directions and concatenates their
 outputs on the feature axis, with each direction owning half of the hidden
-size; see [#734](https://github.com/vlang/vtl/issues/734). Typed CPU GRU layers
+size; `layers.bidirectional_lstm_layer(...)` wraps it as a `types.Layer[T]` for
+`Sequential` composition and optimizer parameter registration; see
+[#734](https://github.com/vlang/vtl/issues/734). Typed CPU GRU layers
 support an explicit initial and final hidden state. Their default input layouts
 differ: LSTM is `[batch, sequence, features]`, while GRU is
 `[sequence, batch, features]`. The typed GRU API also provides

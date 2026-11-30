@@ -2,6 +2,7 @@ module layers
 
 import vtl
 import vtl.autograd
+import vtl.nn.types
 
 // BidirectionalLSTMLayer runs one forward and one backward stacked LSTM over
 // the same sequence and concatenates their outputs on the feature axis. Each
@@ -39,6 +40,18 @@ pub fn new_bidirectional_lstm_layer[T](ctx &autograd.Context[T], input_size int,
 	}
 }
 
+// bidirectional_lstm_layer creates a bidirectional LSTM wrapped as a
+// types.Layer[T], so it composes inside Sequential and registers its
+// parameters with optimizer.build_params.
+pub fn bidirectional_lstm_layer[T](ctx &autograd.Context[T], input_size int, hidden_size int, num_layers int) !types.Layer[T] {
+	return new_bidirectional_lstm_layer[T](ctx, input_size, hidden_size, num_layers)!.as_layer()
+}
+
+fn (l &BidirectionalLSTMLayer[T]) as_layer() types.Layer[T] {
+	return types.layer[T](voidptr(l), bidirectional_lstm_layer_output_shape_dispatch[T],
+		bidirectional_lstm_layer_variables_dispatch[T], bidirectional_lstm_layer_forward_dispatch[T])
+}
+
 // output_shape reports the concatenated feature width.
 pub fn (l &BidirectionalLSTMLayer[T]) output_shape() []int {
 	return [l.hidden_size]
@@ -52,7 +65,12 @@ pub fn (l &BidirectionalLSTMLayer[T]) variables() []&autograd.Variable[T] {
 }
 
 fn zero_lstm_state[T](ctx &autograd.Context[T], num_layers int, batch int, hidden int) &autograd.Variable[T] {
-	return ctx.variable(vtl.zeros[T]([num_layers, batch, hidden], vtl.TensorData{}))
+	// The zero state is ephemeral input to each direction, not a parameter.
+	// Tracking it would allocate four unused gradient buffers and register
+	// extra backward gates in LSTMLayer.forward_with_state.
+	return ctx.variable(vtl.zeros[T]([num_layers, batch, hidden], vtl.TensorData{}),
+		requires_grad: false
+	)
 }
 
 // forward produces [batch, sequence, hidden_size] output. The backward
@@ -80,4 +98,19 @@ pub fn (l &BidirectionalLSTMLayer[T]) forward(input &autograd.Variable[T]) !&aut
 	backward_output := reversed_output.flip(1)!
 
 	return autograd.concatenate[T]([forward_output, backward_output], vtl.AxisData{ axis: 2 })
+}
+
+fn bidirectional_lstm_layer_output_shape_dispatch[T](layer voidptr) []int {
+	return unsafe { (&BidirectionalLSTMLayer[T](layer)).output_shape() }
+}
+
+fn bidirectional_lstm_layer_variables_dispatch[T](layer voidptr) []voidptr {
+	vars := unsafe { (&BidirectionalLSTMLayer[T](layer)).variables() }
+	return types.variable_ptrs_to_voidptrs[T](vars)
+}
+
+fn bidirectional_lstm_layer_forward_dispatch[T](layer voidptr, input voidptr) !voidptr {
+	typed_input := unsafe { &autograd.Variable[T](input) }
+	result := unsafe { (&BidirectionalLSTMLayer[T](layer)).forward(typed_input)! }
+	return voidptr(result)
 }
