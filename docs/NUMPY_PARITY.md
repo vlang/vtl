@@ -684,8 +684,11 @@ offset diagonal construction and extraction; solve, least squares,
 QR/LU/Cholesky, pseudoinverse, trace, matrix norms,
 flattened, single-axis, and tuple-axis p-norms, and covariance/correlation
 matrices. A first CPU-only COO slice in `vtl.sparse` supports validated
-2-D construction, dense round-trips, and duplicate coalescing; CSR/CSC,
-sparse arithmetic, reductions, and autograd remain tracked in
+2-D construction, dense round-trips, and duplicate coalescing.
+`vtl.sparse.CsrTensor` adds a 2-D compressed-sparse-row container
+with validated construction, duplicate coalescing, dense round-trips, and
+explicit empty/zero-dimension handling. CSC, sparse arithmetic, reductions,
+and autograd remain tracked in
 [#746](https://github.com/vlang/vtl/issues/746).
 `la.qr_complex` adds reduced complex QR via modified
 Gram-Schmidt, with unitary `Q`, upper-triangular `R`, and explicit rejection of
