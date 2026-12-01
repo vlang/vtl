@@ -512,6 +512,21 @@ fn binary_extrema_promoted[R, T, U](a &Tensor[T], b &Tensor[U], want_max bool, i
 		return error('output dtype ${dtype_of[R]()} does not match ${name} result dtype ${expected_dtype}')
 	}
 
+	if !ignore_nan && a.shape == b.shape && a.size > 0 {
+		$if R is $int || R is $float {
+			$if T is $int || T is $float {
+				$if U is $int || U is $float {
+					if is_dense_linear(a) && is_dense_linear(b) {
+						mut fast := tensor_like_overwrite_shape[R](a.shape)
+						extrema_promoted_slices[R, T, U](mut fast.data.data, a.data.data,
+							b.data.data, want_max)
+						return fast
+					}
+				}
+			}
+		}
+	}
+
 	shape := broadcast_shapes(a.shape, b.shape)!
 	left := a.broadcast_to(shape)!
 	right := b.broadcast_to(shape)!

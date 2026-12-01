@@ -125,6 +125,28 @@ fn arith_promoted_slices[R, T, U](mut dst []R, a []T, a_scalar bool, b []U, b_sc
 	}
 }
 
+// extrema_promoted_slices writes the NumPy maximum (want_max) or minimum of
+// two dense slices cast to R. NaNs propagate with the generic path's operand
+// order: a NaN left operand wins, otherwise a NaN right operand is returned
+// because the comparison is false.
+@[direct_array_access]
+fn extrema_promoted_slices[R, T, U](mut dst []R, a []T, b []U, want_max bool) {
+	n := dst.len
+	if want_max {
+		for i in 0 .. n {
+			x := cast_promoted_value[T, R](a[i])
+			y := cast_promoted_value[U, R](b[i])
+			dst[i] = if x > y || x != x { x } else { y }
+		}
+	} else {
+		for i in 0 .. n {
+			x := cast_promoted_value[T, R](a[i])
+			y := cast_promoted_value[U, R](b[i])
+			dst[i] = if x < y || x != x { x } else { y }
+		}
+	}
+}
+
 // unary_f64_slices applies a real unary ufunc to a dense slice, computing in
 // f64 and storing as R. It is the contiguous fast path of
 // unary_real_ufunc_promoted.
