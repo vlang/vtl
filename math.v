@@ -248,6 +248,26 @@ fn broadcast_tensor_offset(index int, shape []int, strides []int) int {
 // abs exposes this operation as part of the public API.
 @[inline]
 pub fn (t &Tensor[T]) abs[T]() &Tensor[T] {
+	$if T is $int || T is $float {
+		if is_dense_linear(t) {
+			mut ret := tensor_like_overwrite[T](t)
+			$if T is f32 || T is f64 {
+				for i in 0 .. t.size {
+					ret.data.data[i] = T(math.abs(f64(t.data.data[i])))
+				}
+			} $else $if T is i8 || T is i16 || T is i32 || T is i64 || T is int {
+				for i in 0 .. t.size {
+					x := t.data.data[i]
+					ret.data.data[i] = if x < 0 { -x } else { x }
+				}
+			} $else {
+				for i in 0 .. t.size {
+					ret.data.data[i] = t.data.data[i]
+				}
+			}
+			return ret
+		}
+	}
 	return t.map_values(fn [T](x T) T {
 		$if T is i8 || T is i16 || T is i32 || T is i64 || T is int {
 			return if x < 0 { -x } else { x }
@@ -636,7 +656,7 @@ pub fn (t &Tensor[T]) erfc[T]() &Tensor[T] {
 @[inline]
 pub fn (t &Tensor[T]) exp[T]() &Tensor[T] {
 	if t.is_row_major_contiguous() && t.data.data.len == t.size {
-		mut ret := tensor_like[T](t)
+		mut ret := tensor_like_overwrite[T](t)
 		$if T is f64 {
 			for i in 0 .. t.size {
 				ret.data.data[i] = math.exp(t.data.data[i])
@@ -879,7 +899,7 @@ pub fn (a &Tensor[T]) lcm[T](b &Tensor[T]) !&Tensor[T] {
 @[inline]
 pub fn (t &Tensor[T]) log[T]() &Tensor[T] {
 	if t.is_row_major_contiguous() && t.data.data.len == t.size {
-		mut ret := tensor_like[T](t)
+		mut ret := tensor_like_overwrite[T](t)
 		$if T is f64 {
 			for i in 0 .. t.size {
 				ret.data.data[i] = math.log(t.data.data[i])
@@ -1104,15 +1124,13 @@ fn propagate_extreme_slices[T](mut dst []T, a []T, b []T, want_max bool) {
 		for i in 0 .. n {
 			x := a[i]
 			y := b[i]
-			m := if x > y { x } else { y }
-			dst[i] = if x != x || y != y { x + y } else { m }
+			dst[i] = if x > y || x != x { x } else { y }
 		}
 	} else {
 		for i in 0 .. n {
 			x := a[i]
 			y := b[i]
-			m := if x < y { x } else { y }
-			dst[i] = if x != x || y != y { x + y } else { m }
+			dst[i] = if x < y || x != x { x } else { y }
 		}
 	}
 }
@@ -1519,7 +1537,7 @@ pub fn (t &Tensor[T]) sinh[T]() &Tensor[T] {
 @[inline]
 pub fn (t &Tensor[T]) sqrt[T]() &Tensor[T] {
 	if t.is_row_major_contiguous() && t.data.data.len == t.size {
-		mut ret := tensor_like[T](t)
+		mut ret := tensor_like_overwrite[T](t)
 		$if T is f64 {
 			for i in 0 .. t.size {
 				ret.data.data[i] = math.sqrt(t.data.data[i])
@@ -1590,7 +1608,7 @@ pub fn (t &Tensor[T]) tan[T]() &Tensor[T] {
 @[inline]
 pub fn (t &Tensor[T]) tanh[T]() &Tensor[T] {
 	if t.is_row_major_contiguous() && t.data.data.len == t.size {
-		mut ret := tensor_like[T](t)
+		mut ret := tensor_like_overwrite[T](t)
 		$if T is f64 {
 			for i in 0 .. t.size {
 				ret.data.data[i] = math.tanh(t.data.data[i])

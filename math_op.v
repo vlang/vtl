@@ -27,6 +27,13 @@ pub fn (a &Tensor[T]) add[T](b &Tensor[T]) !&Tensor[T] {
 // add_scalar exposes this operation as part of the public API.
 @[inline]
 pub fn (a &Tensor[T]) add_scalar[T](scalar T) !&Tensor[T] {
+	$if T is $int || T is $float {
+		if is_dense_linear(a) {
+			mut ret := tensor_like_overwrite[T](a)
+			arith_scalar_slices[T](mut ret.data.data, a.data.data, scalar, .add)
+			return ret
+		}
+	}
 	return a.map_values(fn [scalar] [T](x T) T {
 		$if T is bool {
 			return td[T](x).bool() || td[T](scalar).bool()
@@ -63,6 +70,13 @@ pub fn (a &Tensor[T]) subtract[T](b &Tensor[T]) !&Tensor[T] {
 // subtract_scalar exposes this operation as part of the public API.
 @[inline]
 pub fn (a &Tensor[T]) subtract_scalar[T](scalar T) !&Tensor[T] {
+	$if T is $int || T is $float {
+		if is_dense_linear(a) {
+			mut ret := tensor_like_overwrite[T](a)
+			arith_scalar_slices[T](mut ret.data.data, a.data.data, scalar, .subtract)
+			return ret
+		}
+	}
 	return a.map_values(fn [scalar] [T](x T) T {
 		$if T is bool {
 			return td[T](x).bool() && !td[T](scalar).bool()
@@ -97,6 +111,13 @@ pub fn (a &Tensor[T]) divide[T](b &Tensor[T]) !&Tensor[T] {
 // divide_scalar exposes this operation as part of the public API.
 @[inline]
 pub fn (a &Tensor[T]) divide_scalar[T](scalar T) !&Tensor[T] {
+	$if T is $int || T is $float {
+		if is_dense_linear(a) {
+			mut ret := tensor_like_overwrite[T](a)
+			arith_scalar_slices[T](mut ret.data.data, a.data.data, scalar, .divide)
+			return ret
+		}
+	}
 	return a.map_values(fn [scalar] [T](x T) T {
 		$if T is bool || T is string {
 			panic(@FN + ' is not supported for type ${typeof(x).name}')
@@ -193,6 +214,13 @@ pub fn (a &Tensor[T]) multiply[T](b &Tensor[T]) !&Tensor[T] {
 // multiply_scalar exposes this operation as part of the public API.
 @[inline]
 pub fn (a &Tensor[T]) multiply_scalar[T](scalar T) !&Tensor[T] {
+	$if T is $int || T is $float {
+		if is_dense_linear(a) {
+			mut ret := tensor_like_overwrite[T](a)
+			arith_scalar_slices[T](mut ret.data.data, a.data.data, scalar, .multiply)
+			return ret
+		}
+	}
 	return a.map_values(fn [scalar] [T](x T) T {
 		$if T is bool || T is string {
 			panic(@FN + ' is not supported for type ${typeof(x).name}')

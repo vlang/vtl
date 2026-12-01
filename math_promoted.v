@@ -416,6 +416,12 @@ fn unary_real_ufunc_promoted[R, T](t &Tensor[T], operation fn (f64) f64) !&Tenso
 
 	// Every element is written below, so skip the zero fill.
 	mut result := empty_uninitialized_float[R](t.shape, memory: .row_major)
+	$if T is $int || T is $float {
+		if is_dense_linear(t) {
+			unary_ufunc_slices[R, T](mut result.data.data, t.data.data, operation)
+			return result
+		}
+	}
 	for index in 0 .. t.size {
 		value := cast_promoted_value[T, R](t.get_nth[T](index))
 		result.data.data[index] = R(operation(f64(value)))
@@ -900,6 +906,35 @@ fn binary_promoted[R, T, U](a &Tensor[T], b &Tensor[U], operation PromotedArithm
 			}
 			return result
 		}
+		$if T is $int || T is $float {
+			$if U is $int || U is $float {
+				fast_op := match operation {
+					.add { FastArith.add }
+					.subtract { FastArith.subtract }
+					.multiply { FastArith.multiply }
+					.divide { FastArith.divide }
+					else { FastArith.add }
+				}
+				if operation == .add || operation == .subtract || operation == .multiply
+					|| operation == .divide {
+					if left_is_flat && right_is_flat && !left_is_singleton && !right_is_singleton {
+						arith_promoted_slices[R, T, U](mut result.data.data, left.data.data,
+							false, right.data.data, false, fast_op)
+						return result
+					}
+					if left_is_flat && right_is_singleton && !left_is_singleton {
+						arith_promoted_slices[R, T, U](mut result.data.data, left.data.data,
+							false, right.data.data, true, fast_op)
+						return result
+					}
+					if left_is_singleton && right_is_flat && !right_is_singleton {
+						arith_promoted_slices[R, T, U](mut result.data.data, left.data.data,
+							true, right.data.data, false, fast_op)
+						return result
+					}
+				}
+			}
+		}
 		for index in 0 .. result.size {
 			left_offset := if left_is_flat {
 				index
@@ -1031,6 +1066,27 @@ fn scalar_promoted_impl[R, T, U](a &Tensor[T], scalar U, operation PromotedArith
 			&& ((is_integer_dtype(array_dtype) && dtype_bits(array_dtype) >= 64)
 				|| (is_integer_dtype(dtype_of[U]()) && dtype_bits(dtype_of[U]()) >= 64)) {
 			return error('promoted power rejects 64-bit integer inputs with floating output to avoid precision loss')
+		}
+		$if T is $int || T is $float {
+			if is_dense_linear(a) && a.size > 0 && (operation == .add || operation == .subtract
+				|| operation == .multiply || operation == .divide) {
+				fast_op := match operation {
+					.subtract { FastArith.subtract }
+					.multiply { FastArith.multiply }
+					.divide { FastArith.divide }
+					else { FastArith.add }
+				}
+				mut fast := tensor_like_overwrite_shape[R](a.shape)
+				scalar_cell := [scalar]
+				if scalar_on_left {
+					arith_promoted_slices[R, U, T](mut fast.data.data, scalar_cell, true,
+						a.data.data, false, fast_op)
+				} else {
+					arith_promoted_slices[R, T, U](mut fast.data.data, a.data.data, false,
+						scalar_cell, true, fast_op)
+				}
+				return fast
+			}
 		}
 		left := cast_promoted_tensor_values[T, R](a)!
 		right_scalar := cast_promoted_value[U, R](scalar)
@@ -1179,6 +1235,20 @@ fn unsigned_scalar_fits_dtype(value u64, dtype DType) bool {
 }
 
 fn cast_promoted_tensor_values[T, R](t &Tensor[T]) !&Tensor[R] {
+	$if T is $int || T is $float {
+		$if R is $int || R is $float {
+			if is_dense_linear(t) {
+				mut dense := []R{cap: t.size}
+				unsafe {
+					dense.len = t.size
+				}
+				for index in 0 .. t.size {
+					dense[index] = R(t.data.data[index])
+				}
+				return from_array[R](dense, t.shape)
+			}
+		}
+	}
 	mut values := []R{len: t.size}
 	for index in 0 .. t.size {
 		values[index] = cast_promoted_value[T, R](t.get_nth[T](index))
