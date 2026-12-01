@@ -9,7 +9,7 @@ fn main() {
 	println('VTL reduced SVD benchmark (f64)')
 	println('Size       | Avg (ms) | Singular-value checksum')
 	println('-----------+----------+-------------------------')
-	for size in [16, 32, 64, 128] {
+	for size in [16, 32, 64, 128, 256, 512] {
 		bench_svd(size)!
 	}
 	println('Compare with numpy_svd_baseline.py using identical inputs and sizes.')

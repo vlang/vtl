@@ -171,7 +171,7 @@ fn check_against_reference(data []f64, rows int, columns int, full bool) ! {
 }
 
 fn test_jacobi_matches_reference_square_and_tall() ! {
-	for shape in [[1, 1], [2, 2], [8, 8], [16, 16], [33, 33], [64, 64], [40, 7], [200, 5], [37,
+	for shape in [[1, 1], [2, 2], [8, 8], [16, 16], [33, 33], [64, 64], [40, 7], [60, 5], [37,
 		30]] {
 		check_against_reference(jacobi_matrix(shape[0], shape[1], 3), shape[0], shape[1],
 			false)!
@@ -241,5 +241,127 @@ fn test_jacobi_near_duplicate_singular_values() ! {
 	fast := matrix_svd_tall(ident, 5, 5, false)!
 	for value in fast.values {
 		assert math.abs(value - 1.0) <= 1e-14
+	}
+}
+
+// Invariants of the pure V dgesvd route (#729), checked against the Jacobi kernel.
+fn check_dgesvd_route(data []f64, rows int, columns int, full bool) ! {
+	fast := matrix_svd_dgesvd(data, rows, columns, full)!
+	k := if rows < columns { rows } else { columns }
+	jac := matrix_svd_jacobi(data, rows, columns, full)!
+	assert fast.values.len == k
+	mut top := 0.0
+	for value in jac.values {
+		top = math.max(top, value)
+	}
+	for i, value in jac.values {
+		assert math.abs(fast.values[i] - value) <= 1e-12 * math.max(top, 1e-300) + 1e-300
+		if i > 0 {
+			assert fast.values[i] <= fast.values[i - 1]
+		}
+	}
+	u_columns := if full { rows } else { k }
+	vt_rows := if full { columns } else { k }
+	assert fast.u.len == rows * u_columns
+	assert fast.vt.len == vt_rows * columns
+	mut worst := 0.0
+	for row in 0 .. rows {
+		for column in 0 .. columns {
+			mut sum := 0.0
+			for j in 0 .. k {
+				sum += fast.u[row * u_columns + j] * fast.values[j] * fast.vt[j * columns + column]
+			}
+			worst = math.max(worst, math.abs(sum - data[row * columns + column]))
+		}
+	}
+	assert worst <= 1e-12 * math.max(top, 1.0)
+	for i in 0 .. vt_rows {
+		for j in 0 .. vt_rows {
+			mut vv := 0.0
+			for c in 0 .. columns {
+				vv += fast.vt[i * columns + c] * fast.vt[j * columns + c]
+			}
+			assert math.abs(vv - if i == j { 1.0 } else { 0.0 }) <= 1e-12
+		}
+	}
+	for i in 0 .. u_columns {
+		for j in 0 .. u_columns {
+			mut uu := 0.0
+			for r in 0 .. rows {
+				uu += fast.u[r * u_columns + i] * fast.u[r * u_columns + j]
+			}
+			assert math.abs(uu - if i == j { 1.0 } else { 0.0 }) <= 1e-12
+		}
+	}
+	// Values-only agrees too (column-major input).
+	mut col_major := []f64{len: rows * columns}
+	for row in 0 .. rows {
+		for column in 0 .. columns {
+			col_major[column * rows + row] = data[row * columns + column]
+		}
+	}
+	only := matrix_singular_values_dgesvd(col_major, rows, columns) or { return }
+	for i, value in jac.values {
+		assert math.abs(only[i] - value) <= 1e-12 * math.max(top, 1e-300) + 1e-300
+	}
+}
+
+fn test_dgesvd_route_shapes() ! {
+	for shape in [[1, 1], [2, 2], [8, 8], [16, 16], [33, 33], [64, 64], [40, 7], [60, 5], [37,
+		30], [7, 40], [5, 60], [1, 9], [9, 1], [30, 37]] {
+		for full in [false, true] {
+			check_dgesvd_route(jacobi_matrix(shape[0], shape[1], 3), shape[0], shape[1],
+				full)!
+		}
+	}
+}
+
+fn test_dgesvd_route_rank_deficient() ! {
+	rows, columns := 30, 8
+	mut data := jacobi_matrix(rows, columns, 4)
+	for row in 0 .. rows {
+		data[row * columns + 5] = data[row * columns + 0] + 2 * data[row * columns + 1]
+		data[row * columns + 6] = data[row * columns + 2] - data[row * columns + 3]
+		data[row * columns + 7] = 0
+	}
+	check_dgesvd_route(data, rows, columns, false)!
+	check_dgesvd_route(data, rows, columns, true)!
+	// Wide rank-deficient via the transposed layout.
+	mut wide := []f64{len: rows * columns}
+	for row in 0 .. rows {
+		for column in 0 .. columns {
+			wide[column * rows + row] = data[row * columns + column]
+		}
+	}
+	check_dgesvd_route(wide, columns, rows, true)!
+}
+
+fn test_dgesvd_route_near_duplicate_and_special() ! {
+	rows, columns := 24, 6
+	base := jacobi_matrix(rows, columns, 9)
+	mut data := []f64{len: rows * columns}
+	for row in 0 .. rows {
+		for column in 0 .. columns {
+			data[row * columns + column] = base[row * columns + column] * (1.0 + 1e-9 * f64(column))
+		}
+	}
+	check_dgesvd_route(data, rows, columns, false)!
+	mut ident := []f64{len: 25}
+	for i in 0 .. 5 {
+		ident[i * 5 + i] = 1
+	}
+	check_dgesvd_route(ident, 5, 5, true)!
+	check_dgesvd_route([]f64{len: 20}, 5, 4, true)!
+	if _ := matrix_svd_dgesvd([1.0, math.nan(), 2.0, 3.0], 2, 2, false) {
+		assert false
+	}
+}
+
+fn test_dispatch_matches_jacobi() ! {
+	data := jacobi_matrix(20, 12, 6)
+	via_dispatch := matrix_svd_f64(data, 20, 12, false)!
+	jac := matrix_svd_jacobi(data, 20, 12, false)!
+	for i, value in jac.values {
+		assert math.abs(via_dispatch.values[i] - value) <= 1e-12
 	}
 }

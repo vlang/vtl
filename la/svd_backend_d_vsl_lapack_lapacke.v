@@ -31,3 +31,9 @@ fn matrix_svd_f64(data []f64, rows int, columns int, full bool) !SvdFactors {
 	}
 	return SvdFactors{ values: values, u: u, vt: vt }
 }
+
+// matrix_singular_values_dgesvd is unused with the LAPACKE backend; callers
+// fall back to the Jacobi values path.
+fn matrix_singular_values_dgesvd(data []f64, rows int, columns int) ![]f64 {
+	return error('pure V dgesvd disabled by vsl_lapack_lapacke')
+}

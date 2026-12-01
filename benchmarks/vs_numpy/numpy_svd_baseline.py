@@ -9,7 +9,7 @@ def main() -> None:
     print("NumPy reduced SVD benchmark (float64)")
     print("Size       | Avg (ms) | Singular-value checksum")
     print("-----------+----------+-------------------------")
-    for size in (16, 32, 64, 128):
+    for size in (16, 32, 64, 128, 256, 512):
         matrix = np.fromfunction(
             lambda row, column: ((row * 17 + column * 13) % 997 + 1) / 997.0,
             (size, size),

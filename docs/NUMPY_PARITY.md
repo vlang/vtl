@@ -710,7 +710,7 @@ remaining dimensions as a batch.
 `la.svdvals` returns descending singular values for batched real matrices.
 `la.svd` returns U, descending singular values, and V transpose for batched
 real matrices, with NumPy-compatible full and reduced matrix shapes selected by
-`full_matrices` (default `true`). The pure-V one-sided Jacobi implementation
+`full_matrices` (default `true`). The pure-V path uses VSL's `lapack64.dgesvd` (with a one-sided Jacobi fallback)
 supports rectangular inputs and rejects non-finite values.
 Build with `-d vsl_lapack_lapacke` to dispatch SVD to the native LAPACKE
 backend; the default build remains dependency-free and uses the pure-V path.

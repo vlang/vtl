@@ -34,7 +34,12 @@ pub fn svdvals[T](input &vtl.Tensor[T]) !&vtl.Tensor[f64] {
 				matrix_data[column * rows + row] = f64(input.get[T](input_index))
 			}
 		}
-		singular_values := matrix_singular_values(matrix_data, rows, columns)!
+		// dgesvd's dqds path is faster, but returns ~1e-17 instead of an exact
+		// zero for singular input; matrix_singular_values keeps cond/norm exact,
+		// while svdvals follows NumPy.
+		singular_values := matrix_singular_values_dgesvd(matrix_data, rows, columns) or {
+			matrix_singular_values(matrix_data, rows, columns)!
+		}
 		for i, value in singular_values {
 			result.set_nth(batch * value_count + i, value)
 		}
