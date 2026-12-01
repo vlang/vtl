@@ -649,12 +649,19 @@ pub fn (t &Tensor[T]) erfc[T]() &Tensor[T] {
 }
 
 // exp returns the elementwise exp of an tensor
+// On dense f64/f32 tensors the result comes from the vsl AVX2+FMA array kernel
+// (pure-V fallback elsewhere): <= ~1.4 ulp from the true value, so it may differ
+// from math.exp in the last bits; NaN/Inf/signed zeros match. Strided and other
+// dtypes use the generic path.
 
 // exp exposes this operation as part of the public API.
 
 // exp exposes this operation as part of the public API.
 @[inline]
 pub fn (t &Tensor[T]) exp[T]() &Tensor[T] {
+	if out := unary_vmath_dense[T](t, .exp) {
+		return out
+	}
 	if t.is_row_major_contiguous() && t.data.data.len == t.size {
 		mut ret := tensor_like_overwrite[T](t)
 		$if T is f64 {
@@ -707,12 +714,19 @@ pub fn (t &Tensor[T]) exp2[T]() &Tensor[T] {
 }
 
 // expm1 returns the elementwise expm1 of an tensor
+// On dense f64/f32 tensors the result comes from the vsl AVX2+FMA array kernel
+// (pure-V fallback elsewhere): <= ~1.4 ulp from the true value, so it may differ
+// from math.expm1 in the last bits; NaN/Inf/signed zeros match. Strided and other
+// dtypes use the generic path.
 
 // expm1 exposes this operation as part of the public API.
 
 // expm1 exposes this operation as part of the public API.
 @[inline]
 pub fn (t &Tensor[T]) expm1[T]() &Tensor[T] {
+	if out := unary_vmath_dense[T](t, .expm1) {
+		return out
+	}
 	if t.is_row_major_contiguous() && t.data.data.len == t.size {
 		mut ret := tensor_like[T](t)
 		$if T is f64 {
@@ -892,12 +906,19 @@ pub fn (a &Tensor[T]) lcm[T](b &Tensor[T]) !&Tensor[T] {
 }
 
 // log returns the elementwise log of an tensor
+// On dense f64/f32 tensors the result comes from the vsl AVX2+FMA array kernel
+// (pure-V fallback elsewhere): <= ~1.4 ulp from the true value, so it may differ
+// from math.log in the last bits; NaN/Inf/signed zeros match. Strided and other
+// dtypes use the generic path.
 
 // log exposes this operation as part of the public API.
 
 // log exposes this operation as part of the public API.
 @[inline]
 pub fn (t &Tensor[T]) log[T]() &Tensor[T] {
+	if out := unary_vmath_dense[T](t, .log) {
+		return out
+	}
 	if t.is_row_major_contiguous() && t.data.data.len == t.size {
 		mut ret := tensor_like_overwrite[T](t)
 		$if T is f64 {
@@ -950,12 +971,19 @@ pub fn (t &Tensor[T]) log10[T]() &Tensor[T] {
 }
 
 // log1p returns the elementwise log1p of an tensor
+// On dense f64/f32 tensors the result comes from the vsl AVX2+FMA array kernel
+// (pure-V fallback elsewhere): <= ~1.4 ulp from the true value, so it may differ
+// from math.log1p in the last bits; NaN/Inf/signed zeros match. Strided and other
+// dtypes use the generic path.
 
 // log1p exposes this operation as part of the public API.
 
 // log1p exposes this operation as part of the public API.
 @[inline]
 pub fn (t &Tensor[T]) log1p[T]() &Tensor[T] {
+	if out := unary_vmath_dense[T](t, .log1p) {
+		return out
+	}
 	if t.is_row_major_contiguous() && t.data.data.len == t.size {
 		mut ret := tensor_like[T](t)
 		$if T is f64 {
@@ -1601,12 +1629,19 @@ pub fn (t &Tensor[T]) tan[T]() &Tensor[T] {
 }
 
 // tanh returns the elementwise tanh of an tensor
+// On dense f64/f32 tensors the result comes from the vsl AVX2+FMA array kernel
+// (pure-V fallback elsewhere): <= ~1.4 ulp from the true value, so it may differ
+// from math.tanh in the last bits; NaN/Inf/signed zeros match. Strided and other
+// dtypes use the generic path.
 
 // tanh exposes this operation as part of the public API.
 
 // tanh exposes this operation as part of the public API.
 @[inline]
 pub fn (t &Tensor[T]) tanh[T]() &Tensor[T] {
+	if out := unary_vmath_dense[T](t, .tanh) {
+		return out
+	}
 	if t.is_row_major_contiguous() && t.data.data.len == t.size {
 		mut ret := tensor_like_overwrite[T](t)
 		$if T is f64 {
@@ -1626,6 +1661,18 @@ pub fn (t &Tensor[T]) tanh[T]() &Tensor[T] {
 	}
 	return t.map_values(fn [T](x T) T {
 		return cast[T](math.tanh(td(x).f64()))
+	})
+}
+
+// sigmoid returns the elementwise logistic function 1 / (1 + exp(-x)). Dense
+// f64 and f32 tensors use the vectorized vsl kernel (<= ~1.4 ulp vs math.*);
+// every other layout or dtype evaluates the formula in f64 per element.
+pub fn (t &Tensor[T]) sigmoid[T]() &Tensor[T] {
+	if out := unary_vmath_dense[T](t, .sigmoid) {
+		return out
+	}
+	return t.map_values(fn [T](x T) T {
+		return cast[T](1.0 / (1.0 + math.exp(-td(x).f64())))
 	})
 }
 

@@ -19,3 +19,13 @@ re-run validation for an existing VTL tag.
 Pull-request and main-branch development CI remains unchanged and continues to
 test against VSL main; the paired gate is only for candidate tags or explicit
 dispatch.
+
+## Development note: VTL main requires VSL main
+
+VTL main uses the vectorized array kernels added in vsl 59ffeb00
+(`vsl.float.float64` / `vsl.float.float32`: `exp_unitary_to`, `expm1_unitary_to`,
+`log_unitary_to`, `log1p_unitary_to`, `tanh_unitary_to`, `sigmoid_unitary_to`).
+The `v.mod` pin `vsl@v0.2.0-beta.3` predates them, so a user who installs VTL
+main against that VSL tag fails to compile. Development CI builds against VSL
+main and is unaffected. The next paired release must bump the VTL `version` and
+the `vsl@...` dependency together to a VSL tag that contains 59ffeb00.

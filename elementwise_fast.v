@@ -1,5 +1,8 @@
 module vtl
 
+import vsl.float.float32 as vsl_f32
+import vsl.float.float64 as vsl_f64
+
 // FastArith selects the arithmetic operator of the contiguous fast-path loops
 // below. The operator is resolved outside the loops so every loop body is a
 // single inlined operation instead of a closure call per element.
@@ -167,4 +170,84 @@ fn tensor_like_overwrite_shape[R](shape []int) &Tensor[R] {
 	} $else {
 		return empty[R](shape, memory: .row_major)
 	}
+}
+
+// VMathOp selects one of the vsl vectorized array kernels (AVX2+FMA with a
+// pure-V fallback) used by the contiguous f64/f32 unary fast paths.
+enum VMathOp {
+	exp
+	expm1
+	log
+	log1p
+	tanh
+	sigmoid
+}
+
+// vmath_slices runs the vsl array kernel for op over dense slices and reports
+// whether it applied. Only f64 and f32 are supported; any other T returns false
+// and leaves dst untouched so the caller keeps its generic path. The kernels
+// match math.* to <= ~1.4 ulp with identical NaN/Inf/signed-zero handling.
+@[inline]
+fn vmath_slices[T](op VMathOp, mut dst []T, src []T) bool {
+	$if T is f64 {
+		mut d := unsafe { *(&[]f64(voidptr(&dst))) }
+		s := unsafe { *(&[]f64(voidptr(&src))) }
+		match op {
+			.exp { vsl_f64.exp_unitary_to(mut d, s) }
+			.expm1 { vsl_f64.expm1_unitary_to(mut d, s) }
+			.log { vsl_f64.log_unitary_to(mut d, s) }
+			.log1p { vsl_f64.log1p_unitary_to(mut d, s) }
+			.tanh { vsl_f64.tanh_unitary_to(mut d, s) }
+			.sigmoid { vsl_f64.sigmoid_unitary_to(mut d, s) }
+		}
+		return true
+	} $else $if T is f32 {
+		mut d := unsafe { *(&[]f32(voidptr(&dst))) }
+		s := unsafe { *(&[]f32(voidptr(&src))) }
+		match op {
+			.exp { vsl_f32.exp_unitary_to(mut d, s) }
+			.expm1 { vsl_f32.expm1_unitary_to(mut d, s) }
+			.log { vsl_f32.log_unitary_to(mut d, s) }
+			.log1p { vsl_f32.log1p_unitary_to(mut d, s) }
+			.tanh { vsl_f32.tanh_unitary_to(mut d, s) }
+			.sigmoid { vsl_f32.sigmoid_unitary_to(mut d, s) }
+		}
+		return true
+	}
+	return false
+}
+
+// unary_vmath_dense applies op to a dense f64/f32 tensor through the vsl
+// kernels. It returns none for other dtypes or non-dense layouts.
+fn unary_vmath_dense[T](t &Tensor[T], op VMathOp) ?&Tensor[T] {
+	$if T is f64 || T is f32 {
+		if is_dense_linear(t) {
+			mut ret := tensor_like_overwrite[T](t)
+			if vmath_slices[T](op, mut ret.data.data, t.data.data) {
+				return ret
+			}
+		}
+	}
+	return none
+}
+
+// unary_vmath_promoted is the promoted-ufunc variant: it applies only when the
+// input and result dtype are the same f64 or f32 and the input is dense.
+fn unary_vmath_promoted[R, T](t &Tensor[T], op VMathOp) ?&Tensor[R] {
+	$if T is f64 && R is f64 {
+		if is_dense_linear(t) {
+			mut result := empty_uninitialized_float[R](t.shape, memory: .row_major)
+			if vmath_slices[R](op, mut result.data.data, unsafe { *(&[]R(voidptr(&t.data.data))) }) {
+				return result
+			}
+		}
+	} $else $if T is f32 && R is f32 {
+		if is_dense_linear(t) {
+			mut result := empty_uninitialized_float[R](t.shape, memory: .row_major)
+			if vmath_slices[R](op, mut result.data.data, unsafe { *(&[]R(voidptr(&t.data.data))) }) {
+				return result
+			}
+		}
+	}
+	return none
 }

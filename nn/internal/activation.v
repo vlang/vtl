@@ -41,10 +41,8 @@ pub fn deriv_tanh[T](gradient &vtl.Tensor[T], cached &vtl.Tensor[T]) !&vtl.Tenso
 // sigmoid exposes this operation as part of the public API.
 @[inline]
 pub fn sigmoid[T](x &vtl.Tensor[T]) &vtl.Tensor[T] {
-	return x.map_values(fn [T](val T) T {
-		// correct sigmoid: 1 / (1 + exp(-x))
-		return vtl.cast[T](1) / (vtl.cast[T](1) + vtl.cast[T](math.exp(-vtl.cast[f64](val))))
-	})
+	// sigmoid = 1 / (1 + exp(-x)); dense f64/f32 use the vectorized kernel.
+	return x.sigmoid()
 }
 
 // deriv_sigmoid computes the derivative of sigmoid

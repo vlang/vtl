@@ -222,6 +222,11 @@ pub fn cbrt_promoted[R, T](t &Tensor[T]) !&Tensor[R] {
 // exp_promoted computes elementwise exponential values using the same output
 // dtype rules as sqrt_promoted.
 pub fn exp_promoted[R, T](t &Tensor[T]) !&Tensor[R] {
+	if t.is_row_major_contiguous() {
+		if out := unary_vmath_promoted[R, T](t, .exp) {
+			return out
+		}
+	}
 	return unary_real_ufunc_promoted[R, T](t, math.exp)
 }
 
@@ -234,12 +239,22 @@ pub fn exp2_promoted[R, T](t &Tensor[T]) !&Tensor[R] {
 // expm1_promoted computes exp(x)-1 accurately near zero using the same output
 // dtype rules as sqrt_promoted.
 pub fn expm1_promoted[R, T](t &Tensor[T]) !&Tensor[R] {
+	if t.is_row_major_contiguous() {
+		if out := unary_vmath_promoted[R, T](t, .expm1) {
+			return out
+		}
+	}
 	return unary_real_ufunc_promoted[R, T](t, math.expm1)
 }
 
 // log_promoted computes elementwise natural logarithms using the same output
 // dtype rules as sqrt_promoted.
 pub fn log_promoted[R, T](t &Tensor[T]) !&Tensor[R] {
+	if t.is_row_major_contiguous() {
+		if out := unary_vmath_promoted[R, T](t, .log) {
+			return out
+		}
+	}
 	return unary_real_ufunc_promoted[R, T](t, math.log)
 }
 
@@ -258,6 +273,11 @@ pub fn log10_promoted[R, T](t &Tensor[T]) !&Tensor[R] {
 // log1p_promoted computes log(1+x) accurately near zero using the same output
 // dtype rules as sqrt_promoted.
 pub fn log1p_promoted[R, T](t &Tensor[T]) !&Tensor[R] {
+	if t.is_row_major_contiguous() {
+		if out := unary_vmath_promoted[R, T](t, .log1p) {
+			return out
+		}
+	}
 	return unary_real_ufunc_promoted[R, T](t, math.log1p)
 }
 
@@ -312,6 +332,11 @@ pub fn cosh_promoted[R, T](t &Tensor[T]) !&Tensor[R] {
 // tanh_promoted computes elementwise hyperbolic tangent values using the same
 // output dtype rules as sqrt_promoted.
 pub fn tanh_promoted[R, T](t &Tensor[T]) !&Tensor[R] {
+	if t.is_row_major_contiguous() {
+		if out := unary_vmath_promoted[R, T](t, .tanh) {
+			return out
+		}
+	}
 	return unary_real_ufunc_promoted[R, T](t, math.tanh)
 }
 

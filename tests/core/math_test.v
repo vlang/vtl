@@ -347,7 +347,8 @@ fn test_exp() {
 	a := vtl.from_1d([1.0, 2, 3])!
 	result := a.exp()
 	expected := vtl.from_1d([2.718281828459045, 7.38905609893065, 20.085536923187668])!
-	assert result.array_equal(expected)
+	// Dense f64 uses the vectorized vsl kernel (<= ~1.4 ulp, not correctly rounded).
+	assert result.allclose(expected, rtol: 1e-15, atol: 0.0)!
 }
 
 fn test_exp2() {
@@ -361,7 +362,8 @@ fn test_expm1() {
 	a := vtl.from_1d([1.0, 2, 3])!
 	result := a.expm1()
 	expected := vtl.from_1d([1.718281828459045, 6.38905609893065, 19.085536923187668])!
-	assert result.array_equal(expected)
+	// Dense f64 uses the vectorized vsl kernel (<= ~1.4 ulp, not correctly rounded).
+	assert result.allclose(expected, rtol: 1e-15, atol: 0.0)!
 }
 
 fn test_factorial() {
@@ -766,7 +768,8 @@ fn test_tanh() {
 	a := vtl.from_1d([1.0, 2, 3])!
 	result := a.tanh()
 	expected := vtl.from_1d([0.7615941559557649, 0.9640275800758169, 0.9950547536867305])!
-	assert result.array_equal(expected)
+	// Dense f64 uses the vectorized vsl kernel (<= ~1.4 ulp, not correctly rounded).
+	assert result.allclose(expected, rtol: 1e-15, atol: 0.0)!
 }
 
 fn test_trunc() {

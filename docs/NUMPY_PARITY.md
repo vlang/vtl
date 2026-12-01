@@ -92,6 +92,7 @@ For neural-network and framework-level gaps relative to PyTorch, see the
 | `reduceat` / `outer` / `at` | `ufunc_reduceat` is flattened, `ufunc_outer` uses flattened operands, `ufunc_at` mutates flattened indices sequentially |
 | Casting modes | Not implemented; input/output types are the same generic type |
 | NumPy error-state controls and `where`-masked allocation semantics | Not implemented |
+| Transcendental accuracy (`exp`, `expm1`, `log`, `log1p`, `tanh`, `sigmoid` and the `*_promoted` variants) | Dense f64/f32 inputs use the vsl AVX2+FMA array kernels (pure-V fallback off AVX2), accurate to <= ~1.4 ulp, so results may differ from `math.*` in the last bits (NumPy likewise does not promise correctly rounded results); NaN, +-Inf and signed-zero behaviour is identical. Strided, broadcast and other dtypes keep the per-element `math.*` path. Requires vsl main (see `docs/PAIRED_RELEASES.md`) |
 
 ### Array creation
 

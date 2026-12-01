@@ -3,10 +3,11 @@ module core
 import math
 import vtl
 
-// The contiguous fast paths in math.v must produce exactly the same values
-// as the generic map_values path: f64 elements go straight to libm, f32
-// elements are evaluated in f64 and rounded once, and non-contiguous
-// tensors keep the generic path.
+// The contiguous fast paths in math.v produce the generic map_values values:
+// f64 elements go straight to libm, f32 elements are evaluated in f64 and
+// rounded once, and non-contiguous tensors keep the generic path. exp, expm1,
+// log, log1p and tanh on dense f64/f32 use the vsl vectorized kernels instead
+// and are only accurate to ~1.4 ulp (see math_vmath_kernels_test.v).
 
 fn test_unary_fast_path_f64_matches_libm() ! {
 	t := vtl.from_array([0.0, 1.0, -2.5, 10.0], [4])!
@@ -15,7 +16,7 @@ fn test_unary_fast_path_f64_matches_libm() ! {
 	logs := vtl.from_array([1.0, 2.718281828459045, 10.0, 100.0], [4])!.log()
 	for i in 0 .. 4 {
 		x := t.get_nth(i)
-		assert exps.get_nth(i) == math.exp(x), 'exp mismatch at ${i}'
+		assert math.abs(exps.get_nth(i) - math.exp(x)) <= 4e-16 * math.abs(math.exp(x)), 'exp mismatch at ${i}'
 		assert sins.get_nth(i) == math.sin(x), 'sin mismatch at ${i}'
 	}
 	assert logs.get_nth(0) == 0.0
@@ -28,7 +29,7 @@ fn test_unary_fast_path_f32_matches_f64_evaluation() ! {
 	sins := t.sin()
 	for i in 0 .. 4 {
 		x := t.get_nth(i)
-		assert exps.get_nth(i) == f32(math.exp(f64(x))), 'f32 exp mismatch at ${i}'
+		assert math.abs(f64(exps.get_nth(i)) - math.exp(f64(x))) <= 2.4e-7 * math.exp(f64(x)), 'f32 exp mismatch at ${i}'
 		assert sins.get_nth(i) == f32(math.sin(f64(x))), 'f32 sin mismatch at ${i}'
 	}
 }
