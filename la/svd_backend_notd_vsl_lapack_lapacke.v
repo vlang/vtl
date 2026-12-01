@@ -8,12 +8,15 @@ import vsl.lapack.lapack64
 const dgesvd_min_dimension = 0
 const dgesvd_values_min_dimension = 0
 
-// matrix_svd_f64 uses VSL's pure V dgesvd (Householder bidiagonalization and
-// implicit-shift QR) and falls back to the one-sided Jacobi kernel for tiny
-// problems or when dgesvd reports non-convergence.
+// matrix_svd_f64 uses VSL's pure V dgesdd (divide and conquer), falls back to
+// dgesvd (Householder bidiagonalization and implicit-shift QR) when dgesdd
+// reports non-convergence, and finally to the one-sided Jacobi kernel.
 fn matrix_svd_f64(mut data []f64, rows int, columns int, full bool) !SvdFactors {
 	k := if rows < columns { rows } else { columns }
 	if k >= dgesvd_min_dimension {
+		if factors := matrix_svd_dgesdd(mut data, rows, columns, full) {
+			return factors
+		}
 		if factors := matrix_svd_dgesvd(mut data, rows, columns, full) {
 			return factors
 		}

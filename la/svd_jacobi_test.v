@@ -248,8 +248,19 @@ fn test_jacobi_near_duplicate_singular_values() ! {
 
 // Invariants of the pure V dgesvd route (#729), checked against the Jacobi kernel.
 fn check_dgesvd_route(data []f64, rows int, columns int, full bool) ! {
+	check_svd_driver(data, rows, columns, full, false)!
+	check_svd_driver(data, rows, columns, full, true)!
+}
+
+// check_svd_driver runs the dgesvd (divide == false) or dgesdd (divide == true)
+// route and verifies its invariants against the Jacobi kernel.
+fn check_svd_driver(data []f64, rows int, columns int, full bool, divide bool) ! {
 	mut input := data.clone()
-	fast := matrix_svd_dgesvd(mut input, rows, columns, full)!
+	fast := if divide {
+		matrix_svd_dgesdd(mut input, rows, columns, full)!
+	} else {
+		matrix_svd_dgesvd(mut input, rows, columns, full)!
+	}
 	assert input == data // the route must not modify its input
 	k := if rows < columns { rows } else { columns }
 	jac := matrix_svd_jacobi(data, rows, columns, full)!
@@ -357,6 +368,10 @@ fn test_dgesvd_route_near_duplicate_and_special() ! {
 	check_dgesvd_route(ident, 5, 5, true)!
 	check_dgesvd_route([]f64{len: 20}, 5, 4, true)!
 	mut bad := [1.0, math.nan(), 2.0, 3.0]
+	mut bad_divide := [1.0, math.nan(), 3.0, 4.0]
+	if _ := matrix_svd_dgesdd(mut bad_divide, 2, 2, false) {
+		assert false, 'dgesdd must reject non-finite input'
+	}
 	if _ := matrix_svd_dgesvd(mut bad, 2, 2, false) {
 		assert false
 	}
