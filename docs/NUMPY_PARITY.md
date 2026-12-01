@@ -711,7 +711,7 @@ remaining dimensions as a batch.
 `la.svd` returns U, descending singular values, and V transpose for batched
 real matrices, with NumPy-compatible full and reduced matrix shapes selected by
 `full_matrices` (default `true`). The pure-V path uses VSL's `lapack64.dgesvd` (with a one-sided Jacobi fallback)
-supports rectangular inputs and rejects non-finite values.
+It supports rectangular inputs and rejects non-finite values.
 Build with `-d vsl_lapack_lapacke` to dispatch SVD to the native LAPACKE
 backend; the default build remains dependency-free and uses the pure-V path.
 `la.solve_complex` solves complex128 vector and matrix right-hand sides with
