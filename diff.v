@@ -38,3 +38,29 @@ pub fn diff[T](t &Tensor[T], n int, axis int) !&Tensor[T] {
 	}
 	return result
 }
+
+// ediff1d computes consecutive differences between the elements of a flattened
+// array. Optional `to_begin` and `to_end` slices are prepended and appended to
+// the result, matching NumPy's `numpy.ediff1d`.
+pub fn ediff1d[T](t &Tensor[T], to_begin ?[]T, to_end ?[]T) !&Tensor[T] {
+	flat := t.flatten()!
+	mut diffs := []T{}
+	if flat.size() > 1 {
+		for i in 1 .. flat.size() {
+			diffs << flat.get_nth(i) - flat.get_nth(i - 1)
+		}
+	}
+	mut begin := []T{}
+	if v := to_begin {
+		begin = v.clone()
+	}
+	mut end := []T{}
+	if v := to_end {
+		end = v.clone()
+	}
+	mut output := []T{}
+	output << begin
+	output << diffs
+	output << end
+	return from_1d[T](output)
+}
