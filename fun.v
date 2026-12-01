@@ -28,7 +28,7 @@ pub fn (t &Tensor[T]) map[T](f fn (x T, i []int) T) &Tensor[T] {
 @[direct_array_access]
 pub fn (t &Tensor[T]) map_values[T](f fn (x T) T) &Tensor[T] {
 	if t.is_row_major_contiguous() && t.data.data.len == t.size {
-		mut ret := tensor_like[T](t)
+		mut ret := tensor_like_overwrite[T](t)
 		for i in 0 .. t.size {
 			ret.data.data[i] = f(t.data.data[i])
 		}
@@ -46,7 +46,7 @@ pub fn (t &Tensor[T]) map_values[T](f fn (x T) T) &Tensor[T] {
 pub fn (a &Tensor[T]) map_pair_values[T](b &Tensor[T], f fn (x T, y T) T) !&Tensor[T] {
 	if a.shape == b.shape && a.is_row_major_contiguous() && b.is_row_major_contiguous()
 		&& a.data.data.len == a.size && b.data.data.len == b.size {
-		mut ret := tensor_like[T](a)
+		mut ret := tensor_like_overwrite[T](a)
 		for i in 0 .. a.size {
 			ret.data.data[i] = f(a.data.data[i], b.data.data[i])
 		}

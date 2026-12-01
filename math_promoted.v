@@ -414,7 +414,8 @@ fn unary_real_ufunc_promoted[R, T](t &Tensor[T], operation fn (f64) f64) !&Tenso
 		return error('output dtype ${dtype_of[R]()} does not match unary math result dtype ${expected_dtype}')
 	}
 
-	mut result := empty[R](t.shape, memory: .row_major)
+	// Every element is written below, so skip the zero fill.
+	mut result := empty_uninitialized_float[R](t.shape, memory: .row_major)
 	for index in 0 .. t.size {
 		value := cast_promoted_value[T, R](t.get_nth[T](index))
 		result.data.data[index] = R(operation(f64(value)))

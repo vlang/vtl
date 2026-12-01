@@ -87,6 +87,32 @@ fn empty_uninitialized_float[T](shape []int, params TensorData) &Tensor[T] {
 	}
 }
 
+// tensor_like_overwrite is tensor_like for callers that overwrite every element
+// before the tensor is exposed. Plain numeric element types skip the zero fill:
+// the buffer is still an ordinary GC-managed V array, and V allocates arrays of
+// pointer-free elements as no-scan memory, so the collector never scans it.
+// Other element types (bool, strings, structs) keep the zeroed tensor_like path.
+fn tensor_like_overwrite[T](t &Tensor[T]) &Tensor[T] {
+	$if T is $int || T is $float {
+		len := t.data.data.len
+		mut values := []T{cap: len}
+		unsafe {
+			values.len = len
+		}
+		return &Tensor[T]{
+			shape:   t.shape.clone()
+			strides: t.strides.clone()
+			memory:  t.memory
+			size:    t.size
+			data:    &storage.CpuStorage[T]{
+				data: values
+			}
+		}
+	} $else {
+		return tensor_like[T](t)
+	}
+}
+
 // tensor_like returns a new tensor created with similar storage properties
 // as the Tensor t
 pub fn tensor_like[T](t &Tensor[T]) &Tensor[T] {
