@@ -201,7 +201,8 @@ systemd-run --user --scope --quiet --working-directory=/home/ulisesjcf/.vmodules
 batches up to 16 test files into one compile (`test_batch`), and that single V frontend process
 reaches 1.3-2 GiB RSS, so the cap's OOM killer ends the run (rc=143, ~11 s). `-no-parallel` does
 not affect batching. Prefix the command with `VTEST_NO_BATCH=1` (or `VTEST_BATCH_SIZE=1`) to
-compile one file at a time inside the cap (verified: 20/21 `nn/models` and 22/26 `nn/layers` files passed well past the old 11 s kill point); do not raise the cap.
+compile one file at a time inside the cap (verified: 20/21 `nn/models` and 22/26 `nn/layers`
+files passed well past the old 11 s kill point); do not raise the cap.
 
 **Public docs rule:** Every `pub fn|struct|interface|enum|type|const` outside `examples/**`,
 `benchmarks/**`, `**/*_test.v`, `**/spv*.v`, `**/_cfun*.v`, `**/_ctypes*.v`, and `**/*.c.v` MUST
