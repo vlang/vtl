@@ -24,8 +24,10 @@ dispatch.
 
 VTL main uses the vectorized array kernels added in vsl 59ffeb00
 (`vsl.float.float64` / `vsl.float.float32`: `exp_unitary_to`, `expm1_unitary_to`,
-`log_unitary_to`, `log1p_unitary_to`, `tanh_unitary_to`, `sigmoid_unitary_to`).
+`log_unitary_to`, `log1p_unitary_to`, `tanh_unitary_to`, `sigmoid_unitary_to`) and, since vsl f82e0e78,
+the AVX2 contiguous reductions (`minmax_unitary`, `argmin_unitary`, `argmax_unitary`,
+`sum_unitary`).
 The `v.mod` pin `vsl@v0.2.0-beta.3` predates them, so a user who installs VTL
 main against that VSL tag fails to compile. Development CI builds against VSL
 main and is unaffected. The next paired release must bump the VTL `version` and
-the `vsl@...` dependency together to a VSL tag that contains 59ffeb00.
+the `vsl@...` dependency together to a VSL tag that contains f82e0e78 (which also contains 59ffeb00).

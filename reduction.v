@@ -214,6 +214,33 @@ fn arg_extrema_axis_contiguous[T](t &Tensor[T], na int, mut result &Tensor[int],
 		for i in 0 .. rank {
 			base += outer[i] * in_strides[i]
 		}
+		if axis_stride == 1 {
+			// Innermost axis: each line is a dense slice, use the vsl kernel.
+			fast_at, fast_ok := fast_arg_extreme[T](t.data.data[base..base + axis_size], maximum)
+			if fast_ok {
+				mut fast_out := 0
+				for i in 0 .. rank {
+					fast_out += outer[i] * out_strides[i]
+				}
+				result.set_nth(fast_out, fast_at)
+				mut fast_done := true
+				for i := rank - 1; i >= 0; i-- {
+					if i == na {
+						continue
+					}
+					outer[i]++
+					if outer[i] < shape[i] {
+						fast_done = false
+						break
+					}
+					outer[i] = 0
+				}
+				if fast_done {
+					break
+				}
+				continue
+			}
+		}
 		mut best_arg := 0
 		mut best_val := t.data.data[base]
 		mut best_is_nan := math.is_nan(f64(best_val))
@@ -404,6 +431,33 @@ fn extrema_axis_contiguous[T](t &Tensor[T], axis_index int, maximum bool, mut re
 		mut base := 0
 		for i in 0 .. rank {
 			base += outer[i] * in_strides[i]
+		}
+		if axis_stride == 1 {
+			// Innermost axis: dense line, value read back at the arg index.
+			fast_at, fast_ok := fast_arg_extreme[T](t.data.data[base..base + axis_size], maximum)
+			if fast_ok {
+				mut fast_out := 0
+				for i in 0 .. rank {
+					fast_out += outer[i] * out_strides[i]
+				}
+				result.set_nth(fast_out, t.data.data[base + fast_at])
+				mut fast_done := true
+				for i := rank - 1; i >= 0; i-- {
+					if i == axis_index {
+						continue
+					}
+					outer[i]++
+					if outer[i] < shape[i] {
+						fast_done = false
+						break
+					}
+					outer[i] = 0
+				}
+				if fast_done {
+					break
+				}
+				continue
+			}
 		}
 		mut best_value := t.data.data[base]
 		mut best_is_nan := value_is_nan[T](best_value)
@@ -601,6 +655,12 @@ pub fn (t &Tensor[T]) argmax_flat[T]() !int {
 	if t.size == 0 {
 		return error('argmax_flat: cannot reduce an empty tensor')
 	}
+	if t.is_row_major_contiguous() && t.data.data.len == t.size {
+		fast_at, fast_ok := fast_arg_extreme[T](t.data.data, true)
+		if fast_ok {
+			return fast_at
+		}
+	}
 	mut best_index := 0
 	mut best_value := t.get_nth(0)
 	if math.is_nan(f64(best_value)) {
@@ -624,6 +684,12 @@ pub fn (t &Tensor[T]) argmax_flat[T]() !int {
 pub fn (t &Tensor[T]) argmin_flat[T]() !int {
 	if t.size == 0 {
 		return error('argmin_flat: cannot reduce an empty tensor')
+	}
+	if t.is_row_major_contiguous() && t.data.data.len == t.size {
+		fast_at, fast_ok := fast_arg_extreme[T](t.data.data, false)
+		if fast_ok {
+			return fast_at
+		}
 	}
 	mut best_index := 0
 	mut best_value := t.get_nth(0)

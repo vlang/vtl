@@ -217,6 +217,10 @@ fn ptp_contiguous_minmax_f64(values []f64) (f64, f64, bool) {
 
 @[inline]
 fn ptp_contiguous_f32(values []f32) f32 {
+	fast_min, fast_max, fast_ok := fast_minmax[f32](values)
+	if fast_ok {
+		return fast_max - fast_min
+	}
 	minimum, maximum, contains_nan := ptp_contiguous_minmax_f32(values)
 	if contains_nan {
 		return f32(math.nan())
@@ -226,6 +230,10 @@ fn ptp_contiguous_f32(values []f32) f32 {
 
 @[inline]
 fn ptp_contiguous_f64(values []f64) f64 {
+	fast_min, fast_max, fast_ok := fast_minmax[f64](values)
+	if fast_ok {
+		return fast_max - fast_min
+	}
 	minimum, maximum, contains_nan := ptp_contiguous_minmax_f64(values)
 	if contains_nan {
 		return math.nan()
@@ -235,6 +243,10 @@ fn ptp_contiguous_f64(values []f64) f64 {
 
 @[direct_array_access]
 fn ptp_contiguous_minmax[T](values []T) (T, T, bool) {
+	fast_min, fast_max, fast_ok := fast_minmax[T](values)
+	if fast_ok {
+		return fast_min, fast_max, fast_min != fast_min
+	}
 	$if T is f32 {
 		minimum, maximum, contains_nan := ptp_contiguous_minmax_f32(values)
 		return T(minimum), T(maximum), contains_nan

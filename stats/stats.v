@@ -67,6 +67,10 @@ pub:
 pub fn sum[T](t &vtl.Tensor[T]) T {
 	if is_flat_tensor_storage(t) {
 		data := t.data.data
+		fast_total, fast_ok := fast_sum[T](data)
+		if fast_ok {
+			return fast_total
+		}
 		mut total0 := sum_identity[T]()
 		mut total1 := sum_identity[T]()
 		mut total2 := sum_identity[T]()
@@ -709,6 +713,10 @@ fn stats_is_dense[T](t &vtl.Tensor[T]) bool {
 // position. The first NaN encountered wins, matching the strided path.
 @[direct_array_access]
 fn extreme_with_index_slice[T](values []T, want_max bool) (T, int) {
+	fast_at, fast_ok := fast_arg_extreme[T](values, want_max)
+	if fast_ok {
+		return values[fast_at], fast_at
+	}
 	mut best := values[0]
 	mut best_at := 0
 	$if T is $float {
@@ -748,6 +756,11 @@ fn extreme_with_index_slice[T](values []T, want_max bool) (T, int) {
 
 @[direct_array_access]
 fn minmax_with_indices_slice[T](values []T) (T, T, int, int) {
+	min_fast_at, min_fast_ok := fast_arg_extreme[T](values, false)
+	if min_fast_ok {
+		max_fast_at, _ := fast_arg_extreme[T](values, true)
+		return values[min_fast_at], values[max_fast_at], min_fast_at, max_fast_at
+	}
 	mut min_value := values[0]
 	mut max_value := min_value
 	mut min_at := 0

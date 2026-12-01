@@ -161,7 +161,8 @@ archive/checkpoint entry paths against path traversal (`..` and absolute paths).
 ---
 
 > Dependency note: VTL main requires VSL main (kernels from vsl 59ffeb00 used by
-> `elementwise_fast.v`); `v.mod` still pins `vsl@v0.2.0-beta.3` until the next
+> `elementwise_fast.v`, and the AVX2 contiguous reductions from vsl f82e0e78 used by
+> `stats/reduce_fast.v` and `reduction_fast.v`); `v.mod` still pins `vsl@v0.2.0-beta.3` until the next
 > paired release bumps both (see `docs/PAIRED_RELEASES.md`).
 
 ## 5. Mandatory Local Verification & Resource Caps
