@@ -36,7 +36,7 @@
 						<div class="info">
 							<div class="module">vtl</div>
 							<div class="toggle-version-container">
-								<span>0.2.0-beta.2 </span>
+								<span>0.2.0-beta.3 </span>
 								<div
 									id="dark-mode-toggle"
 									role="switch"
@@ -91,6 +91,9 @@
 </li>
 <li class="open">
 <div class="menu-row"><a href="./fft.html">fft</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./graph.html">graph</a></div>
 </li>
 <li class="open">
 <div class="menu-row"><a href="./la.html">la</a></div>
@@ -161,6 +164,7 @@
 <ul>
 <li><code>sparse.from_coo[T](shape, rows, cols, values)</code> validates a 2-D shape and every coordinate, then copies the arrays into a <code>CooTensor[T]</code>.</li>
 <li><code>sparse.from_dense[T](dense)</code> extracts non-zero coordinates from a 2-D dense tensor.</li>
+<li><code>sparse.csr_from_dense[T](dense)</code> and <code>sparse.from_coo_arrays[T](shape, rows, cols, values)</code> build a validated <code>CsrTensor[T]</code> (<code>row_ptr</code>, <code>col_idx</code>, <code>values</code>).</li>
 <li><code>CooTensor.nnz()</code> reports the stored coordinate count.</li>
 <li><code>CooTensor.to_dense()</code> expands to a dense row-major tensor; values at the same coordinate are summed in insertion order.</li>
 <li><code>CooTensor.coalesce()</code> sorts coordinates by row/column and sums duplicates.</li></ul>
@@ -173,6 +177,14 @@
 
 </section>
 
+		<section id="csr_from_dense" class="doc-node">
+			<div class="title"><h2>fn csr_from_dense <a href="#csr_from_dense">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/sparse/csr.v#L17"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">csr_from_dense</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">(</span>dense <span class="token operator">&amp;</span><span class="token module_">vtl</span><span class="token punctuation">.</span><span class="token type_name">Tensor</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">CsrTensor</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span></code></pre>
+<p>csr_from_dense builds a CSR tensor from a 2-D dense tensor, skipping zeros.</p>
+
+</section>
+
 		<section id="from_coo" class="doc-node">
 			<div class="title"><h2>fn from_coo <a href="#from_coo">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/sparse/coo.v#L23"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -181,11 +193,27 @@
 
 </section>
 
+		<section id="from_coo_arrays" class="doc-node">
+			<div class="title"><h2>fn from_coo_arrays <a href="#from_coo_arrays">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/sparse/csr.v#L35"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">from_coo_arrays</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">(</span>shape <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span><span class="token punctuation">,</span> rows <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span><span class="token punctuation">,</span> cols <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span><span class="token punctuation">,</span> values <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token type_name">T</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">CsrTensor</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span></code></pre>
+<p>from_coo_arrays builds a CSR tensor from parallel COO arrays. Duplicate coordinates are summed; explicit zeros are retained.</p>
+
+</section>
+
 		<section id="from_dense" class="doc-node">
 			<div class="title"><h2>fn from_dense <a href="#from_dense">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/sparse/coo.v#L50"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">from_dense</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">(</span>dense <span class="token operator">&amp;</span><span class="token module_">vtl</span><span class="token punctuation">.</span><span class="token type_name">Tensor</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">CooTensor</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span></code></pre>
 <p>from_dense extracts the non-zero coordinates of a 2-D dense tensor.</p>
+
+</section>
+
+		<section id="validate" class="doc-node">
+			<div class="title"><h2>fn validate <a href="#validate">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/sparse/csr.v#L110"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">validate</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">(</span>t <span class="token operator">&amp;</span><span class="token type_name">CsrTensor</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>validate checks all CSR invariants: shape, pointer monotonicity, column bounds and ordering, and storage lengths.</p>
 
 </section>
 
@@ -213,6 +241,22 @@
 
 </section>
 
+		<section id="CsrTensor[T].nnz" class="doc-node">
+			<div class="title"><h2>fn (CsrTensor[T]) nnz <a href="#CsrTensor[T].nnz">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/sparse/csr.v#L144"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>t <span class="token operator">&amp;</span><span class="token type_name">CsrTensor</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token function">nnz</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>nnz reports the number of stored values.</p>
+
+</section>
+
+		<section id="CsrTensor[T].to_dense" class="doc-node">
+			<div class="title"><h2>fn (CsrTensor[T]) to_dense <a href="#CsrTensor[T].to_dense">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/sparse/csr.v#L149"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>t <span class="token operator">&amp;</span><span class="token type_name">CsrTensor</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token function">to_dense</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token module_">vtl</span><span class="token punctuation">.</span><span class="token type_name">Tensor</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span></code></pre>
+<p>to_dense expands the CSR tensor into a dense row-major tensor.</p>
+
+</section>
+
 		<section id="CooTensor" class="doc-node">
 			<div class="title"><h2>struct CooTensor <a href="#CooTensor">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/sparse/coo.v#L14"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -227,14 +271,37 @@
 
 </section>
 
+		<section id="CsrTensor" class="doc-node">
+			<div class="title"><h2>struct CsrTensor <a href="#CsrTensor">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/sparse/csr.v#L8"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">CsrTensor</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	shape   <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span>
+	row_ptr <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span>
+	col_idx <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span>
+	values  <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token type_name">T</span>
+<span class="token punctuation">}</span></code></pre>
+<p>CsrTensor is a two-dimensional sparse tensor in compressed sparse row format. <code>row_ptr</code> has <code>rows + 1</code> entries; row i owns entries <code>[row_ptr[i], row_ptr[i + 1])</code>. Columns within a row are sorted and unique.</p>
 
-						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 19:59:26</div>
+</section>
+
+
+						<div class="footer">Powered by vdoc. Generated on: 1 Dec 2026 05:02:13</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_sparse">README</a></li>
+<li class="open"><a href="#csr_from_dense">fn csr_from_dense</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#from_coo">fn from_coo</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#from_coo_arrays">fn from_coo_arrays</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#from_dense">fn from_dense</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#validate">fn validate</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#CooTensor[T].nnz">type CooTensor[T]</a>        <ul>
@@ -243,7 +310,15 @@
 <li><a href="#CooTensor[T].coalesce">fn coalesce</a></li>
 </ul>
 </li>
+<li class="open"><a href="#CsrTensor[T].nnz">type CsrTensor[T]</a>        <ul>
+<li><a href="#CsrTensor[T].nnz">fn nnz</a></li>
+<li><a href="#CsrTensor[T].to_dense">fn to_dense</a></li>
+</ul>
+</li>
 <li class="open"><a href="#CooTensor">struct CooTensor</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#CsrTensor">struct CsrTensor</a>        <ul>
 </ul>
 </li>
 </ul></div>

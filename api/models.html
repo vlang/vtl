@@ -36,7 +36,7 @@
 						<div class="info">
 							<div class="module">vtl</div>
 							<div class="toggle-version-container">
-								<span>0.2.0-beta.2 </span>
+								<span>0.2.0-beta.3 </span>
 								<div
 									id="dark-mode-toggle"
 									role="switch"
@@ -91,6 +91,9 @@
 </li>
 <li class="open">
 <div class="menu-row"><a href="./fft.html">fft</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./graph.html">graph</a></div>
 </li>
 <li class="open">
 <div class="menu-row"><a href="./la.html">la</a></div>
@@ -170,6 +173,7 @@ model<span class="token punctuation">.</span><span class="token function">linear
 model<span class="token punctuation">.</span><span class="token function">mse_loss</span><span class="token punctuation">(</span><span class="token punctuation">)</span></code></pre>
 <p>Use <code>forward</code> for inference and the model's loss/backpropagation methods for training; consult <a href="https://github.com/vlang/vtl/blob/master/nn/models/sequential.v"><code>sequential.v</code></a> for exact method signatures.</p>
 <p><code>save(path)</code> writes model weights. <code>save_checkpoint(path, epoch, loss)</code> also stores epoch/loss metadata; <code>load_weights(path)</code> loads into an already-built compatible model and <code>Sequential.load_checkpoint[T](path)</code> reads checkpoint metadata. Registered custom-module parameters and buffers are stored by name and restored into the prebuilt module graph; callback code itself is not serialized. For resumable Adam training, build the optimizer with the model's parameters and use <code>save_training_checkpoint(path, epoch, loss, optimizer)</code>; restore into a compatible model and a built Adam optimizer with <code>load_training_checkpoint(path, mut optimizer)</code>. This stores Adam's scalar configuration and first/second moments alongside model weights and metadata. For SGD with momentum, use <code>save_sgd_training_checkpoint</code> and <code>load_sgd_training_checkpoint</code>; these store the scalar configuration, momentum buffers, and first-step initialization state. For AdamW, use <code>save_adamw_training_checkpoint</code> and <code>load_adamw_training_checkpoint</code> to store its scalar configuration and first/second moments. For RMSProp, use <code>save_rmsprop_training_checkpoint</code> and <code>load_rmsprop_training_checkpoint</code>; these store its scalar configuration and squared-gradient buffers. For AdaGrad, use <code>save_adagrad_training_checkpoint</code> and <code>load_adagrad_training_checkpoint</code>; these store its scalar configuration and accumulated squared gradients. For NAdam and RAdam, use the corresponding <code>save_nadam_training_checkpoint</code> / <code>load_nadam_training_checkpoint</code> and <code>save_radam_training_checkpoint</code> / <code>load_radam_training_checkpoint</code> methods; these persist the step schedule, scalar configuration, and both moments. The custom optimizer types, device remapping, and cross-version migration are not supported by this API yet. The JSON format has version <code>1.0</code>, ordered layer definitions, per-layer weight maps, optimizer metadata, and checkpoint metadata; tensor weights are base64 encoded. Loading rejects a version mismatch.</p>
+<p>For portable <code>.npy</code> weight bundles, use <code>models.export_portable_weights(model, directory)</code> and <code>models.load_portable_weights(mut model, manifest_path)</code>; the JSON manifest is read and validated by <code>models.read_portable_manifest(path)</code>, and each <code>.npy</code> entry path must stay inside the bundle directory. Only trainable parameters from <code>layer.variables()</code> are exported; non-trainable buffers such as BatchNorm running mean/variance are not included. This is a weight-only format, separate from the JSON+base64 checkpoint and inference-checkpoint APIs below.</p>
 <p>For versioned, inference-only CPU weights, use <code>save_inference_checkpoint(path)</code> and <code>load_inference_checkpoint(path)</code> on a prebuilt <code>Sequential</code>. This separate data-only JSON format currently supports f32/f64 <code>input</code>, <code>linear</code>, and <code>relu</code> layers and validates architecture, dtype, shapes, and finite values before loading. It does not store optimizer state or support training resume; see the <a href="https://github.com/vlang/vtl/blob/master/docs/TUTORIAL_INFERENCE_CHECKPOINT.md">inference checkpoint guide</a>.</p>
 <pre><code class="language-v"><span class="token keyword">import</span> <span class="token module_">vtl</span><span class="token punctuation">.</span><span class="token module_">nn</span><span class="token punctuation">.</span><span class="token module_">models</span>
 <span class="token keyword">import</span> <span class="token module_">vtl</span><span class="token punctuation">.</span><span class="token module_">nn</span><span class="token punctuation">.</span><span class="token module_">optimizers</span>
@@ -188,6 +192,46 @@ resumed<span class="token punctuation">.</span><span class="token function">line
 resumed_optimizer<span class="token punctuation">.</span><span class="token function">build_params</span><span class="token punctuation">(</span>resumed<span class="token punctuation">.</span>info<span class="token punctuation">.</span>layers<span class="token punctuation">)</span>
 epoch<span class="token punctuation">,</span> loss <span class="token operator">:=</span> resumed<span class="token punctuation">.</span><span class="token function">load_training_checkpoint</span><span class="token punctuation">(</span><span class="token string">'training.json'</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> resumed_optimizer<span class="token punctuation">)</span><span class="token operator">!</span></code></pre>
 <p>Start with the <a href="https://github.com/vlang/vtl/blob/master/docs/TUTORIAL_NEURAL_NETWORKS.md">neural-network tutorial</a>.</p>
+
+</section>
+
+		<section id="export_portable_weights" class="doc-node">
+			<div class="title"><h2>fn export_portable_weights <a href="#export_portable_weights">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/nn/models/portable_weights.v#L51"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">export_portable_weights</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">(</span>nn <span class="token operator">&amp;</span><span class="token type_name">Sequential</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">,</span> directory <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">PortableManifest</span></code></pre>
+<p>export_portable_weights writes every Sequential parameter as a <code>.npy</code> file plus a JSON manifest. Paths inside the manifest are relative to <code>directory</code>. Only trainable parameters reported by <code>layer.variables()</code> are exported; non-trainable buffers such as BatchNorm running statistics are not included.</p>
+
+</section>
+
+		<section id="load_portable_weights" class="doc-node">
+			<div class="title"><h2>fn load_portable_weights <a href="#load_portable_weights">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/nn/models/portable_weights.v#L122"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">load_portable_weights</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">(</span><span class="token keyword">mut</span> nn <span class="token type_name">Sequential</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">,</span> manifest_path <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>load_portable_weights restores parameters into an already-constructed Sequential model. Architecture, dtype, file count, entry path confinement, and each shape are validated before values are copied.</p>
+
+</section>
+
+		<section id="migrate_checkpoint" class="doc-node">
+			<div class="title"><h2>fn migrate_checkpoint <a href="#migrate_checkpoint">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/nn/models/checkpoint_migration.v#L32"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">migrate_checkpoint</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">u8</span><span class="token punctuation">,</span> target_version <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">MigrationResult</span></code></pre>
+<p>migrate_checkpoint upgrades a legacy inference checkpoint to the current schema. Version 0 payloads omit <code>format</code>/<code>version</code> and use <code>data</code> for parameter values; they are upgraded to version 1 by renaming that field and adding the version metadata. Unknown or newer versions fail closed.</p>
+
+</section>
+
+		<section id="parse_map_location" class="doc-node">
+			<div class="title"><h2>fn parse_map_location <a href="#parse_map_location">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/nn/models/checkpoint_migration.v#L21"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">parse_map_location</span><span class="token punctuation">(</span>text <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">MapLocation</span></code></pre>
+<p>parse_map_location accepts only <code>cpu</code> and rejects accelerator locations.</p>
+
+</section>
+
+		<section id="read_portable_manifest" class="doc-node">
+			<div class="title"><h2>fn read_portable_manifest <a href="#read_portable_manifest">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/nn/models/portable_weights.v#L104"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">read_portable_manifest</span><span class="token punctuation">(</span>path <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">PortableManifest</span></code></pre>
+<p>read_portable_manifest validates a portable weights manifest before any file is read.</p>
 
 </section>
 
@@ -236,6 +280,14 @@ epoch<span class="token punctuation">,</span> loss <span class="token operator">
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">validate_model_compatibility</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">(</span>saved_path <span class="token builtin">string</span><span class="token punctuation">,</span> model_layers <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token module_">types</span><span class="token punctuation">.</span><span class="token type_name">Layer</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">bool</span></code></pre>
 <p>validate_model_compatibility checks if a saved model is compatible with the given layers. Returns an error with details if incompatible.</p>
+
+</section>
+
+		<section id="MapLocation.from" class="doc-node">
+			<div class="title"><h2>fn MapLocation.from <a href="#MapLocation.from">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/nn/models/checkpoint_migration.v#L16"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token type_name">MapLocation</span><span class="token punctuation">.</span><span class="token function">from</span><span class="token punctuation">[</span><span class="token type_name">W</span><span class="token punctuation">]</span><span class="token punctuation">(</span>input <span class="token type_name">W</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">MapLocation</span></code></pre>
+<p>from returns the <code>MapLocation</code> value of an integer or of a field name, or an error if there is none.</p>
 
 </section>
 
@@ -725,6 +777,22 @@ epoch<span class="token punctuation">,</span> loss <span class="token operator">
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> nn <span class="token type_name">Sequential</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token function">load_inference_checkpoint</span><span class="token punctuation">(</span>path <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
 <p>load_inference_checkpoint validates a versioned CPU inference checkpoint against this already-constructed Sequential model before copying any weights.</p>
+
+</section>
+
+		<section id="Sequential[T].load_inference_checkpoint_with_location" class="doc-node">
+			<div class="title"><h2>fn (Sequential[T]) load_inference_checkpoint_with_location <a href="#Sequential[T].load_inference_checkpoint_with_location">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/nn/models/inference_checkpoint.v#L181"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> nn <span class="token type_name">Sequential</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token function">load_inference_checkpoint_with_location</span><span class="token punctuation">(</span>path <span class="token builtin">string</span><span class="token punctuation">,</span> location <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>load_inference_checkpoint_with_location validates the requested map target before reading the checkpoint file. Accelerator locations fail explicitly.</p>
+
+</section>
+
+		<section id="Sequential[T].load_inference_checkpoint_bytes" class="doc-node">
+			<div class="title"><h2>fn (Sequential[T]) load_inference_checkpoint_bytes <a href="#Sequential[T].load_inference_checkpoint_bytes">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/nn/models/inference_checkpoint.v#L190"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> nn <span class="token type_name">Sequential</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token function">load_inference_checkpoint_bytes</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">u8</span><span class="token punctuation">,</span> location <span class="token type_name">MapLocation</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>load_inference_checkpoint_bytes applies checkpoint migration to an in-memory payload, so callers can load legacy checkpoints without writing a temporary file. The map target is checked at the real load boundary.</p>
 
 </section>
 
@@ -1382,6 +1450,30 @@ epoch<span class="token punctuation">,</span> loss <span class="token operator">
 
 </section>
 
+		<section id="MapLocation" class="doc-node">
+			<div class="title"><h2>enum MapLocation <a href="#MapLocation">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/nn/models/checkpoint_migration.v#L16"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">enum</span> <span class="token type_name">MapLocation</span> <span class="token punctuation">{</span>
+	cpu
+<span class="token punctuation">}</span></code></pre>
+<p>MapLocation is the supported checkpoint target. Device remapping is not available yet, so non-CPU locations must fail explicitly.</p>
+
+</section>
+
+		<section id="MigrationResult" class="doc-node">
+			<div class="title"><h2>struct MigrationResult <a href="#MigrationResult">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/nn/models/checkpoint_migration.v#L6"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">MigrationResult</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	from_version <span class="token builtin">int</span>
+	to_version   <span class="token builtin">int</span>
+	data         <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">u8</span>
+	applied      <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">string</span>
+<span class="token punctuation">}</span></code></pre>
+<p>MigrationResult describes an upgraded checkpoint payload.</p>
+
+</section>
+
 		<section id="ModelMetadata" class="doc-node">
 			<div class="title"><h2>struct ModelMetadata <a href="#ModelMetadata">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/nn/models/serialization.v#L25"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -1393,6 +1485,38 @@ epoch<span class="token punctuation">,</span> loss <span class="token operator">
 	version  <span class="token builtin">string</span> <span class="token operator">=</span> model_version
 <span class="token punctuation">}</span></code></pre>
 <p>ModelMetadata stores training metadata for checkpoints.</p>
+
+</section>
+
+		<section id="PortableManifest" class="doc-node">
+			<div class="title"><h2>struct PortableManifest <a href="#PortableManifest">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/nn/models/portable_weights.v#L26"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">PortableManifest</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	format      <span class="token builtin">string</span> <span class="token operator">=</span> portable_weights_format
+	model       <span class="token builtin">string</span> <span class="token operator">=</span> <span class="token string">'Sequential'</span>
+	dtype       <span class="token builtin">string</span>
+	layer_types <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">string</span>
+<span class="token keyword">pub</span> <span class="token keyword">mut</span><span class="token punctuation">:</span>
+	version <span class="token builtin">string</span> <span class="token operator">=</span> portable_weights_version
+	weights <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token type_name">PortableWeight</span>
+<span class="token punctuation">}</span></code></pre>
+<p>PortableManifest is the data-only manifest for a directory of <code>.npy</code> parameter files. It is intentionally independent of the VTL checkpoint format so Python/NumPy tooling can reconstruct the same weights.</p>
+
+</section>
+
+		<section id="PortableWeight" class="doc-node">
+			<div class="title"><h2>struct PortableWeight <a href="#PortableWeight">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/nn/models/portable_weights.v#L14"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">PortableWeight</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	name  <span class="token builtin">string</span>
+	file  <span class="token builtin">string</span>
+	dtype <span class="token builtin">string</span>
+<span class="token keyword">pub</span> <span class="token keyword">mut</span><span class="token punctuation">:</span>
+	shape <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span>
+<span class="token punctuation">}</span></code></pre>
+<p>PortableWeight describes one exported parameter file.</p>
 
 </section>
 
@@ -1442,9 +1566,24 @@ epoch<span class="token punctuation">,</span> loss <span class="token operator">
 </section>
 
 
-						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 19:59:26</div>
+						<div class="footer">Powered by vdoc. Generated on: 1 Dec 2026 05:02:12</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_models">README</a></li>
+<li class="open"><a href="#export_portable_weights">fn export_portable_weights</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#load_portable_weights">fn load_portable_weights</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#migrate_checkpoint">fn migrate_checkpoint</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#parse_map_location">fn parse_map_location</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#read_portable_manifest">fn read_portable_manifest</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#sequential">fn sequential</a>        <ul>
 </ul>
 </li>
@@ -1461,6 +1600,9 @@ epoch<span class="token punctuation">,</span> loss <span class="token operator">
 </ul>
 </li>
 <li class="open"><a href="#validate_model_compatibility">fn validate_model_compatibility</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#MapLocation.from">fn MapLocation.from</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#Sequential.load_checkpoint">fn Sequential.load_checkpoint</a>        <ul>
@@ -1530,6 +1672,8 @@ epoch<span class="token punctuation">,</span> loss <span class="token operator">
 <li class="open"><a href="#Sequential[T].save_inference_checkpoint">type Sequential[T]</a>        <ul>
 <li><a href="#Sequential[T].save_inference_checkpoint">fn save_inference_checkpoint</a></li>
 <li><a href="#Sequential[T].load_inference_checkpoint">fn load_inference_checkpoint</a></li>
+<li><a href="#Sequential[T].load_inference_checkpoint_with_location">fn load_inference_checkpoint_with_location</a></li>
+<li><a href="#Sequential[T].load_inference_checkpoint_bytes">fn load_inference_checkpoint_bytes</a></li>
 <li><a href="#Sequential[T].input">fn input</a></li>
 <li><a href="#Sequential[T].linear">fn linear</a></li>
 <li><a href="#Sequential[T].maxpool2d">fn maxpool2d</a></li>
@@ -1615,7 +1759,19 @@ epoch<span class="token punctuation">,</span> loss <span class="token operator">
 <li><a href="#Sequential[f32].forward_vulkan_inference">fn forward_vulkan_inference</a></li>
 </ul>
 </li>
+<li class="open"><a href="#MapLocation">enum MapLocation</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#MigrationResult">struct MigrationResult</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#ModelMetadata">struct ModelMetadata</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#PortableManifest">struct PortableManifest</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#PortableWeight">struct PortableWeight</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#Sequential">struct Sequential</a>        <ul>

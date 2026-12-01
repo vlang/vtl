@@ -36,7 +36,7 @@
 						<div class="info">
 							<div class="module">vtl</div>
 							<div class="toggle-version-container">
-								<span>0.2.0-beta.2 </span>
+								<span>0.2.0-beta.3 </span>
 								<div
 									id="dark-mode-toggle"
 									role="switch"
@@ -91,6 +91,9 @@
 </li>
 <li class="open">
 <div class="menu-row"><a href="./fft.html">fft</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./graph.html">graph</a></div>
 </li>
 <li class="open">
 <div class="menu-row"><a href="./la.html">la</a></div>
@@ -372,6 +375,13 @@ opt<span class="token punctuation">.</span><span class="token function">update</
 </tr>
 </tbody>
 </table>
+<h2 id="device-naming">Device naming</h2>
+<p>Device families and ordinals live in the root <code>vtl</code> module, beside tensors and dtypes: <code>vtl.parse_device('cuda:0')!</code> returns a <code>DeviceRef</code> with private, validated fields and accessors (<code>family()</code>, <code>ordinal()</code>, <code>has_explicit_ordinal()</code>, <code>name()</code>). <code>compiled()</code> reports whether the build includes that backend using the same flags as tensor transfer paths (<code>-d cuda</code>, <code>-d vulkan</code>, <code>-d vcl</code> for OpenCL/VCL). <code>ensure_available()</code> also checks the runtime device count, so an out-of-range ordinal such as <code>cuda:99</code> is rejected.</p>
+<pre><code class="language-v"><span class="token keyword">import</span> <span class="token module_">vtl</span>
+
+device <span class="token operator">:=</span> <span class="token module_">vtl</span><span class="token punctuation">.</span><span class="token function">parse_device</span><span class="token punctuation">(</span><span class="token string">'cuda:0'</span><span class="token punctuation">)</span><span class="token operator">!</span>
+device<span class="token punctuation">.</span><span class="token function">ensure_available</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">!</span>
+<span class="token function">println</span><span class="token punctuation">(</span>device<span class="token punctuation">.</span><span class="token function">name</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span></code></pre>
 <h2 id="installation">Installation</h2>
 <p>VTL uses <a href="https://github.com/vlang/vsl">VSL</a> for linear algebra. The core <code>vtl</code> module works without optional system BLAS/LAPACK, but LA features need VSL.</p>
 <p>Follow <a href="https://github.com/vlang/vsl#install-vsl-locally">VSL install instructions</a>, then:</p>
@@ -507,7 +517,7 @@ systemd-run --user --scope --property=MemoryMax=4G --property=MemorySwapMax=0 \
 </section>
 
 
-						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 19:59:26</div>
+						<div class="footer">Powered by vdoc. Generated on: 1 Dec 2026 05:02:12</div>
 					</div>
 					
 				</div>

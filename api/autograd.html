@@ -36,7 +36,7 @@
 						<div class="info">
 							<div class="module">vtl</div>
 							<div class="toggle-version-container">
-								<span>0.2.0-beta.2 </span>
+								<span>0.2.0-beta.3 </span>
 								<div
 									id="dark-mode-toggle"
 									role="switch"
@@ -91,6 +91,9 @@
 </li>
 <li class="open">
 <div class="menu-row"><a href="./fft.html">fft</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./graph.html">graph</a></div>
 </li>
 <li class="open">
 <div class="menu-row"><a href="./la.html">la</a></div>
@@ -307,6 +310,23 @@ matches <span class="token operator">:=</span> <span class="token module_">autog
 
 </section>
 
+		<section id="jacobian" class="doc-node">
+			<div class="title"><h2>fn jacobian <a href="#jacobian">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/autograd/functional_jacobian.v#L36"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">jacobian</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">(</span>f <span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token operator">&amp;</span><span class="token type_name">Variable</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token type_name">Variable</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">,</span> input <span class="token operator">&amp;</span><span class="token type_name">Variable</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token module_">vtl</span><span class="token punctuation">.</span><span class="token type_name">Tensor</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span></code></pre>
+<p>jacobian computes the analytic Jacobian of a differentiable tensor function. Row j holds the gradient of output element j with respect to all input elements, so the result has shape output_shape + input_shape.</p>
+<p>Each output element is evaluated on a fresh graph, which keeps gradients independent without requiring retained graphs or higher-order support. This is correct but not vectorized; callers can compose it with <code>vmap</code> for batched Jacobians.</p>
+
+</section>
+
+		<section id="jvp" class="doc-node">
+			<div class="title"><h2>fn jvp <a href="#jvp">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/autograd/functional_jvp.v#L9"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">jvp</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">(</span>f <span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token operator">&amp;</span><span class="token type_name">Variable</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token type_name">Variable</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">,</span> input <span class="token operator">&amp;</span><span class="token type_name">Variable</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">,</span> tangent <span class="token operator">&amp;</span><span class="token module_">vtl</span><span class="token punctuation">.</span><span class="token type_name">Tensor</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token module_">vtl</span><span class="token punctuation">.</span><span class="token type_name">Tensor</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span></code></pre>
+<p>jvp computes the Jacobian-vector product of a differentiable tensor function at <code>input</code> along <code>tangent</code>. It evaluates each output element on a fresh graph, so gradients stay independent, then contracts the resulting Jacobian rows with the tangent.</p>
+
+</section>
+
 		<section id="log_gate" class="doc-node">
 			<div class="title"><h2>fn log_gate <a href="#log_gate">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/autograd/gates_unary.v#L15"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -344,6 +364,14 @@ matches <span class="token operator">:=</span> <span class="token module_">autog
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">nan_to_num_gate</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">(</span>finite_mask <span class="token operator">&amp;</span><span class="token module_">vtl</span><span class="token punctuation">.</span><span class="token type_name">Tensor</span><span class="token punctuation">[</span><span class="token builtin">bool</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token type_name">NanToNumGate</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span></code></pre>
 <p>nan_to_num_gate exposes the saved finite-value mask to the autograd API.</p>
+
+</section>
+
+		<section id="no_grad" class="doc-node">
+			<div class="title"><h2>fn no_grad <a href="#no_grad">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/autograd/graph_controls.v#L46"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">no_grad</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">(</span><span class="token keyword">mut</span> ctx <span class="token type_name">Context</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">,</span> f <span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>no_grad runs a void callback without recording graph nodes.</p>
 
 </section>
 
@@ -564,6 +592,22 @@ matches <span class="token operator">:=</span> <span class="token module_">autog
 
 </section>
 
+		<section id="with_grad" class="doc-node">
+			<div class="title"><h2>fn with_grad <a href="#with_grad">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/autograd/graph_controls.v#L24"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">with_grad</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">,</span> <span class="token type_name">R</span><span class="token punctuation">]</span><span class="token punctuation">(</span><span class="token keyword">mut</span> ctx <span class="token type_name">Context</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">,</span> enabled <span class="token builtin">bool</span><span class="token punctuation">,</span> f <span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">R</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">R</span></code></pre>
+<p>with_grad runs <code>f</code> with a temporary gradient-tracking setting and restores the previous value even when <code>f</code> fails.</p>
+
+</section>
+
+		<section id="with_grad_block" class="doc-node">
+			<div class="title"><h2>fn with_grad_block <a href="#with_grad_block">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/autograd/graph_controls.v#L36"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">with_grad_block</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">(</span><span class="token keyword">mut</span> ctx <span class="token type_name">Context</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">,</span> enabled <span class="token builtin">bool</span><span class="token punctuation">,</span> f <span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>with_grad_block is the void-callback counterpart of with_grad. V generics cannot instantiate R = void, so a separate helper is needed for blocks that do not produce a value.</p>
+
+</section>
+
 		<section id="CacheParam" class="doc-node">
 			<div class="title"><h2>interface CacheParam <a href="#CacheParam">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/autograd/gate.v#L6"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -701,6 +745,14 @@ matches <span class="token operator">:=</span> <span class="token module_">autog
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>ctx <span class="token operator">&amp;</span><span class="token type_name">Context</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token function">str</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">string</span></code></pre>
 <p>str exposes this operation as part of the public API.</p>
+
+</section>
+
+		<section id="Context[T].clear_graph" class="doc-node">
+			<div class="title"><h2>fn (Context[T]) clear_graph <a href="#Context[T].clear_graph">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/autograd/graph_controls.v#L18"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> ctx <span class="token type_name">Context</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token function">clear_graph</span><span class="token punctuation">(</span><span class="token punctuation">)</span></code></pre>
+<p>clear_graph drops all queued graph nodes without running backprop. Pending results remain valid tensors; their gradients are simply no longer reachable. This is the explicit way to free a graph after inference-only use.</p>
 
 </section>
 
@@ -1119,6 +1171,14 @@ matches <span class="token operator">:=</span> <span class="token module_">autog
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>g <span class="token operator">&amp;</span><span class="token type_name">TransposeGate</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token function">cache</span><span class="token punctuation">(</span><span class="token keyword">mut</span> result <span class="token type_name">Variable</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">,</span> args <span class="token punctuation">...</span><span class="token type_name">CacheParam</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
 <p>cache exposes this operation as part of the public API.</p>
+
+</section>
+
+		<section id="Variable[T].zero_grad" class="doc-node">
+			<div class="title"><h2>fn (Variable[T]) zero_grad <a href="#Variable[T].zero_grad">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/autograd/graph_controls.v#L7"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> v <span class="token type_name">Variable</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token function">zero_grad</span><span class="token punctuation">(</span><span class="token punctuation">)</span></code></pre>
+<p>zero_grad resets a variable's accumulated gradient without touching the computational graph. It is useful when reusing variables across steps.</p>
 
 </section>
 
@@ -2124,7 +2184,7 @@ y <span class="token operator">:=</span> x<span class="token punctuation">.</spa
 </section>
 
 
-						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 19:59:26</div>
+						<div class="footer">Powered by vdoc. Generated on: 1 Dec 2026 05:02:12</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_autograd">README</a></li>
 <li class="open"><a href="#abs_gate">fn abs_gate</a>        <ul>
@@ -2169,6 +2229,12 @@ y <span class="token operator">:=</span> x<span class="token punctuation">.</spa
 <li class="open"><a href="#grad_check">fn grad_check</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#jacobian">fn jacobian</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#jvp">fn jvp</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#log_gate">fn log_gate</a>        <ul>
 </ul>
 </li>
@@ -2182,6 +2248,9 @@ y <span class="token operator">:=</span> x<span class="token punctuation">.</spa
 </ul>
 </li>
 <li class="open"><a href="#nan_to_num_gate">fn nan_to_num_gate</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#no_grad">fn no_grad</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#node">fn node</a>        <ul>
@@ -2265,6 +2334,12 @@ y <span class="token operator">:=</span> x<span class="token punctuation">.</spa
 <li class="open"><a href="#vmap">fn vmap</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#with_grad">fn with_grad</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#with_grad_block">fn with_grad_block</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#CacheParam">interface CacheParam</a>        <ul>
 </ul>
 </li>
@@ -2301,6 +2376,7 @@ y <span class="token operator">:=</span> x<span class="token punctuation">.</spa
 <li><a href="#Context[T].pop">fn pop</a></li>
 <li><a href="#Context[T].variable">fn variable</a></li>
 <li><a href="#Context[T].str">fn str</a></li>
+<li><a href="#Context[T].clear_graph">fn clear_graph</a></li>
 </ul>
 </li>
 <li class="open"><a href="#CosGate[T].backward">type CosGate[T]</a>        <ul>
@@ -2433,7 +2509,8 @@ y <span class="token operator">:=</span> x<span class="token punctuation">.</spa
 <li><a href="#TransposeGate[T].cache">fn cache</a></li>
 </ul>
 </li>
-<li class="open"><a href="#Variable[T].masked_sum">type Variable[T]</a>        <ul>
+<li class="open"><a href="#Variable[T].zero_grad">type Variable[T]</a>        <ul>
+<li><a href="#Variable[T].zero_grad">fn zero_grad</a></li>
 <li><a href="#Variable[T].masked_sum">fn masked_sum</a></li>
 <li><a href="#Variable[T].slice">fn slice</a></li>
 <li><a href="#Variable[T].slice_hilo">fn slice_hilo</a></li>

@@ -36,7 +36,7 @@
 						<div class="info">
 							<div class="module">vtl</div>
 							<div class="toggle-version-container">
-								<span>0.2.0-beta.2 </span>
+								<span>0.2.0-beta.3 </span>
 								<div
 									id="dark-mode-toggle"
 									role="switch"
@@ -91,6 +91,9 @@
 </li>
 <li class="open">
 <div class="menu-row"><a href="./fft.html">fft</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./graph.html">graph</a></div>
 </li>
 <li class="open">
 <div class="menu-row"><a href="./la.html">la</a></div>
@@ -153,9 +156,33 @@
 			<div class="doc-scrollview" tabindex="-1" id="main-content">
 				<div class="doc-container">
 					<div class="doc-content">
-								<section id="npy" class="doc-node">
-			<div class="title"><h1> npy</h1></div>
+								<section id="readme_npy" class="doc-node">
+			<div class="title"><h1> npy <a href="#readme_npy">#</a></h1></div>
+<h1 id="vtlnpy"><code>vtl.npy</code></h1>
+<p>Typed NumPy <code>.npy</code> array reader and writer. Its dtype descriptor policy lives in <a href="https://github.com/vlang/vtl/blob/master/npy/descriptor.v"><code>descriptor.v</code></a>, next to the parser that uses it — there is no separate top-level dtype namespace. Tensor element types remain the root <a href="https://github.com/vlang/vtl/blob/master/dtype.v"><code>vtl.DType</code></a> model; this module only classifies the <code>descr</code> strings found in <code>.npy</code> headers; see <a href="https://github.com/vlang/vtl/issues/747">#747</a>. VTL tensors stay homogeneous and numeric; heterogeneous table/record data belongs in a companion package.</p>
+<h2 id="descriptor-policy">Descriptor policy</h2>
+<p><code>parse_descriptor_policy</code> recognizes these families so diagnostics can name them instead of reporting a generic parse failure:</p>
+<ul>
+<li><strong>Supported:</strong> <code>boolean</code>, <code>integer</code>, <code>unsigned</code>, <code>float</code>, <code>complex</code>, with widths <code>b1</code>, <code>i1/i2/i4/i8</code>, <code>u1/u2/u4/u8</code>, <code>f4/f8</code>, and <code>c16</code>.</li>
+<li><strong>Excluded:</strong> <code>S</code> fixed-width bytes, <code>U</code> fixed-width unicode strings, <code>M</code> datetime and <code>m</code> timedelta (width 8 with a unit such as <code>ns</code>/<code>us</code>/<code>ms</code>), <code>O</code> object, and <code>V</code> structured/void records.</li></ul>
+<p><code>Descriptor.ensure_supported()</code> rejects excluded families with the family name and a pointer to the companion-table/array boundary; no value is silently coerced into a number. Datetime/timedelta descriptors must end at the closing unit bracket, and <code>|</code> byte order is only valid for single-byte numeric widths. The <code>.npy</code> reader applies the policy to every non-numeric descriptor and to list-form structured descriptors before reading values.</p>
+<pre><code class="language-v">descriptor <span class="token operator">:=</span> <span class="token module_">npy</span><span class="token punctuation">.</span><span class="token function">parse_descriptor_policy</span><span class="token punctuation">(</span><span class="token string">'&lt;U3'</span><span class="token punctuation">)</span><span class="token operator">!</span>
+descriptor<span class="token punctuation">.</span><span class="token function">ensure_supported</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token keyword">or</span> <span class="token punctuation">{</span>
+    <span class="token function">println</span><span class="token punctuation">(</span>err<span class="token punctuation">.</span><span class="token function">msg</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token comment">// names the unicode string family and the boundary</span>
+<span class="token punctuation">}</span></code></pre>
+<p>Run the focused tests with:</p>
+<pre><code class="language-sh">v test npy/descriptor_test.v
+v test npy/npy_test.v
+</code></pre>
+<p>Construction, indexing, comparison, selection, and serialization of supported non-numeric types remain out of scope and tracked in #747.</p>
 
+</section>
+
+		<section id="excluded_families" class="doc-node">
+			<div class="title"><h2>fn excluded_families <a href="#excluded_families">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/npy/descriptor.v#L157"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">excluded_families</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token type_name">DescriptorFamily</span></code></pre>
+<p>excluded_families lists families that are intentionally out of scope.</p>
 
 </section>
 
@@ -164,6 +191,14 @@
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">open_mapped</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">(</span>path <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token type_name">MappedNpy</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span></code></pre>
 <p>open_mapped maps a supported .npy file without copying or decoding its payload. Call close when finished; the mapped file must not be modified or truncated while it is open.</p>
+
+</section>
+
+		<section id="parse_descriptor_policy" class="doc-node">
+			<div class="title"><h2>fn parse_descriptor_policy <a href="#parse_descriptor_policy">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/npy/descriptor.v#L39"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">parse_descriptor_policy</span><span class="token punctuation">(</span>text <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">Descriptor</span></code></pre>
+<p>parse_descriptor_policy decodes a NumPy dtype descriptor string.</p>
 
 </section>
 
@@ -183,6 +218,14 @@
 
 </section>
 
+		<section id="supported_families" class="doc-node">
+			<div class="title"><h2>fn supported_families <a href="#supported_families">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/npy/descriptor.v#L152"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">supported_families</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token type_name">DescriptorFamily</span></code></pre>
+<p>supported_families lists the families VTL tensors accept.</p>
+
+</section>
+
 		<section id="to_bytes" class="doc-node">
 			<div class="title"><h2>fn to_bytes <a href="#to_bytes">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/npy/npy.v#L40"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -196,6 +239,14 @@
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">write</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">(</span>path <span class="token builtin">string</span><span class="token punctuation">,</span> tensor <span class="token operator">&amp;</span><span class="token module_">vtl</span><span class="token punctuation">.</span><span class="token type_name">Tensor</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
 <p>write writes a CPU tensor as an uncompressed NumPy .npy v1.0 file. Numeric primitive types and row-major logical tensor order are supported.</p>
+
+</section>
+
+		<section id="DescriptorFamily.from" class="doc-node">
+			<div class="title"><h2>fn DescriptorFamily.from <a href="#DescriptorFamily.from">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/npy/descriptor.v#L10"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token type_name">DescriptorFamily</span><span class="token punctuation">.</span><span class="token function">from</span><span class="token punctuation">[</span><span class="token type_name">W</span><span class="token punctuation">]</span><span class="token punctuation">(</span>input <span class="token type_name">W</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">DescriptorFamily</span></code></pre>
+<p>from returns the <code>DescriptorFamily</code> value of an integer or of a field name, or an error if there is none.</p>
 
 </section>
 
@@ -239,6 +290,67 @@
 
 </section>
 
+		<section id="DescriptorFamily" class="doc-node">
+			<div class="title"><h2>enum DescriptorFamily <a href="#DescriptorFamily">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/npy/descriptor.v#L10"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">enum</span> <span class="token type_name">DescriptorFamily</span> <span class="token punctuation">{</span>
+	boolean
+	integer
+	unsigned
+	float
+	complex
+	bytes
+	unicode
+	datetime
+	timedelta
+	object
+	void
+	unknown
+<span class="token punctuation">}</span></code></pre>
+<p>DescriptorFamily is the NumPy dtype family of a descriptor.</p>
+
+</section>
+
+		<section id="Descriptor" class="doc-node">
+			<div class="title"><h2>struct Descriptor <a href="#Descriptor">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/npy/descriptor.v#L28"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">Descriptor</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	raw        <span class="token builtin">string</span>
+	byte_order <span class="token builtin">u8</span>
+	kind       <span class="token builtin">u8</span>
+	width      <span class="token builtin">int</span>
+	unit       <span class="token builtin">string</span>
+	family     <span class="token type_name">DescriptorFamily</span>
+<span class="token punctuation">}</span></code></pre>
+<p>Descriptor is a parsed NumPy dtype descriptor such as <code>&lt;i4</code>, <code>|S5</code>, or <code>&lt;M8[ns]</code>. <code>width</code> is measured in bytes for numeric/bytes/void dtypes and in code points for unicode, matching NumPy's descriptor syntax.</p>
+
+</section>
+
+		<section id="Descriptor.is_numeric" class="doc-node">
+			<div class="title"><h2>fn (Descriptor) is_numeric <a href="#Descriptor.is_numeric">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/npy/descriptor.v#L106"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>d <span class="token operator">&amp;</span><span class="token type_name">Descriptor</span><span class="token punctuation">)</span> <span class="token function">is_numeric</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">bool</span></code></pre>
+<p>is_numeric reports whether the descriptor belongs to a numeric family.</p>
+
+</section>
+
+		<section id="Descriptor.label" class="doc-node">
+			<div class="title"><h2>fn (Descriptor) label <a href="#Descriptor.label">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/npy/descriptor.v#L114"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>d <span class="token operator">&amp;</span><span class="token type_name">Descriptor</span><span class="token punctuation">)</span> <span class="token function">label</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">string</span></code></pre>
+<p>label returns a human-readable family name for diagnostics.</p>
+
+</section>
+
+		<section id="Descriptor.ensure_supported" class="doc-node">
+			<div class="title"><h2>fn (Descriptor) ensure_supported <a href="#Descriptor.ensure_supported">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/npy/descriptor.v#L134"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>d <span class="token operator">&amp;</span><span class="token type_name">Descriptor</span><span class="token punctuation">)</span> <span class="token function">ensure_supported</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>ensure_supported enforces the VTL boundary: tensors are homogeneous and numeric. Non-numeric families are rejected with an explicit reason rather than being coerced into numbers.</p>
+
+</section>
+
 		<section id="MappedNpy" class="doc-node">
 			<div class="title"><h2>struct MappedNpy <a href="#MappedNpy">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vtl/blob/master/npy/mapped.v#L9"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <div class="attributes"><div class="attribute">@[heap]</div></div>
@@ -256,9 +368,16 @@
 </section>
 
 
-						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 19:59:26</div>
+						<div class="footer">Powered by vdoc. Generated on: 1 Dec 2026 05:02:12</div>
 					</div>
-					<div class="doc-toc"><ul><li class="open"><a href="#open_mapped">fn open_mapped</a>        <ul>
+					<div class="doc-toc"><ul><li class="open"><a href="#readme_npy">README</a></li>
+<li class="open"><a href="#excluded_families">fn excluded_families</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#open_mapped">fn open_mapped</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#parse_descriptor_policy">fn parse_descriptor_policy</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#read">fn read</a>        <ul>
@@ -267,10 +386,16 @@
 <li class="open"><a href="#read_bytes">fn read_bytes</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#supported_families">fn supported_families</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#to_bytes">fn to_bytes</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#write">fn write</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#DescriptorFamily.from">fn DescriptorFamily.from</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#MappedNpy[T].shape">type MappedNpy[T]</a>        <ul>
@@ -279,6 +404,15 @@
 <li><a href="#MappedNpy[T].is_closed">fn is_closed</a></li>
 <li><a href="#MappedNpy[T].read_rows">fn read_rows</a></li>
 <li><a href="#MappedNpy[T].close">fn close</a></li>
+</ul>
+</li>
+<li class="open"><a href="#DescriptorFamily">enum DescriptorFamily</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#Descriptor">struct Descriptor</a>        <ul>
+<li><a href="#Descriptor.is_numeric">fn is_numeric</a></li>
+<li><a href="#Descriptor.label">fn label</a></li>
+<li><a href="#Descriptor.ensure_supported">fn ensure_supported</a></li>
 </ul>
 </li>
 <li class="open"><a href="#MappedNpy">struct MappedNpy</a>        <ul>
