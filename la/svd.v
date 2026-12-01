@@ -35,10 +35,12 @@ pub fn svd[T](input &vtl.Tensor[T], options SVDOptions) !(&vtl.Tensor[f64], &vtl
 	s_shape << k
 	vt_shape << if options.full_matrices { columns } else { k }
 	vt_shape << columns
-	mut u := vtl.empty[f64](u_shape, memory: .row_major)
-	mut singular_values := vtl.empty[f64](s_shape, memory: .row_major)
-	mut vt_result := vtl.empty[f64](vt_shape, memory: .row_major)
+	u_columns := u_shape[u_shape.len - 1]
+	vt_rows := vt_shape[vt_shape.len - 2]
 	if rows == 0 || columns == 0 {
+		mut u := vtl.empty[f64](u_shape, memory: .row_major)
+		singular_values := vtl.empty[f64](s_shape, memory: .row_major)
+		mut vt_result := vtl.empty[f64](vt_shape, memory: .row_major)
 		if options.full_matrices {
 			for batch in 0 .. batch_count {
 				for diagonal in 0 .. rows {
@@ -51,31 +53,41 @@ pub fn svd[T](input &vtl.Tensor[T], options SVDOptions) !(&vtl.Tensor[f64], &vtl
 		}
 		return u, singular_values, vt_result
 	}
-	mut input_index := []int{len: input.rank()}
+	// Logical row-major elements of the input; a dense row-major tensor
+	// contributes its storage directly.
+	flat := input.to_array()
+	matrix_size := rows * columns
+	u_size := rows * u_columns
+	vt_size := vt_rows * columns
+	mut u_all := []f64{len: batch_count * u_size}
+	mut s_all := []f64{len: batch_count * k}
+	mut vt_all := []f64{len: batch_count * vt_size}
 	for batch in 0 .. batch_count {
-		decode_matrix_batch(batch, batch_shape, mut input_index)
-		mut matrix := []f64{len: rows * columns}
-		for row in 0 .. rows {
-			input_index[input.rank() - 2] = row
-			for column in 0 .. columns {
-				input_index[input.rank() - 1] = column
-				matrix[row * columns + column] = f64(input.get[T](input_index))
-			}
+		mut matrix := []f64{len: matrix_size}
+		base := batch * matrix_size
+		for i in 0 .. matrix_size {
+			matrix[i] = f64(flat[base + i])
 		}
-		factors := matrix_svd_f64(matrix, rows, columns, options.full_matrices) or {
+		factors := matrix_svd_f64(mut matrix, rows, columns, options.full_matrices) or {
 			return error('svd: ${err}')
 		}
-		for i, value in factors.values {
-			singular_values.set_nth(batch * k + i, value)
-		}
-		for i, value in factors.u {
-			u.set_nth(batch * rows * u_shape[u_shape.len - 1] + i, value)
-		}
-		for i, value in factors.vt {
-			vt_result.set_nth(batch * vt_shape[vt_shape.len - 2] * columns + i, value)
-		}
+		copy_f64_block(mut s_all, batch * k, factors.values)
+		copy_f64_block(mut u_all, batch * u_size, factors.u)
+		copy_f64_block(mut vt_all, batch * vt_size, factors.vt)
 	}
+	u := vtl.from_array[f64](u_all, u_shape)!
+	singular_values := vtl.from_array[f64](s_all, s_shape)!
+	vt_result := vtl.from_array[f64](vt_all, vt_shape)!
 	return u, singular_values, vt_result
+}
+
+// copy_f64_block copies src into dst starting at offset.
+@[direct_array_access]
+fn copy_f64_block(mut dst []f64, offset int, src []f64) {
+	if src.len == 0 {
+		return
+	}
+	unsafe { vmemcpy(&dst[offset], &src[0], src.len * int(sizeof(f64))) }
 }
 
 struct SvdFactors {

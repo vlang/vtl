@@ -184,7 +184,8 @@ fn test_jacobi_single_column_and_row() ! {
 	check_against_reference(jacobi_matrix(1, 1, 2), 1, 1, true)!
 	// 1 x n goes through the wide path of matrix_svd_f64.
 	wide := jacobi_matrix(1, 9, 2)
-	factors := matrix_svd_f64(wide, 1, 9, false)!
+	mut wide_input := wide.clone()
+	factors := matrix_svd_f64(mut wide_input, 1, 9, false)!
 	mut norm := 0.0
 	for value in wide {
 		norm += value * value
@@ -195,7 +196,8 @@ fn test_jacobi_single_column_and_row() ! {
 fn test_jacobi_wide_via_transpose() ! {
 	rows, columns := 6, 25
 	data := jacobi_matrix(rows, columns, 5)
-	factors := matrix_svd_f64(data, rows, columns, false)!
+	mut input := data.clone()
+	factors := matrix_svd_f64(mut input, rows, columns, false)!
 	for row in 0 .. rows {
 		for column in 0 .. columns {
 			mut sum := 0.0
@@ -246,7 +248,9 @@ fn test_jacobi_near_duplicate_singular_values() ! {
 
 // Invariants of the pure V dgesvd route (#729), checked against the Jacobi kernel.
 fn check_dgesvd_route(data []f64, rows int, columns int, full bool) ! {
-	fast := matrix_svd_dgesvd(data, rows, columns, full)!
+	mut input := data.clone()
+	fast := matrix_svd_dgesvd(mut input, rows, columns, full)!
+	assert input == data // the route must not modify its input
 	k := if rows < columns { rows } else { columns }
 	jac := matrix_svd_jacobi(data, rows, columns, full)!
 	assert fast.values.len == k
@@ -352,14 +356,16 @@ fn test_dgesvd_route_near_duplicate_and_special() ! {
 	}
 	check_dgesvd_route(ident, 5, 5, true)!
 	check_dgesvd_route([]f64{len: 20}, 5, 4, true)!
-	if _ := matrix_svd_dgesvd([1.0, math.nan(), 2.0, 3.0], 2, 2, false) {
+	mut bad := [1.0, math.nan(), 2.0, 3.0]
+	if _ := matrix_svd_dgesvd(mut bad, 2, 2, false) {
 		assert false
 	}
 }
 
 fn test_dispatch_matches_jacobi() ! {
 	data := jacobi_matrix(20, 12, 6)
-	via_dispatch := matrix_svd_f64(data, 20, 12, false)!
+	mut dispatch_input := data.clone()
+	via_dispatch := matrix_svd_f64(mut dispatch_input, 20, 12, false)!
 	jac := matrix_svd_jacobi(data, 20, 12, false)!
 	for i, value in jac.values {
 		assert math.abs(via_dispatch.values[i] - value) <= 1e-12

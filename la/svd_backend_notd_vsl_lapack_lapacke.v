@@ -11,10 +11,10 @@ const dgesvd_values_min_dimension = 0
 // matrix_svd_f64 uses VSL's pure V dgesvd (Householder bidiagonalization and
 // implicit-shift QR) and falls back to the one-sided Jacobi kernel for tiny
 // problems or when dgesvd reports non-convergence.
-fn matrix_svd_f64(data []f64, rows int, columns int, full bool) !SvdFactors {
+fn matrix_svd_f64(mut data []f64, rows int, columns int, full bool) !SvdFactors {
 	k := if rows < columns { rows } else { columns }
 	if k >= dgesvd_min_dimension {
-		if factors := matrix_svd_dgesvd(data, rows, columns, full) {
+		if factors := matrix_svd_dgesvd(mut data, rows, columns, full) {
 			return factors
 		}
 	}

@@ -5,7 +5,7 @@ import vsl.lapack as vsl_lapack
 
 // matrix_svd_f64 dispatches SVD to VSL's native LAPACKE backend when the
 // optional `vsl_lapack_lapacke` build flag is enabled.
-fn matrix_svd_f64(data []f64, rows int, columns int, full bool) !SvdFactors {
+fn matrix_svd_f64(mut data []f64, rows int, columns int, full bool) !SvdFactors {
 	for value in data {
 		if math.is_nan(value) || math.is_inf(value, 0) {
 			return error('input values must be finite')
