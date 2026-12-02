@@ -4,56 +4,47 @@ module vtl
 // matching NumPy's `numpy.correlate`. It is equivalent to convolving the first
 // input with the reversed second input.
 pub fn correlate(a &Tensor[f64], v &Tensor[f64], mode string) !&Tensor[f64] {
+	if a.rank() != 1 || v.rank() != 1 {
+		return error('correlate: inputs must be one-dimensional')
+	}
 	la := a.size()
 	lv := v.size()
-	values := v.flatten()!.to_array()
+	if la == 0 || lv == 0 {
+		return error('correlate: operands must not be empty')
+	}
+	if mode != 'full' && mode != 'same' && mode != 'valid' {
+		return error("correlate: mode must be 'full', 'same', or 'valid'")
+	}
+
+	// NumPy's 'valid' window spans every fully overlapping lag, while 'same'
+	// is centred on the full correlation with length max(la, lv).
+	mut first_lag := 0
+	mut out_len := la + lv - 1
+	if mode == 'valid' {
+		first_lag = if la < lv { la - 1 } else { lv - 1 }
+		out_len = if la < lv { lv - la + 1 } else { la - lv + 1 }
+	} else if mode == 'same' {
+		out_len = if la < lv { lv } else { la }
+		first_lag = if la < lv { la / 2 } else { (lv - 1) / 2 }
+	}
+
+	a_values := a.flatten()!.to_array()
+	v_values := v.flatten()!.to_array()
 	mut rv := []f64{len: lv}
-	for i, value in values {
+	for i, value in v_values {
 		rv[lv - 1 - i] = value
 	}
-	full_len := la + lv - 1
-	mut full_result := []f64{len: full_len}
-	for n in 0 .. full_len {
+
+	mut result := []f64{len: out_len}
+	for j in 0 .. out_len {
+		lag := first_lag + j
+		k_start := if lag - lv + 1 > 0 { lag - lv + 1 } else { 0 }
+		k_end := if lag < la - 1 { lag } else { la - 1 }
 		mut acc := 0.0
-		mut k_start := n - lv + 1
-		if k_start < 0 {
-			k_start = 0
-		}
-		mut k_end := n
-		if k_end >= la {
-			k_end = la - 1
-		}
 		for k := k_start; k <= k_end; k++ {
-			acc += a.get_nth(k) * rv[n - k]
+			acc += a_values[k] * rv[lag - k]
 		}
-		full_result[n] = acc
+		result[j] = acc
 	}
-	if mode == 'full' {
-		return from_array[f64](full_result, [full_len])
-	}
-	if mode == 'valid' {
-		out_len := la - lv + 1
-		if out_len <= 0 {
-			return from_array[f64]([]f64{}, [0])
-		}
-		start := lv - 1
-		mut valid := []f64{len: out_len}
-		for i in 0 .. out_len {
-			valid[i] = full_result[start + i]
-		}
-		return from_array[f64](valid, [out_len])
-	}
-	if mode == 'same' {
-		out_len := la
-		offset := (lv - 1) / 2
-		mut same := []f64{len: out_len}
-		for i in 0 .. out_len {
-			idx := i + offset
-			if idx < full_len {
-				same[i] = full_result[idx]
-			}
-		}
-		return from_array[f64](same, [out_len])
-	}
-	return error("correlate: mode must be 'full', 'same', or 'valid'")
+	return from_array[f64](result, [out_len])
 }
