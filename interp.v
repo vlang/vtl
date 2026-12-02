@@ -34,6 +34,12 @@ pub fn interp(x &Tensor[f64], xp &Tensor[f64], fp &Tensor[f64], left ?f64, right
 			result[i] = right_value
 			continue
 		}
+		// Exact match on the last sample returns that sample's value, matching
+		// NumPy, rather than applying the right override or an interval.
+		if value == xp.get_nth(xp.size() - 1) {
+			result[i] = fp.get_nth(fp.size() - 1)
+			continue
+		}
 		// binary search for the interval
 		mut lo := 0
 		mut hi := xp.size() - 1
@@ -53,6 +59,11 @@ pub fn interp(x &Tensor[f64], xp &Tensor[f64], fp &Tensor[f64], left ?f64, right
 		}
 		x1 := xp.get_nth(hi)
 		y1 := fp.get_nth(hi)
+		// Equal bracketing samples return y0 instead of forming (inf-inf)/(x1-x0).
+		if y0 == y1 {
+			result[i] = y0
+			continue
+		}
 		if x1 - x0 == 0 {
 			result[i] = y0
 		} else {
