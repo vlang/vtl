@@ -6,6 +6,9 @@ module vtl
 // outside the `xp` range use the first or last `fp` value unless `left` or
 // `right` are provided.
 pub fn interp(x &Tensor[f64], xp &Tensor[f64], fp &Tensor[f64], left ?f64, right ?f64) !&Tensor[f64] {
+	if xp.rank() != 1 || fp.rank() != 1 {
+		return error('interp: xp and fp must be one-dimensional')
+	}
 	if xp.size() != fp.size() {
 		return error('interp: xp and fp must have the same length')
 	}
@@ -23,11 +26,11 @@ pub fn interp(x &Tensor[f64], xp &Tensor[f64], fp &Tensor[f64], left ?f64, right
 	mut result := []f64{len: x.size}
 	for i in 0 .. x.size {
 		value := x.get_nth(i)
-		if value <= xp.get_nth(0) {
+		if value < xp.get_nth(0) {
 			result[i] = left_value
 			continue
 		}
-		if value >= xp.get_nth(xp.size() - 1) {
+		if value > xp.get_nth(xp.size() - 1) {
 			result[i] = right_value
 			continue
 		}
@@ -43,13 +46,18 @@ pub fn interp(x &Tensor[f64], xp &Tensor[f64], fp &Tensor[f64], left ?f64, right
 			}
 		}
 		x0 := xp.get_nth(lo)
-		x1 := xp.get_nth(hi)
 		y0 := fp.get_nth(lo)
+		if value == x0 {
+			result[i] = y0
+			continue
+		}
+		x1 := xp.get_nth(hi)
 		y1 := fp.get_nth(hi)
 		if x1 - x0 == 0 {
 			result[i] = y0
 		} else {
-			result[i] = y0 + (value - x0) * (y1 - y0) / (x1 - x0)
+			slope := (y1 - y0) / (x1 - x0)
+			result[i] = y0 + (value - x0) * slope
 		}
 	}
 	return from_array[f64](result, x.shape)
