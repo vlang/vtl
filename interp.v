@@ -5,7 +5,8 @@ module vtl
 // matching NumPy's `numpy.interp` for monotonically increasing `xp`. Values
 // outside the `xp` range use the first or last `fp` value unless `left` or
 // `right` are provided.
-pub fn interp(x &Tensor[f64], xp &Tensor[f64], fp &Tensor[f64], left ?f64, right ?f64) !&Tensor[f64] {
+pub fn interp(x &Tensor[f64], xp &Tensor[f64], fp &Tensor[f64], left ?f64,
+	right ?f64) !&Tensor[f64] {
 	if xp.rank() != 1 || fp.rank() != 1 {
 		return error('interp: xp and fp must be one-dimensional')
 	}
