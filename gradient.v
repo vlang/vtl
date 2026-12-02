@@ -1,9 +1,11 @@
 module vtl
 
 // gradient returns the one-dimensional gradient of `f` using central
-// differences in the interior and one-sided differences at the boundaries,
-// matching NumPy's `numpy.gradient` with a uniform sample spacing (`dx`,
-// default 1).
+// differences in the interior and one-sided differences at the boundaries.
+// For two or more samples, the finite-difference scheme matches NumPy's
+// `numpy.gradient` with uniform sample spacing (`dx`, default 1). NumPy rejects
+// a single sample; here a single sample deliberately returns `[0.0]`, so callers
+// must not rely on NumPy's input validation behavior.
 pub fn gradient(f &Tensor[f64], dx ?f64) !&Tensor[f64] {
 	mut spacing := 1.0
 	if v := dx {
