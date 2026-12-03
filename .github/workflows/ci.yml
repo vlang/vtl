@@ -16,21 +16,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '31 1,12 * * *'
-  push:
-    branches: [main]
-    paths-ignore:
-      - '**.md'
-      - '**.yml'
-      - '!.github/workflows/ci.yml'
-      - '!.github/workflows/ci-full-ml.yml'
-      - '!.github/workflows/shellcheck.yml'
-  pull_request:
-    paths-ignore:
-      - '**.md'
-      - '**.yml'
-      - '!.github/workflows/ci.yml'
-      - '!.github/workflows/ci-full-ml.yml'
-      - '!.github/workflows/shellcheck.yml'
 
 jobs:
   shellcheck:

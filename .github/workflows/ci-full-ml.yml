@@ -10,8 +10,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '15 3 * * 0'
-  pull_request:
-    types: [labeled]
 
 concurrency:
   group: full-ml-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
