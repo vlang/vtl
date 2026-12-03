@@ -17,7 +17,10 @@ pub fn atleast_2d[T](t &Tensor[T]) !&Tensor[T] {
 			return t.reshape([1, 1])
 		}
 		1 {
-			return t.reshape([1, t.size])
+			if t.is_row_major_contiguous() {
+				return t.reshape([1, t.size])
+			}
+			return t.unsqueeze(axis: 0)
 		}
 		else {
 			return t
@@ -31,13 +34,25 @@ pub fn atleast_3d[T](t &Tensor[T]) !&Tensor[T] {
 	shape := t.shape
 	match shape.len {
 		0 {
-			return t.reshape([1, 1, 1])
+			if t.is_row_major_contiguous() {
+				return t.reshape([1, 1, 1])
+			}
+			mut r := t.unsqueeze(axis: 0)!
+			r = r.unsqueeze(axis: 0)!
+			return r.unsqueeze(axis: 0)
 		}
 		1 {
-			return t.reshape([1, 1, shape[0]])
+			if t.is_row_major_contiguous() {
+				return t.reshape([1, shape[0], 1])
+			}
+			mut r := t.unsqueeze(axis: 0)!
+			return r.unsqueeze(axis: 2)
 		}
 		2 {
-			return t.reshape([1, shape[0], shape[1]])
+			if t.is_row_major_contiguous() {
+				return t.reshape([shape[0], shape[1], 1])
+			}
+			return t.unsqueeze(axis: 2)
 		}
 		else {
 			return t
