@@ -26,3 +26,13 @@ fn test_atleast_unchanged() ! {
 	assert vtl.atleast_1d(t)!.shape == [2]
 	assert vtl.atleast_2d(t)!.shape == [1, 2]
 }
+
+fn test_atleast_3d_noncontiguous_shares_storage() ! {
+	mut base := vtl.from_2d([[1, 2, 3], [4, 5, 6]])!
+	view := base.transpose([1, 0])!
+	mut out := vtl.atleast_3d(view)!
+	assert out.shape == [3, 2, 1]
+	// index 1 of the view is [0, 1, 0], i.e. base[1, 0].
+	out.set_nth(1, 99)
+	assert base.get_nth(3) == 99
+}
