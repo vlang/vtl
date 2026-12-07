@@ -46,3 +46,15 @@ fn test_binary_repr_insufficient_width() ! {
 		assert true
 	}
 }
+
+fn test_binary_repr_positive_at_sign_boundary() ! {
+	out := vtl.binary_repr(1, 63)!
+	assert out.len == 63
+	assert out == '000000000000000000000000000000000000000000000000000000000000001'
+}
+
+fn test_binary_repr_negative_wide() ! {
+	assert vtl.binary_repr(-3, 32)! == '11111111111111111111111111111101'
+	assert vtl.binary_repr(-3, 64)! == '1111111111111111111111111111111111111111111111111111111111111101'
+	assert vtl.binary_repr(-9223372036854775807 - 1, 64)! == '1000000000000000000000000000000000000000000000000000000000000000'
+}
