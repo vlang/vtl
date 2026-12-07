@@ -30,3 +30,11 @@ fn test_copyto_leading_singleton() ! {
 	vtl.copyto(mut dst, src, none)!
 	assert dst.to_array() == [1, 2, 3]
 }
+
+fn test_copyto_overlap_masked() ! {
+	mut dst := vtl.from_2d([[1, 2], [3, 4]])!
+	src := dst.transpose([1, 0])!
+	mask := vtl.from_array([true, true, true, true], [2, 2])!
+	vtl.copyto(mut dst, src, mask)!
+	assert dst.to_array() == [1, 3, 2, 4]
+}
