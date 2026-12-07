@@ -41,7 +41,8 @@ pub fn can_cast(from DType, to DType) bool {
 		return true
 	}
 	if to == .float64 {
-		return int_fits_in_float(from, 53)
+		// NumPy's safe-cast rule accepts every integer width into float64.
+		return true
 	}
 	if to == .float32 {
 		return int_fits_in_float(from, 24)
