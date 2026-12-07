@@ -62,11 +62,13 @@ pub fn result_type(dtypes []DType) !DType {
 		for d in floats[1..] {
 			r = promote_types(r, d)!
 		}
-		if has_int {
-			result = promote_types(result, r)!
-		} else {
-			result = r
+		// Promote each original integer against the float result: folding the
+		// integers first loses their individual widths and can widen float32
+		// to float64 (e.g. int16 + uint16 folds to int32).
+		for d in ints {
+			r = promote_types(r, d)!
 		}
+		result = r
 	}
 	if !has_int && !has_float {
 		return .boolean

@@ -15,5 +15,8 @@ fn test_result_type_single() ! {
 fn test_result_type_order_independent() ! {
 	assert vtl.result_type([.int16, .uint16, .float32])! == vtl.result_type([.float32, .int16,
 		.uint16])!
-	assert vtl.result_type([.int16, .uint16, .float32])! == vtl.DType.float64
+	// NumPy's dtype-only result_type keeps float32 here; only int32+ needs float64.
+	assert vtl.result_type([.int16, .uint16, .float32])! == vtl.DType.float32
+	assert vtl.result_type([.float32, .int16, .uint16])! == vtl.DType.float32
+	assert vtl.result_type([.int32, .float32])! == vtl.DType.float64
 }
