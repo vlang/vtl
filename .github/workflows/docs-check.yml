@@ -12,6 +12,17 @@ concurrency:
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '**.md'
+      - '**.v'
+      - '.github/workflows/docs-check.yml'
+  pull_request:
+    paths:
+      - '**.md'
+      - '**.v'
+      - '.github/workflows/docs-check.yml'
 
 jobs:
   check-docs:
