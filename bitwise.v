@@ -84,7 +84,13 @@ pub fn binary_repr(num int, width ?int) !string {
 	}
 	mut bits := ''
 	for i in 0 .. w {
-		bit := if i >= 64 { 0 } else { int((bits_value >> u32(i)) & 1) }
+		mut bit := 0
+		if i < 64 {
+			bit = int((bits_value >> u32(i)) & 1)
+		} else if negative {
+			// Sign-extend the two's complement past the 64-bit int.
+			bit = 1
+		}
 		bits = (if bit == 0 { '0' } else { '1' }) + bits
 	}
 	if bits == '' {

@@ -57,4 +57,7 @@ fn test_binary_repr_negative_wide() ! {
 	assert vtl.binary_repr(-3, 32)! == '11111111111111111111111111111101'
 	assert vtl.binary_repr(-3, 64)! == '1111111111111111111111111111111111111111111111111111111111111101'
 	assert vtl.binary_repr(-9223372036854775807 - 1, 64)! == '1000000000000000000000000000000000000000000000000000000000000000'
+	// Widths beyond 64 bits must sign-extend negative values.
+	assert vtl.binary_repr(-3, 65)! == '1'.repeat(63) + '01'
+	assert vtl.binary_repr(-1, 65)! == '1'.repeat(65)
 }
