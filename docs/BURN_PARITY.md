@@ -43,7 +43,7 @@ using this as a current product comparison.
   backends that provide it.
 - **VTL:** Specific fused paths exist, including the Vulkan Adam shader.
   The autograd gate fusion tracked in
-  [issue #40](https://github.com/vlang/vtl/issues/40) is complete: all gate
+  [issue #40](https://github.com/vlang-science/vtl/issues/40) is complete: all gate
   families have single-traversal backward paths on contiguous tensors.
 - **Gap:** Broader operation-chain fusion remains separate work. Grow fusion
   incrementally; require numerical tests and end-to-end benchmarks for each
@@ -117,5 +117,5 @@ benchmark references for their respective VTL domains.
 - [VTL PyTorch parity](./PYTORCH_PARITY.md)
 - [VTL ML roadmap](./ML_ROADMAP.md)
 
-[issue52]: https://github.com/vlang/vtl/issues/52
-[issue63]: https://github.com/vlang/vtl/issues/63
+[issue52]: https://github.com/vlang-science/vtl/issues/52
+[issue63]: https://github.com/vlang-science/vtl/issues/63

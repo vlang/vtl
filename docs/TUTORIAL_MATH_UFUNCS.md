@@ -289,7 +289,7 @@ the output dtype. `maximum` and `minimum` propagate NaNs; `fmax` and `fmin`
 ignore one NaN operand. Integer comparisons remain exact when promotion
 produces an integer dtype; floating-point ties follow NumPy's signed-zero
 behavior. Pass the expected result type explicitly; weak-scalar extrema remain
-tracked in [#717](https://github.com/vlang/vtl/issues/717).
+tracked in [#717](https://github.com/vlang-science/vtl/issues/717).
 
 ```v
 import math
@@ -398,7 +398,7 @@ println(scalar_left.to_array()) // [-2.0, 1.0]
 Integer zero divisors produce zero, matching NumPy's result values (VTL does
 not emit NumPy's runtime warning). Floating-point zero divisors follow IEEE
 behavior. Boolean and complex tensors are unsupported. Automatic result-type
-selection remains part of [#717](https://github.com/vlang/vtl/issues/717);
+selection remains part of [#717](https://github.com/vlang-science/vtl/issues/717);
 V requires the promoted result type as a generic parameter. See the
 [parity tracker](./NUMPY_PARITY.md#math-and-ufuncs).
 

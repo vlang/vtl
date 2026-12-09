@@ -82,7 +82,7 @@
     <text x="101" y="543" class="label">Data pipelines</text>
     <text x="101" y="568" class="body">datasets · batches</text>
     <text x="101" y="591" class="body">transforms · shuffling</text>
-    <text x="84" y="660" class="muted">vlang/vtl</text>
+    <text x="84" y="660" class="muted">vlang-science/vtl</text>
   </g>
 
   <!-- VTL high-level API -->

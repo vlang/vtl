@@ -32,6 +32,16 @@ fn fast_arg_extreme[T](values []T, maximum bool) (int, bool) {
 	}
 }
 
+@[inline]
+fn fast_minmax_f64(values []f64) (f64, f64) {
+	return vsl_f64.minmax_unitary(values)
+}
+
+@[inline]
+fn fast_minmax_f32(values []f32) (f32, f32) {
+	return vsl_f32.minmax_unitary(values)
+}
+
 // fast_minmax returns the minimum and maximum of a non-empty slice; any NaN
 // makes both NaN. Signed zeros follow vsl (-0 min, +0 max), which only matters
 // to callers that subtract the two (ptp), where the result is identical.
@@ -42,11 +52,11 @@ fn fast_minmax[T](values []T) (T, T, bool) {
 	}
 	$if T is f64 {
 		v := unsafe { *(&[]f64(voidptr(&values))) }
-		mn, mx := vsl_f64.minmax_unitary(v)
+		mn, mx := fast_minmax_f64(v)
 		return T(mn), T(mx), true
 	} $else $if T is f32 {
 		v := unsafe { *(&[]f32(voidptr(&values))) }
-		mn, mx := vsl_f32.minmax_unitary(v)
+		mn, mx := fast_minmax_f32(v)
 		return T(mn), T(mx), true
 	} $else {
 		return T{}, T{}, false

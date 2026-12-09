@@ -10,15 +10,15 @@ tests, documentation, and examples where users need them.
 
 | Area | Issue |
 |------|-------|
-| Numeric promotion and tensor creation | [#717](https://github.com/vlang/vtl/issues/717), [#718](https://github.com/vlang/vtl/issues/718) |
-| Reductions and complex support | [#722](https://github.com/vlang/vtl/issues/722) |
-| Random streams | [#723](https://github.com/vlang/vtl/issues/723) |
+| Numeric promotion and tensor creation | [#717](https://github.com/vlang-science/vtl/issues/717), [#718](https://github.com/vlang-science/vtl/issues/718) |
+| Reductions and complex support | [#722](https://github.com/vlang-science/vtl/issues/722) |
+| Random streams | [#723](https://github.com/vlang-science/vtl/issues/723) |
 | Array I/O formats | [#779][i779] |
-| Masked autograd and structured data | [#727](https://github.com/vlang/vtl/issues/727), [#728](https://github.com/vlang/vtl/issues/728) |
-| Backend benchmarks | [#729](https://github.com/vlang/vtl/issues/729) |
-| OpenCL compute and neural-network dispatch | [#750](https://github.com/vlang/vtl/issues/750) |
-| Sparse tensor operations | [#746](https://github.com/vlang/vtl/issues/746) |
-| Non-numeric dtypes and array interoperability | [#747](https://github.com/vlang/vtl/issues/747), [#748](https://github.com/vlang/vtl/issues/748) |
+| Masked autograd and structured data | [#727](https://github.com/vlang-science/vtl/issues/727), [#728](https://github.com/vlang-science/vtl/issues/728) |
+| Backend benchmarks | [#729](https://github.com/vlang-science/vtl/issues/729) |
+| OpenCL compute and neural-network dispatch | [#750](https://github.com/vlang-science/vtl/issues/750) |
+| Sparse tensor operations | [#746](https://github.com/vlang-science/vtl/issues/746) |
+| Non-numeric dtypes and array interoperability | [#747](https://github.com/vlang-science/vtl/issues/747), [#748](https://github.com/vlang-science/vtl/issues/748) |
 
 For neural-network and framework-level gaps relative to PyTorch, see the
 [PyTorch parity tracker](./PYTORCH_PARITY.md).
@@ -48,7 +48,7 @@ For neural-network and framework-level gaps relative to PyTorch, see the
   coefficients, scalar/tensor evaluation, arithmetic, derivative/integral,
   real roots of arbitrary degree with multiplicity, and conversion between
   power and orthogonal bases. These series APIs are distinct from interpolation
-  and spline coverage tracked in [#522](https://github.com/vlang/vtl/issues/522).
+  and spline coverage tracked in [#522](https://github.com/vlang-science/vtl/issues/522).
   The power-series API follows NumPy's
   [Polynomial class](https://numpy.org/doc/stable/reference/generated/numpy.polynomial.polynomial.Polynomial.html),
   [polyfit](https://numpy.org/doc/stable/reference/generated/numpy.polynomial.polynomial.polyfit.html),
@@ -115,13 +115,13 @@ option), and backend tensors must use backend-specific APIs rather than a silent
 fallback. The validated `zeros_on`/`ones_on`/`full_on` helpers reject invalid
 devices, negative dimensions, and shapes whose element count or byte size would
 overflow; they preserve the requested memory format. See
-[#718](https://github.com/vlang/vtl/issues/718).
+[#718](https://github.com/vlang-science/vtl/issues/718).
 Flat `from_array` values follow the requested physical memory order; nested
 `from_2d` rows remain logical row-major values and are rearranged for
 column-major storage.
 
 **Remaining:** plain constructors do not take a device option. The validated
-`*_on` helpers from [#928](https://github.com/vlang/vtl/pull/928) are the
+`*_on` helpers from [#928](https://github.com/vlang-science/vtl/pull/928) are the
 device-aware entry points; other creation allocates CPU tensors, with explicit
 transfers or backend-specific APIs used for supported accelerators. Document and
 validate device support as the storage/device model evolves.
@@ -316,7 +316,7 @@ Same-dtype `floor_divide` and `floor_divide_scalar`
 round signed quotients toward negative infinity, preserve input dtype, return
 zero for integer zero divisors, and follow IEEE results for floating-point
 zero divisors. Mixed-dtype promotion remains tracked in
-[#717](https://github.com/vlang/vtl/issues/717). `add_promoted`, `subtract_promoted`, and
+[#717](https://github.com/vlang-science/vtl/issues/717). `add_promoted`, `subtract_promoted`, and
 `multiply_promoted` accept mixed real numeric and complex dtypes, plus boolean
 operands with real numeric values, broadcast their inputs, and validate an
 explicitly selected output dtype against the operation's NumPy result dtype.
@@ -363,7 +363,7 @@ broadcast mixed numeric, boolean, or complex tensor pairs using `promote_types`.
 The first pair propagates NaNs; the latter pair ignores one NaN operand. Integer
 comparisons retain exactness when promotion produces an integer dtype, and
 floating-point tie handling matches NumPy's signed-zero rules. Weak-scalar
-extrema remain part of #717.
+extrema are exposed via `maximum_scalar_promoted` and sibling helpers below.
 `ldexp_promoted` broadcasts real numeric or boolean mantissas with integer or
 boolean exponents. Floating mantissas preserve f32/f64; integer and boolean
 mantissas produce f64, matching NumPy's available result loops.
@@ -379,7 +379,7 @@ are reduced to each input shape. Non-finite values follow the forward
 operation's IEEE results and the same derivative formula. The rule follows
 [PyTorch's remainder derivative](https://github.com/pytorch/pytorch/blob/main/tools/autograd/derivatives.yaml#L1311-L1317).
 See
-[issue #798](https://github.com/vlang/vtl/issues/798), the
+[issue #798](https://github.com/vlang-science/vtl/issues/798), the
 [implementation](../math_promoted.v), [forward tests](../tests/core/math_promoted_remainder_test.v),
 [gradient tests](../autograd_tests/gates_remainder_test.v), and
 [dtype conversion tutorial](./TUTORIAL_FIRST_STEPS.md#numeric-dtype-conversion).
@@ -537,7 +537,7 @@ and multi-output `frexp`/`modf` across supported dtypes and special values.
 Promoted arithmetic still lacks broader operation coverage. Automatic
 output-dtype selection is not provided: callers select the statically typed
 result parameter, which VTL validates against the promotion contract in
-[#717](https://github.com/vlang/vtl/issues/717).
+[#717](https://github.com/vlang-science/vtl/issues/717).
 
 ### Reductions and statistics
 
@@ -692,11 +692,11 @@ matrices. A first CPU-only COO slice in `vtl.sparse` supports validated
 with validated construction, duplicate coalescing, dense round-trips, and
 explicit empty/zero-dimension handling. CSC, sparse arithmetic, reductions,
 and autograd remain tracked in
-[#746](https://github.com/vlang/vtl/issues/746).
+[#746](https://github.com/vlang-science/vtl/issues/746).
 `la.qr_complex` adds reduced complex QR via modified
 Gram-Schmidt, with unitary `Q`, upper-triangular `R`, and explicit rejection of
 rank-deficient or empty inputs; see
-[#722](https://github.com/vlang/vtl/issues/722).
+[#722](https://github.com/vlang-science/vtl/issues/722).
 
 `la.vector_norm_axes(t, ord, axes, keepdims)` reduces any non-empty tuple of
 unique axes in one operation. It accepts negative axes, preserves retained
@@ -756,7 +756,7 @@ and residual conventions. It currently embeds the problem in real arithmetic,
 using temporary matrices twice as large along each axis.
 
 **Remaining:** add complex factorizations beyond the reduced complex QR landed in
-[#927](https://github.com/vlang/vtl/pull/927), complex-input general
+[#927](https://github.com/vlang-science/vtl/pull/927), complex-input general
 eigenproblems, and complex SVD; benchmark realistic shapes for both the default
 and LAPACKE backends.
 
@@ -833,13 +833,13 @@ ranges as owned tensors without decoding the full payload at open.
 `vtl.storage` provides validated borrowed buffer views with explicit strides,
 mutability, copy fallback, and a guarded zero-copy tensor wrap; `vtl.from_borrowed`
 is the root-level tensor-creation entry point. See
-[#748](https://github.com/vlang/vtl/issues/748). This is distinct from file and
+[#748](https://github.com/vlang-science/vtl/issues/748). This is distinct from file and
 model interchange.
 
 The optional HDF5 boundary is recorded in
 [ADR-0002](adr/0002-optional-hdf5-boundary.md): root-level dataset paths,
 supported numeric dtypes, uncompressed layouts only, and an explicit
-missing-backend error; see [#779](https://github.com/vlang/vtl/issues/779).
+missing-backend error; see [#779](https://github.com/vlang-science/vtl/issues/779).
 Dataset I/O is not yet implemented, and `gzip` is out of scope until the VSL
 HDF5 backend supports compression.
 
@@ -847,7 +847,7 @@ HDF5 backend supports compression.
 I/O and CI for the optional backend, and continue rejecting unsupported
 object/structured values.
 Mapped reads currently copy the requested row range and do not support writes.
-See [#779](https://github.com/vlang/vtl/issues/779).
+See [#779](https://github.com/vlang-science/vtl/issues/779).
 
 ### Data types
 
@@ -871,7 +871,7 @@ complex are supported; fixed-width bytes/strings, datetime/timedelta, object,
 and structured/void records are intentionally excluded and rejected by name,
 without implicit coercion. It lives beside the `.npy` parser, keeping dtype
 concepts in the root `vtl.DType` model and the NumPy descriptor boundary in one
-namespace; see [#747](https://github.com/vlang/vtl/issues/747).
+namespace; see [#747](https://github.com/vlang-science/vtl/issues/747).
 
 **Remaining:** extend weak-scalar promotion to additional scalar categories,
 extend promoted arithmetic coverage to string conversion, and extend complex
@@ -879,7 +879,7 @@ support beyond elementwise operations, `matmul`, Einstein contractions, `solve_c
 `inv_complex`, `det_complex`, `slogdet_complex`, and `lstsq_complex` to more
 general linear algebra and random generation, add complex32, and define integer
 overflow limits. The structured-data boundary is set by the descriptor policy in
-[#910](https://github.com/vlang/vtl/pull/910).
+[#910](https://github.com/vlang-science/vtl/pull/910).
 
 ### Masked and missing data
 
@@ -903,7 +903,7 @@ operations. See the [masked data tutorial](./TUTORIAL_MASKED_DATA.md).
 
 `autograd.Variable.masked_sum` reduces a differentiable tensor while
 suppressing gradients at missing positions, including non-finite payloads;
-see [#727](https://github.com/vlang/vtl/issues/727).
+see [#727](https://github.com/vlang-science/vtl/issues/727).
 
 **Remaining:** additional masked statistics, masked normalization and loss
 paths, and broader neural-network interoperability. NaN-aware
@@ -926,18 +926,18 @@ backends. Contiguous `f64` p=2 vector norms use VSL's backend-dispatching
 `dnrm2`, so CBLAS builds can call the configured implementation.
 OpenCL currently covers tensor transfer and a small `add_scalar` smoke path;
 broader compute and neural-network dispatch are tracked in
-[#750](https://github.com/vlang/vtl/issues/750). A reproducible NumPy/PyTorch
+[#750](https://github.com/vlang-science/vtl/issues/750). A reproducible NumPy/PyTorch
 benchmark matrix with a single entry point (`benchmarks/vs_numpy/run_matrix.py`,
 documented in
 [`benchmarks/vs_numpy/README.md`][bench-matrix])
 emits JSON and a Markdown table with explicit `skipped` records for missing
-backends; see [#729](https://github.com/vlang/vtl/issues/729). A matched
+backends; see [#729](https://github.com/vlang-science/vtl/issues/729). A matched
 VTL/PyTorch CPU pair
 for `f64` `sum`, `mean`, `tanh`, GEMM, an MLP training step, and data loading lives in
 `benchmarks/vs_numpy/pytorch_pair_bench.v` and
 `benchmarks/vs_numpy/pytorch_pair_baseline.py`, with matched values, warmup,
 repetitions, checksums, and environment metadata; see
-[#771](https://github.com/vlang/vtl/issues/771).
+[#771](https://github.com/vlang-science/vtl/issues/771).
 
 **Remaining:** publish reproducible per-backend benchmarks and optimize while
 preserving numerical behavior.
@@ -987,7 +987,7 @@ Track these capabilities in addition to the NumPy table:
 - CSV/NPY/HDF5 data interchange and CPU/GPU backends. VTL supports numeric
   CSV tensors, typed `.npy` arrays, and named `.npz` members with mixed
   supported dtypes; optional HDF5 interoperability is tracked in
-  [#779](https://github.com/vlang/vtl/issues/779).
+  [#779](https://github.com/vlang-science/vtl/issues/779).
 - Statistics, covariance, eigen/least-squares operations, PCA, and K-means.
 - Neural-network layers and recurrent models, with training examples.
 
@@ -1004,6 +1004,6 @@ Keep unsupported or partially supported features explicitly marked. Do not
 describe VTL as more complete than NumPy or Arraymancer until the applicable
 rows are implemented and independently verified.
 
-[i726]: https://github.com/vlang/vtl/issues/726
-[i779]: https://github.com/vlang/vtl/issues/779
+[i726]: https://github.com/vlang-science/vtl/issues/726
+[i779]: https://github.com/vlang-science/vtl/issues/779
 [bench-matrix]: ../benchmarks/vs_numpy/README.md#single-entry-point-the-benchmark-matrix

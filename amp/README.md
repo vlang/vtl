@@ -1,7 +1,7 @@
 # Mixed-precision helpers
 
 `vtl.amp` provides backend-independent gradient-scaling primitives for
-[#742](https://github.com/vlang/vtl/issues/742). It does not change tensor
+[#742](https://github.com/vlang-science/vtl/issues/742). It does not change tensor
 dtype or dispatch kernels; it implements the scaling state machine that sits
 around a low-precision training step.
 

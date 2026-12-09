@@ -8,7 +8,18 @@ concurrency:
   cancel-in-progress: true
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - '**.v'
+      - '**.md'
+      - 'website/**'
+      - '.github/workflows/deploy-docs.yml'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   deploy-docs:
@@ -24,7 +35,7 @@ jobs:
       - name: Checkout VSL
         uses: actions/checkout@v4
         with:
-          repository: vlang/vsl
+          repository: vlang-science/vsl
           path: vsl
 
       - name: Setup V

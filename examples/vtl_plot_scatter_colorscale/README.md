@@ -14,4 +14,4 @@ uses `vsl.plot` to render a scatter plot with a custom color scale.
 ## Related
 
 - [VTL first steps](../../docs/TUTORIAL_FIRST_STEPS.md)
-- [VSL plot docs](https://github.com/vlang/vsl/tree/main/plot)
+- [VSL plot docs](https://github.com/vlang-science/vsl/tree/main/plot)

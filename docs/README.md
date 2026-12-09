@@ -1,7 +1,7 @@
 # VTL Documentation
 
 <p align="center">
-  <a href="https://github.com/vlang/vtl">VTL</a> · <a href="https://github.com/vlang/vsl">VSL</a>
+  <a href="https://github.com/vlang-science/vtl">VTL</a> · <a href="https://github.com/vlang-science/vsl">VSL</a>
 </p>
 
 ---
@@ -76,7 +76,7 @@ tensors, autograd, datasets, layers, losses, optimizers, and training loops.
 
 | Resource | Link |
 |----------|------|
-| VSL README | [vlang/vsl](https://github.com/vlang/vsl) |
+| VSL README | [vlang-science/vsl](https://github.com/vlang-science/vsl) |
 | VSL docs | [vlang.github.io/vsl](https://vlang.github.io/vsl) |
 
 ## Module References

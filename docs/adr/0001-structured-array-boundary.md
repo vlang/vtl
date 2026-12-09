@@ -64,7 +64,7 @@ proposal.
 
 ## References
 
-- [Issue #728](https://github.com/vlang/vtl/issues/728)
+- [Issue #728](https://github.com/vlang-science/vtl/issues/728)
 - [NumPy parity tracker](../NUMPY_PARITY.md#structured-and-record-arrays)
 - [NumPy I/O tutorial](../TUTORIAL_NUMPY_IO.md)
 - [`a_tensor.v`](../../a_tensor.v): homogeneous `Tensor[T]` storage

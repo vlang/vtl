@@ -17,7 +17,7 @@ class PreparePrCommentTest(unittest.TestCase):
 
     def test_long_report_is_truncated_at_a_line_boundary_with_run_link(self) -> None:
         report = "benchmark output\n" * (MAX_COMMENT_CHARS // 10)
-        workflow_url = "https://github.com/vlang/vtl/actions/runs/123"
+        workflow_url = "https://github.com/vlang-science/vtl/actions/runs/123"
 
         comment = bounded_comment(report, workflow_url)
 
@@ -34,7 +34,7 @@ class PreparePrCommentTest(unittest.TestCase):
             report_path.write_text(report, encoding="utf-8")
             environment = {
                 "GITHUB_SERVER_URL": "https://github.com",
-                "GITHUB_REPOSITORY": "vlang/vtl",
+                "GITHUB_REPOSITORY": "vlang-science/vtl",
                 "GITHUB_RUN_ID": "123",
             }
 
@@ -45,7 +45,7 @@ class PreparePrCommentTest(unittest.TestCase):
 
             comment = comment_path.read_text(encoding="utf-8")
             self.assertLessEqual(len(comment), MAX_COMMENT_CHARS)
-            self.assertIn("https://github.com/vlang/vtl/actions/runs/123", comment)
+            self.assertIn("https://github.com/vlang-science/vtl/actions/runs/123", comment)
             self.assertEqual(report_path.read_text(encoding="utf-8"), report)
 
 

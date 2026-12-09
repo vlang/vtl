@@ -21,7 +21,7 @@
 
 **VTL** is a pure-[V](https://vlang.io) tensor library for numerical computing
 and machine learning — n-dimensional arrays, autograd, linear algebra via
-[VSL](https://github.com/vlang/vsl), and a full neural network module.
+[VSL](https://github.com/vlang-science/vsl), and a full neural network module.
 
 Train small neural networks, experiment with autograd, and use VSL-backed CPU,
 CUDA, and Vulkan compute paths from one V-native API.
@@ -35,7 +35,7 @@ CUDA, and Vulkan compute paths from one V-native API.
 [Burn comparison](docs/BURN_PARITY.md) |
 [ML Roadmap](docs/ML_ROADMAP.md) |
 [Contributing](CONTRIBUTING.md) |
-[VSL](https://github.com/vlang/vsl)
+[VSL](https://github.com/vlang-science/vsl)
 
 </div>
 
@@ -172,10 +172,10 @@ println(device.name())
 
 ## Installation
 
-VTL uses [VSL](https://github.com/vlang/vsl) for linear algebra. The core `vtl`
+VTL uses [VSL](https://github.com/vlang-science/vsl) for linear algebra. The core `vtl`
 module works without optional system BLAS/LAPACK, but LA features need VSL.
 
-Follow [VSL install instructions](https://github.com/vlang/vsl#install-vsl-locally),
+Follow [VSL install instructions](https://github.com/vlang-science/vsl#install-vsl-locally),
 then:
 
 ```sh
@@ -236,12 +236,12 @@ and the work of [Christopher Zimmerman](https://github.com/christopherzimmerman)
 The core was reimplemented while keeping that lineage and inspiration. The
 original `vnum` work carried a BSD 3-Clause license with attribution to
 `vlang-num contributors`; the historical license text is preserved in the
-[VTL repository history](https://github.com/vlang/vtl/blob/32a9a609/LICENSE).
+[VTL repository history](https://github.com/vlang-science/vtl/blob/32a9a609/LICENSE).
 This acknowledgment records that history and does not change VTL's current
 license, shown below.
 
-<a href="https://github.com/vlang/vtl/contributors">
-  <img src="https://contrib.rocks/image?repo=vlang/vtl" alt="VTL contributors"/>
+<a href="https://github.com/vlang-science/vtl/contributors">
+  <img src="https://contrib.rocks/image?repo=vlang-science/vtl" alt="VTL contributors"/>
 </a>
 
 Made with [contributors-img](https://contrib.rocks).
@@ -251,17 +251,17 @@ Made with [contributors-img](https://contrib.rocks).
 [MIT](LICENSE)
 
 [awesomevbadge]: https://awesome.re/mentioned-badge.svg
-[workflowbadge]: https://github.com/vlang/vtl/actions/workflows/ci.yml/badge.svg
-[docsbadge]: https://github.com/vlang/vtl/actions/workflows/deploy-docs.yml/badge.svg
-[fullmlbadge]: https://github.com/vlang/vtl/actions/workflows/ci-full-ml.yml/badge.svg
-[benchmarksbadge]: https://github.com/vlang/vtl/actions/workflows/benchmark-pr-comment.yml/badge.svg
+[workflowbadge]: https://github.com/vlang-science/vtl/actions/workflows/ci.yml/badge.svg
+[docsbadge]: https://github.com/vlang-science/vtl/actions/workflows/deploy-docs.yml/badge.svg
+[fullmlbadge]: https://github.com/vlang-science/vtl/actions/workflows/ci-full-ml.yml/badge.svg
+[benchmarksbadge]: https://github.com/vlang-science/vtl/actions/workflows/benchmark-pr-comment.yml/badge.svg
 [licensebadge]: https://img.shields.io/badge/License-MIT-blue.svg
 [vslbackedbadge]: https://img.shields.io/badge/VSL-backed-027d9c?logo=v
 [cudaoptionalbadge]: https://img.shields.io/badge/CUDA-optional-76b900?logo=nvidia
 [vulkanbadge]: https://img.shields.io/badge/Vulkan-f32-ac162c?logo=vulkan
 [awesomevurl]: https://github.com/vlang/awesome-v/blob/master/README.md#scientific-computing
-[workflowurl]: https://github.com/vlang/vtl/actions/workflows/ci.yml
-[docsurl]: https://github.com/vlang/vtl/actions/workflows/deploy-docs.yml
-[fullmlurl]: https://github.com/vlang/vtl/actions/workflows/ci-full-ml.yml
-[benchmarksurl]: https://github.com/vlang/vtl/actions/workflows/benchmark-pr-comment.yml
-[licenseurl]: https://github.com/vlang/vtl/blob/main/LICENSE
+[workflowurl]: https://github.com/vlang-science/vtl/actions/workflows/ci.yml
+[docsurl]: https://github.com/vlang-science/vtl/actions/workflows/deploy-docs.yml
+[fullmlurl]: https://github.com/vlang-science/vtl/actions/workflows/ci-full-ml.yml
+[benchmarksurl]: https://github.com/vlang-science/vtl/actions/workflows/benchmark-pr-comment.yml
+[licenseurl]: https://github.com/vlang-science/vtl/blob/main/LICENSE

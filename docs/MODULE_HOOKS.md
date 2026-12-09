@@ -3,7 +3,7 @@
 Module hooks observe, and optionally replace, the values that flow through a neural-network
 layer during a forward pass and during backpropagation. They are how you inspect activations and
 gradients, or collect diagnostics, without copying a model or changing a layer. Implemented in
-`nn/hooks`, from issue [#808](https://github.com/vlang/vtl/issues/808).
+`nn/hooks`, from issue [#808](https://github.com/vlang-science/vtl/issues/808).
 
 ## Usage
 
