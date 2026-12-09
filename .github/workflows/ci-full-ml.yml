@@ -40,7 +40,7 @@ jobs:
         id: uses_checkout_v4_2
         if: ${{ success() && !cancelled() && steps.uses_checkout_v4.outcome == 'success' }}
         with:
-          repository: vlang/vsl
+          repository: vlang-science/vsl
           path: vsl
 
       - uses: vlang/setup-v@663cc08827d1fc0532ee755b4dedbb183c11d06a # v1.7

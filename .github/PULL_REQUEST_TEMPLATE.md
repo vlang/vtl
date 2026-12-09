@@ -9,7 +9,7 @@ Closes #
 ## Summary
 <!--
 Briefly describe what this PR changes, why it is needed, and link any relevant
-Roadmap/Project #8 context.
+Vlang ML Roadmap (https://github.com/orgs/vlang-science/projects/1) context.
 -->
 
 ## Architecture & Module Placement
