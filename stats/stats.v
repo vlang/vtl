@@ -973,6 +973,15 @@ pub fn quantile_linear[T](t &vtl.Tensor[T], q f64) !f64 {
 	return interpolate_quantile(mut values, q)
 }
 
+// iqr returns the interquartile range (75th percentile minus 25th percentile)
+// of the tensor values, matching `scipy.stats.iqr` with the default linear
+// interpolation.
+pub fn iqr(t &vtl.Tensor[f64]) !f64 {
+	q75 := quantile_linear(t, 0.75)!
+	q25 := quantile_linear(t, 0.25)!
+	return q75 - q25
+}
+
 // quantiles_linear computes several NumPy-style quantiles from one sorted
 // copy of the flattened tensor values.
 pub fn quantiles_linear[T](t &vtl.Tensor[T], quantiles []f64) !&vtl.Tensor[f64] {
