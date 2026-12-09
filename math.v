@@ -1967,7 +1967,6 @@ pub fn correlate(a &Tensor[f64], v &Tensor[f64], mode string) !&Tensor[f64] {
 	return from_array[f64](result, [out_len])
 }
 
-
 // isposinf reports which elements are positive infinity, matching NumPy's
 // `numpy.isposinf`.
 pub fn isposinf[T](t &Tensor[T]) !&Tensor[bool] {
