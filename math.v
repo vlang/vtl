@@ -2011,3 +2011,9 @@ pub fn cumulative_trapezoid(y &Tensor[f64], dx ?f64) !&Tensor[f64] {
 	}
 	return from_array[f64](result, y.shape)
 }
+
+// rint rounds each element to the nearest integer, using ties-to-even,
+// matching NumPy's `numpy.rint`. The result keeps the input dtype.
+pub fn rint[T](t &Tensor[T]) &Tensor[T] {
+	return t.round_to_even()
+}
