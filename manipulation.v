@@ -425,3 +425,9 @@ pub fn atleast_3d[T](t &Tensor[T]) !&Tensor[T] {
 pub fn ascontiguousarray[T](t &Tensor[T]) &Tensor[T] {
 	return t.copy(.row_major)
 }
+
+// asfortranarray returns a column-major contiguous copy of `t`, matching
+// NumPy's `numpy.asfortranarray`.
+pub fn asfortranarray[T](t &Tensor[T]) &Tensor[T] {
+	return t.copy(.col_major)
+}
