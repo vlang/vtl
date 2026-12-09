@@ -22,7 +22,7 @@ indices in order through a bounded queue. `next()` returns a `PrefetchStep`
 with either a batch or `done: true`; worker errors are reported at the position
 where they occurred. `close()` drains the queue so the worker cannot remain
 blocked on a full channel. Pinning and device transfer remain explicit caller
-responsibilities; see [#738](https://github.com/vlang/vtl/issues/738).
+responsibilities; see [#738](https://github.com/vlang-science/vtl/issues/738).
 
 `DataLoaderConfig` defaults to `batch_size: 32`, `shuffle: true`, and
 `drop_last: true`. These differ from PyTorch's defaults (`1`, `false`, and

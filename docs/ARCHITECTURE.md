@@ -1,8 +1,8 @@
 # VTL Architecture Guide
 
 This document describes the internal architecture, module boundaries, memory contracts,
-conditional compilation rules, and verification model of `vlang/vtl`. For operational rules and
-commands, see [`../AGENTS.md`](../AGENTS.md).
+conditional compilation rules, and verification model of `vlang-science/vtl`. For operational
+rules and commands, see [`../AGENTS.md`](../AGENTS.md).
 
 ---
 
@@ -10,7 +10,7 @@ commands, see [`../AGENTS.md`](../AGENTS.md).
 
 ```text
 +-------------------------------------------------------------------+
-|                        vlang/vtl (Tensor & ML)                    |
+|                        vlang-science/vtl (Tensor & ML)                    |
 |  nn/ (layers, models, loss, optimizers, hooks, gates, types)      |
 |  autograd/  |  amp/  |  quantization/  |  sparse/  |  datasets/   |
 |  la/  |  fft/  |  stats/  |  ml/metrics/  |  npy/ npz/ csv/       |
@@ -20,7 +20,7 @@ commands, see [`../AGENTS.md`](../AGENTS.md).
                                   | v.mod lockstep: vsl@v<version>
                                   v
 +-------------------------------------------------------------------+
-|                   vlang/vsl (Numerical & GPU Core)                |
+|                   vlang-science/vsl (Numerical & GPU Core)                |
 |  blas/ (pure-V, CBLAS, AVX2) | lapack/ | la/ | fun/ | fft/        |
 |  compute/ (backend dispatch) | cuda/   | vulkan/    | vcl/        |
 +-------------------------------------------------------------------+

@@ -5,7 +5,7 @@ in [`descriptor.v`](descriptor.v), next to the parser that uses it — there is 
 separate top-level dtype namespace. Tensor element types remain the root
 [`vtl.DType`](../dtype.v) model; this module only classifies the `descr` strings
 found in `.npy` headers; see
-[#747](https://github.com/vlang/vtl/issues/747). VTL tensors stay homogeneous
+[#747](https://github.com/vlang-science/vtl/issues/747). VTL tensors stay homogeneous
 and numeric; heterogeneous table/record data belongs in a companion package.
 
 ## Descriptor policy

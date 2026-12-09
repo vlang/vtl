@@ -1,7 +1,7 @@
 # Sparse tensors
 
 `vtl.sparse` is an incremental sparse-tensor implementation for
-[#746](https://github.com/vlang/vtl/issues/746). The first slice covers
+[#746](https://github.com/vlang-science/vtl/issues/746). The first slice covers
 two-dimensional coordinate (COO) tensors on CPU.
 
 ## Current API
@@ -32,5 +32,5 @@ v test tests/sparse/coo_test.v
 
 CSR/CSC formats, sparse-dense and sparse-sparse arithmetic, reductions,
 autograd participation, GPU kernels, and SciPy/PyTorch reference fixtures are
-tracked in [#746](https://github.com/vlang/vtl/issues/746). Unsupported
+tracked in [#746](https://github.com/vlang-science/vtl/issues/746). Unsupported
 operations must not be assumed to work through an implicit dense conversion.

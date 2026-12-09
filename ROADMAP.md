@@ -1,9 +1,9 @@
 # VTL Roadmap
 
-> **How to contribute to this roadmap:** Pick an open scoped issue below—or open a new feature issue using the [Feature Request template](.github/ISSUE_TEMPLATE/feature-request.yml)—and align on scope and module placement with maintainers **before writing code or opening a PR**. Active planning across `vlang/vsl` and `vlang/vtl` is tracked on **[GitHub Project #8 (Vlang ML Roadmap)](https://github.com/orgs/vlang/projects/8)**. See [`AGENTS.md`](AGENTS.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), and [`CONTRIBUTING.md`](CONTRIBUTING.md).
+> **How to contribute to this roadmap:** Pick an open scoped issue below—or open a new feature issue using the [Feature Request template](.github/ISSUE_TEMPLATE/feature-request.yml)—and align on scope and module placement with maintainers **before writing code or opening a PR**. Active planning across `vlang-science/vsl` and `vlang-science/vtl` is tracked on **[GitHub Project #1 (Vlang ML Roadmap)](https://github.com/orgs/vlang-science/projects/1)**. See [`AGENTS.md`](AGENTS.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), and [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-**Repository:** [vlang/vtl](https://github.com/vlang/vtl) · **VSL Backend:**
-[vlang/vsl](https://github.com/vlang/vsl) · **ML Status Notes:**
+**Repository:** [vlang-science/vtl](https://github.com/vlang-science/vtl) · **VSL Backend:**
+[vlang-science/vsl](https://github.com/vlang-science/vsl) · **ML Status Notes:**
 [`docs/ML_ROADMAP.md`](docs/ML_ROADMAP.md) · **Parity Trackers:**
 [`docs/NUMPY_PARITY.md`](docs/NUMPY_PARITY.md) ·
 [`docs/PYTORCH_PARITY.md`](docs/PYTORCH_PARITY.md)
@@ -57,7 +57,7 @@
    CUDA optimizer state across steps, OpenCL/VCL tensor compute and NN dispatch, graph
    capture/fusion, and tensor memory planning.
 4. **Maintainer DX & PR Governance:** Issue-first workflow, `AGENTS.md`, `docs/ARCHITECTURE.md`,
-   fork-safe Danger.js enforcement, and Project #8 synchronization.
+   fork-safe Danger.js enforcement, and Vlang ML Roadmap (Project #1) synchronization.
 
 ---
 
@@ -70,60 +70,60 @@ approval.
 ### Tensor Core, Creation, Dtypes & Complex
 | Issue | Scope | Canonical Target |
 |---|---|---|
-| [#718](https://github.com/vlang/vtl/issues/718) | Unify dtype and device options for tensor creation (shared `*_on` options landed in [#928](https://github.com/vlang/vtl/pull/928)) | Root `vtl` (`creation.v`) |
-| [#722](https://github.com/vlang/vtl/issues/722) | Expand complex tensor and linear algebra coverage | `la/`, root `complex.v` |
-| [#728](https://github.com/vlang/vtl/issues/728) | Define structured-array and table interoperability scope | Companion package boundary ([ADR-0001](docs/adr/0001-structured-array-boundary.md)) |
-| [#731](https://github.com/vlang/vtl/issues/731) | Complete PyTorch tensor operator semantics audit | [`docs/OPERATOR_SEMANTICS.md`](docs/OPERATOR_SEMANTICS.md), `tests/core/` |
-| [#747](https://github.com/vlang/vtl/issues/747) | Define non-numeric NumPy dtype support | `npy/` |
-| [#748](https://github.com/vlang/vtl/issues/748) | Add explicit array interoperability APIs | `storage/`, root `vtl` |
+| [#718](https://github.com/vlang-science/vtl/issues/718) | Unify dtype and device options for tensor creation (shared `*_on` options landed in [#928](https://github.com/vlang-science/vtl/pull/928)) | Root `vtl` (`creation.v`) |
+| [#722](https://github.com/vlang-science/vtl/issues/722) | Expand complex tensor and linear algebra coverage | `la/`, root `complex.v` |
+| [#728](https://github.com/vlang-science/vtl/issues/728) | Define structured-array and table interoperability scope | Companion package boundary ([ADR-0001](docs/adr/0001-structured-array-boundary.md)) |
+| [#731](https://github.com/vlang-science/vtl/issues/731) | Complete PyTorch tensor operator semantics audit | [`docs/OPERATOR_SEMANTICS.md`](docs/OPERATOR_SEMANTICS.md), `tests/core/` |
+| [#747](https://github.com/vlang-science/vtl/issues/747) | Define non-numeric NumPy dtype support | `npy/` |
+| [#748](https://github.com/vlang-science/vtl/issues/748) | Add explicit array interoperability APIs | `storage/`, root `vtl` |
 
 ### Autograd, Masked Arrays & Functional Transforms
 | Issue | Scope | Canonical Target |
 |---|---|---|
-| [#727](https://github.com/vlang/vtl/issues/727) | Connect masked arrays to autograd and neural networks | `autograd/`, `nn/` |
-| [#733](https://github.com/vlang/vtl/issues/733) | Add higher-order autograd (graph controls landed in [#920](https://github.com/vlang/vtl/pull/920)) | `autograd/` |
-| [#784](https://github.com/vlang/vtl/issues/784) | Add functional tensor transforms | `autograd/`, root `functional.v` |
+| [#727](https://github.com/vlang-science/vtl/issues/727) | Connect masked arrays to autograd and neural networks | `autograd/`, `nn/` |
+| [#733](https://github.com/vlang-science/vtl/issues/733) | Add higher-order autograd (graph controls landed in [#920](https://github.com/vlang-science/vtl/pull/920)) | `autograd/` |
+| [#784](https://github.com/vlang-science/vtl/issues/784) | Add functional tensor transforms | `autograd/`, root `functional.v` |
 
 ### Neural Networks, Optimizers, AMP & Quantization
 | Issue | Scope | Canonical Target |
 |---|---|---|
-| [#734](https://github.com/vlang/vtl/issues/734) | Add stacked recurrent APIs (bidirectional LSTM landed in [#916](https://github.com/vlang/vtl/pull/916)) | `nn/layers/`, `nn/gates/layers/` |
-| [#736](https://github.com/vlang/vtl/issues/736) | Integrate schedulers and complete optimizer parity | `nn/optimizers/` |
-| [#742](https://github.com/vlang/vtl/issues/742) | Add distributed training and mixed-precision primitives | `amp/` |
-| [#792](https://github.com/vlang/vtl/issues/792) | Add INT8 tensor and inference support | `quantization/` |
+| [#734](https://github.com/vlang-science/vtl/issues/734) | Add stacked recurrent APIs (bidirectional LSTM landed in [#916](https://github.com/vlang-science/vtl/pull/916)) | `nn/layers/`, `nn/gates/layers/` |
+| [#736](https://github.com/vlang-science/vtl/issues/736) | Integrate schedulers and complete optimizer parity | `nn/optimizers/` |
+| [#742](https://github.com/vlang-science/vtl/issues/742) | Add distributed training and mixed-precision primitives | `amp/` |
+| [#792](https://github.com/vlang-science/vtl/issues/792) | Add INT8 tensor and inference support | `quantization/` |
 
 ### Data, Interop, Checkpoints & Sparse
 | Issue | Scope | Canonical Target |
 |---|---|---|
-| [#738](https://github.com/vlang/vtl/issues/738) | Add worker loading, prefetch and pinned-memory batches | `datasets/` |
-| [#739](https://github.com/vlang/vtl/issues/739) | Add device remapping (legacy migration landed in [#926](https://github.com/vlang/vtl/pull/926)) | `nn/models/` |
-| [#743](https://github.com/vlang/vtl/issues/743) | Expand VTL model interoperability and deployment | `nn/models/` |
-| [#746](https://github.com/vlang/vtl/issues/746) | Add sparse tensor formats and operations | `sparse/` |
-| [#779](https://github.com/vlang/vtl/issues/779) | Add optional HDF5 tensor interoperability | `docs/adr/` boundary policy |
+| [#738](https://github.com/vlang-science/vtl/issues/738) | Add worker loading, prefetch and pinned-memory batches | `datasets/` |
+| [#739](https://github.com/vlang-science/vtl/issues/739) | Add device remapping (legacy migration landed in [#926](https://github.com/vlang-science/vtl/pull/926)) | `nn/models/` |
+| [#743](https://github.com/vlang-science/vtl/issues/743) | Expand VTL model interoperability and deployment | `nn/models/` |
+| [#746](https://github.com/vlang-science/vtl/issues/746) | Add sparse tensor formats and operations | `sparse/` |
+| [#779](https://github.com/vlang-science/vtl/issues/779) | Add optional HDF5 tensor interoperability | `docs/adr/` boundary policy |
 
 ### Devices, CUDA, OpenCL & ARM GPU
 | Issue | Scope | Canonical Target |
 |---|---|---|
-| [#732](https://github.com/vlang/vtl/issues/732) | Define a unified PyTorch-style dtype and device model (device naming landed in [#917](https://github.com/vlang/vtl/pull/917)) | Root `vtl`, `storage/` |
-| [#750](https://github.com/vlang/vtl/issues/750) | Expand OpenCL tensor compute and neural-network dispatch | `tensor_vcl*`, `storage/` |
-| [#758](https://github.com/vlang/vtl/issues/758) | Keep CUDA optimizer state resident across training steps (opt-in Adam landed in [#923](https://github.com/vlang/vtl/pull/923)) | `autograd_cuda/`, `nn/optimizers/` |
-| [#63](https://github.com/vlang/vtl/issues/63) | ARM GPU support (Android, iOS, embedded; requires hardware validation) | `storage/`, backend hooks |
+| [#732](https://github.com/vlang-science/vtl/issues/732) | Define a unified PyTorch-style dtype and device model (device naming landed in [#917](https://github.com/vlang-science/vtl/pull/917)) | Root `vtl`, `storage/` |
+| [#750](https://github.com/vlang-science/vtl/issues/750) | Expand OpenCL tensor compute and neural-network dispatch | `tensor_vcl*`, `storage/` |
+| [#758](https://github.com/vlang-science/vtl/issues/758) | Keep CUDA optimizer state resident across training steps (opt-in Adam landed in [#923](https://github.com/vlang-science/vtl/pull/923)) | `autograd_cuda/`, `nn/optimizers/` |
+| [#63](https://github.com/vlang-science/vtl/issues/63) | ARM GPU support (Android, iOS, embedded; requires hardware validation) | `storage/`, backend hooks |
 
 ### Graph Fusion, Profiling & Benchmarks
 | Issue | Scope | Canonical Target |
 |---|---|---|
-| [#740](https://github.com/vlang/vtl/issues/740) | Add graph capture and fused tensor execution (replayable elementwise plans landed in [#922](https://github.com/vlang/vtl/pull/922)) | `autograd/`, `nn/` |
-| [#741](https://github.com/vlang/vtl/issues/741) | Add tensor memory planning and profiling tools | `profiler/`, `storage/` |
-| [#729](https://github.com/vlang/vtl/issues/729) | Publish a reproducible NumPy backend benchmark matrix | `benchmarks/vs_numpy/` |
-| [#771](https://github.com/vlang/vtl/issues/771) | Add matched VTL and PyTorch benchmarks | `benchmarks/` |
+| [#740](https://github.com/vlang-science/vtl/issues/740) | Add graph capture and fused tensor execution (replayable elementwise plans landed in [#922](https://github.com/vlang-science/vtl/pull/922)) | `autograd/`, `nn/` |
+| [#741](https://github.com/vlang-science/vtl/issues/741) | Add tensor memory planning and profiling tools | `profiler/`, `storage/` |
+| [#729](https://github.com/vlang-science/vtl/issues/729) | Publish a reproducible NumPy backend benchmark matrix | `benchmarks/vs_numpy/` |
+| [#771](https://github.com/vlang-science/vtl/issues/771) | Add matched VTL and PyTorch benchmarks | `benchmarks/` |
 
 ---
 
 ## Project Board Synchronization
 
-All open and closed roadmap items across `vlang/vsl` and `vlang/vtl` are tracked on **[GitHub
-Project #8](https://github.com/orgs/vlang/projects/8)**. Maintainers synchronize open/closed
-issue states with:
+All open and closed roadmap items across `vlang-science/vsl` and `vlang-science/vtl` are tracked
+on **[GitHub Project #1](https://github.com/orgs/vlang-science/projects/1)**. Maintainers synchronize
+open/closed issue states with:
 
 ```bash
 ./.github/scripts/sync-ml-project-8.sh
@@ -137,11 +137,11 @@ Requires `gh` CLI authentication with `read:project` and `project` scopes.
 
 | Dependency | Repo | Status |
 |---|---|---|
-| VSL linear algebra, BLAS/LAPACK & AVX2 `sgemm` | [vlang/vsl](https://github.com/vlang/vsl) | Shipped (`#628` AVX2+FMA `sgemm`) |
-| VSL CUDA (`vsl/cuda`, cuBLAS/cuDNN) | [vlang/vsl](https://github.com/vlang/vsl) | Shipped (`#280`); GPU memory pool (`#526`) & CUDA LayerNorm (`#550`) active |
-| VSL Vulkan compute (`vsl/vulkan`) | [vlang/vsl](https://github.com/vlang/vsl) | Shipped (`#283`–`#284`, `adam_step` `#305`) |
-| VSL OpenCL (`vsl/vcl`) | [vlang/vsl](https://github.com/vlang/vsl) | VSL kernels exist; VTL dispatch open in `#750` |
-| Paired release manifest gate | [vlang/vtl](https://github.com/vlang/vtl) | Enforced by `tools/check_paired_release.py` & `.github/workflows/paired-release.yml` |
+| VSL linear algebra, BLAS/LAPACK & AVX2 `sgemm` | [vlang-science/vsl](https://github.com/vlang-science/vsl) | Shipped (`#628` AVX2+FMA `sgemm`) |
+| VSL CUDA (`vsl/cuda`, cuBLAS/cuDNN) | [vlang-science/vsl](https://github.com/vlang-science/vsl) | Shipped (`#280`); GPU memory pool (`#526`) & CUDA LayerNorm (`#550`) active |
+| VSL Vulkan compute (`vsl/vulkan`) | [vlang-science/vsl](https://github.com/vlang-science/vsl) | Shipped (`#283`–`#284`, `adam_step` `#305`) |
+| VSL OpenCL (`vsl/vcl`) | [vlang-science/vsl](https://github.com/vlang-science/vsl) | VSL kernels exist; VTL dispatch open in `#750` |
+| Paired release manifest gate | [vlang-science/vtl](https://github.com/vlang-science/vtl) | Enforced by `tools/check_paired_release.py` & `.github/workflows/paired-release.yml` |
 
 ---
 

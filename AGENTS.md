@@ -1,7 +1,7 @@
-# AGENTS.md — Maintainer & AI Agent Guide for `vlang/vtl`
+# AGENTS.md — Maintainer & AI Agent Guide for `vlang-science/vtl`
 
 This file is the canonical operational contract for human maintainers and AI coding agents
-working on `vlang/vtl`. Read it alongside [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
+working on `vlang-science/vtl`. Read it alongside [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 [`ROADMAP.md`](ROADMAP.md), and [`CONTRIBUTING.md`](CONTRIBUTING.md) before modifying code.
 
 ---
@@ -10,7 +10,7 @@ working on `vlang/vtl`. Read it alongside [`docs/ARCHITECTURE.md`](docs/ARCHITEC
 
 `vtl` (`v.mod`: `name: 'vtl'`, `version: '0.2.0-beta.3'`) is the pure-V tensor, autograd,
 neural-network, linear-algebra wrapper, quantization, sparse, and dataset library built on
-[`vlang/vsl`](https://github.com/vlang/vsl) (`dependencies: ['vsl@v0.2.0-beta.3']`).
+[`vlang-science/vsl`](https://github.com/vlang-science/vsl) (`dependencies: ['vsl@v0.2.0-beta.3']`).
 
 - **`vsl` (Foundation Layer, `dependencies: []`)** owns BLAS/LAPACK (`blas/`, `lapack/`),
   scalar/matrix linear algebra (`la/`), special functions (`fun/`), ODEs, quadrature, roots,
@@ -162,8 +162,8 @@ archive/checkpoint entry paths against path traversal (`..` and absolute paths).
 
 > Dependency note: VTL main requires VSL main (kernels from vsl 59ffeb00 used by
 > `elementwise_fast.v`, and the AVX2 contiguous reductions from vsl f82e0e78 used by
-> `stats/reduce_fast.v` and `reduction_fast.v`); `v.mod` still pins `vsl@v0.2.0-beta.3` until the next
-> paired release bumps both (see `docs/PAIRED_RELEASES.md`).
+> `stats/reduce_fast.v` and `reduction_fast.v`); `v.mod` still pins `vsl@v0.2.0-beta.3` until
+> the next paired release bumps both (see `docs/PAIRED_RELEASES.md`).
 
 ## 5. Mandatory Local Verification & Resource Caps
 
@@ -226,8 +226,8 @@ CI enforces a 3× CPU matmul slowdown budget vs NumPy in
 ## 6. Issue-First PR & Commit Hygiene
 
 - Every new PR **MUST** reference a discussed GitHub issue (`Closes #<n>` or `Refs #<n>`) in its
-  title or description, aligned with [`ROADMAP.md`](ROADMAP.md) and [GitHub Project
-  #8](https://github.com/orgs/vlang/projects/8). Danger.js fails any PR without a linked issue.
+  description, aligned with [`ROADMAP.md`](ROADMAP.md) and [GitHub Project
+  #1](https://github.com/orgs/vlang-science/projects/1). Danger.js fails any PR without a linked issue.
 - Write all commits, PR descriptions, docs, and code comments in English using imperative area
   prefixes (`nn:`, `autograd:`, `la:`, `docs:`, `ci:`, `tests:`, `bench:`).
 - Follow [`CONTRIBUTING.md`](CONTRIBUTING.md) and
@@ -243,10 +243,10 @@ CI enforces a 3× CPU matmul slowdown budget vs NumPy in
 | Workflow | Trigger | What It Enforces |
 |---|---|---|
 | `.github/workflows/ci.yml` | PR / `main` / schedule | `shellcheck`, `test_check_paired_release.py`, `audit_public_docs.py --summary`, `v fmt -verify vtl`, Linux/macOS/Windows scoped `bin/test`, OpenCL & Vulkan smokes |
-| `.github/workflows/docs-check.yml` | PR / `main` (`**.md`, `**.v`) | `v check-md -hide-warnings` on changed Markdown + `audit_public_docs.py --summary` |
+| `.github/workflows/docs-check.yml` | PR / `main` (always-run `Docs Check`) | `v check-md -hide-warnings` on changed Markdown + `audit_public_docs.py --summary` |
 | `.github/workflows/danger.yml` | `pull_request_target` (fork-safe) | Requires linked GitHub issue (`fail`), warns on new top-level dirs/submodules, short body, oversized diff, missing `*_test.v` |
 | `.github/workflows/benchmark-pr-comment.yml` | PR touching kernels/benchmarks | `-prod` benchmarks vs NumPy + 3× CPU matmul slowdown budget |
-| `.github/workflows/paired-release.yml` | Version tags `v*` / dispatch | `check_paired_release.py` lockstep check against exact `vlang/vsl` tag |
+| `.github/workflows/paired-release.yml` | Version tags `v*` / dispatch | `check_paired_release.py` lockstep check against exact `vlang-science/vsl` tag |
 
 > **Sync note:** If a PR explicitly approves and adds a new top-level directory, update
 > `AGENTS.md`, `docs/ARCHITECTURE.md`, and `knownTopLevelDirs` in

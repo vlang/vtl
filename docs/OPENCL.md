@@ -1,7 +1,7 @@
 # OpenCL support matrix
 
 This is the operation/dtype matrix for
-[#750](https://github.com/vlang/vtl/issues/750). It makes the current boundary
+[#750](https://github.com/vlang-science/vtl/issues/750). It makes the current boundary
 explicit so callers never mistake a CPU fallback for device execution. The
 runtime checks live in root `vtl` beside the VCL dispatch (`tensor_vcl_*.v`),
 and use `vtl.DType` rather than raw dtype strings.

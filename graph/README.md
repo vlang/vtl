@@ -1,7 +1,7 @@
 # Replayable execution plans
 
 `vtl.graph` is an explicit, replayable execution-plan slice for
-[#740](https://github.com/vlang/vtl/issues/740). It does not auto-capture
+[#740](https://github.com/vlang-science/vtl/issues/740). It does not auto-capture
 eager calls; callers record the supported operations once and replay them for
 repeated workloads.
 

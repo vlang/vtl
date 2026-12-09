@@ -19,7 +19,7 @@ orders propagate NaNs and handle infinities using the established
 
 The scalar must have the same type as the tensor (`f32` with `f32`, or `f64`
 with `f64`). Mixed-dtype weak-scalar promotion is intentionally out of scope
-for these APIs and remains owned by [#717](https://github.com/vlang/vtl/issues/717).
+for these APIs and remains owned by [#717](https://github.com/vlang-science/vtl/issues/717).
 
 See the [runnable example](../examples/logaddexp_scalar/README.md) for both
 operand orders.

@@ -1,7 +1,7 @@
 # Contributing to VTL
 
-Thank you for contributing to `vlang/vtl`! Please read this guide carefully before writing code
-or opening a pull request.
+Thank you for contributing to `vlang-science/vtl`! Please read this guide carefully before writing
+code or opening a pull request.
 
 ---
 
@@ -10,8 +10,8 @@ or opening a pull request.
 **Every new feature, refactor, API addition, or module change must be discussed in a GitHub
 issue BEFORE opening a PR.**
 
-1. Check [`ROADMAP.md`](ROADMAP.md) and [GitHub Project #8 (Vlang ML
-   Roadmap)](https://github.com/orgs/vlang/projects/8) for an existing scoped issue you can
+1. Check [`ROADMAP.md`](ROADMAP.md) and [GitHub Project #1 (Vlang ML
+   Roadmap)](https://github.com/orgs/vlang-science/projects/1) for an existing scoped issue you can
    claim.
 2. If no issue exists yet, open one first using
    [`.github/ISSUE_TEMPLATE/feature-request.yml`](.github/ISSUE_TEMPLATE/feature-request.yml)
@@ -48,19 +48,19 @@ Before creating any file, review [`AGENTS.md`](AGENTS.md) and
 
 VTL uses `main` as its default branch and standard `git` + GitHub CLI (`gh`) workflows.
 
-1. Fork `https://github.com/vlang/vtl` (so your fork lives at
+1. Fork `https://github.com/vlang-science/vtl` (so your fork lives at
    `https://github.com/YOUR_GITHUB_USERNAME/vtl`) and clone it:
 
 ```bash
-gh repo fork vlang/vtl --clone
+gh repo fork vlang-science/vtl --clone
 cd vtl
-git remote -v   # origin -> your fork, upstream -> https://github.com/vlang/vtl.git
+git remote -v   # origin -> your fork, upstream -> https://github.com/vlang-science/vtl.git
 ```
 
-If you cloned `vlang/vtl` directly instead, add your fork as a remote:
+If you cloned `vlang-science/vtl` directly instead, add your fork as a remote:
 
 ```bash
-git clone https://github.com/vlang/vtl.git vtl
+git clone https://github.com/vlang-science/vtl.git vtl
 cd vtl
 git remote rename origin upstream
 git remote add origin https://github.com/YOUR_GITHUB_USERNAME/vtl.git
@@ -86,7 +86,7 @@ git commit -m "nn: validate Conv2D stride before allocation (#123)"
 ```bash
 git pull --rebase upstream main
 git push -u origin HEAD
-gh pr create --repo vlang/vtl --title "nn: validate Conv2D stride (#123)" --body "Closes #123"
+gh pr create --repo vlang-science/vtl --title "nn: validate Conv2D stride (#123)" --body "Closes #123"
 ```
 
 ---
