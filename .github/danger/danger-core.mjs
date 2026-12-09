@@ -27,7 +27,6 @@ export const VTL_DANGER_CONFIG = {
 		'storage',
 		'tests',
 		'tools',
-		'website',
 	],
 };
 

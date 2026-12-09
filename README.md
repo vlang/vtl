@@ -1,17 +1,17 @@
 <div align="center">
   <p>
     <img
-      style="width: 200px"
-      width="200"
-      src="static/vtl-logo.png"
-      alt="VTL tensor network logo"
+      width="188"
+      height="188"
+      src="static/vtl-logo.svg"
+      alt="VTL tensor library logo"
     >
   </p>
   <h1>The V Tensor Library</h1>
 
 [![Mentioned in Awesome V][awesomevbadge]][awesomevurl]
 [![CI][workflowbadge]][workflowurl]
-[![Docs][docsbadge]][docsurl]
+[![Documentation Portal][docsbadge]][docsurl]
 [![Full ML][fullmlbadge]][fullmlurl]
 [![Benchmarks][benchmarksbadge]][benchmarksurl]
 [![License: MIT][licensebadge]][licenseurl]
@@ -26,8 +26,11 @@ and machine learning — n-dimensional arrays, autograd, linear algebra via
 Train small neural networks, experiment with autograd, and use VSL-backed CPU,
 CUDA, and Vulkan compute paths from one V-native API.
 
+[Vlang Science](https://github.com/vlang-science) |
 [vlang.io](https://vlang.io) |
-[Docs](https://vlang.github.io/vtl) |
+[Docs](https://vlang-science.github.io/vtl/) |
+[API](https://vlang-science.github.io/vtl/api/) |
+[Architecture](docs/ARCHITECTURE.md) |
 [Tutorials](docs/TUTORIAL.md) |
 [NumPy/ML migration](docs/TUTORIAL_NUMPY_ML_MIGRATION.md) |
 [Histograms](docs/TUTORIAL_HISTOGRAMS.md) |
@@ -202,6 +205,8 @@ See [PAIRED_RELEASES.md](docs/PAIRED_RELEASES.md) for VTL/VSL candidate release 
 | Goal | Read |
 |------|------|
 | Learn tensors | [First steps](docs/TUTORIAL_FIRST_STEPS.md) |
+| Understand architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [Org Roadmap](https://github.com/orgs/vlang-science/projects/1) |
+| Browse API reference | [VTL Portal](https://vlang-science.github.io/vtl/) · [VTL API Reference](https://vlang-science.github.io/vtl/api/) |
 | Learn autograd | [Autograd tutorial](docs/TUTORIAL_AUTOGRAD.md) |
 | Build neural networks | [Neural networks](docs/TUTORIAL_NEURAL_NETWORKS.md) |
 | Pick optimizers | [Optimizers](docs/TUTORIAL_OPTIMIZERS.md) |
@@ -252,7 +257,7 @@ Made with [contributors-img](https://contrib.rocks).
 
 [awesomevbadge]: https://awesome.re/mentioned-badge.svg
 [workflowbadge]: https://github.com/vlang-science/vtl/actions/workflows/ci.yml/badge.svg
-[docsbadge]: https://github.com/vlang-science/vtl/actions/workflows/deploy-docs.yml/badge.svg
+[docsbadge]: https://github.com/vlang-science/vlang-science.github.io/actions/workflows/deploy.yml/badge.svg
 [fullmlbadge]: https://github.com/vlang-science/vtl/actions/workflows/ci-full-ml.yml/badge.svg
 [benchmarksbadge]: https://github.com/vlang-science/vtl/actions/workflows/benchmark-pr-comment.yml/badge.svg
 [licensebadge]: https://img.shields.io/badge/License-MIT-blue.svg
@@ -261,7 +266,7 @@ Made with [contributors-img](https://contrib.rocks).
 [vulkanbadge]: https://img.shields.io/badge/Vulkan-f32-ac162c?logo=vulkan
 [awesomevurl]: https://github.com/vlang/awesome-v/blob/master/README.md#scientific-computing
 [workflowurl]: https://github.com/vlang-science/vtl/actions/workflows/ci.yml
-[docsurl]: https://github.com/vlang-science/vtl/actions/workflows/deploy-docs.yml
+[docsurl]: https://vlang-science.github.io/vtl/
 [fullmlurl]: https://github.com/vlang-science/vtl/actions/workflows/ci-full-ml.yml
 [benchmarksurl]: https://github.com/vlang-science/vtl/actions/workflows/benchmark-pr-comment.yml
 [licenseurl]: https://github.com/vlang-science/vtl/blob/main/LICENSE
