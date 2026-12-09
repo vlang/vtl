@@ -1,7 +1,7 @@
 {
   "name": "vtl-danger-checks",
   "private": true,
-  "description": "Fork-safe Danger.js PR policy checks for vlang/vtl",
+  "description": "Fork-safe Danger.js PR policy checks for vlang-science/vtl",
   "dependencies": {
     "danger": "14.1.0"
   }

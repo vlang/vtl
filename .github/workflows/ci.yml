@@ -18,21 +18,61 @@ on:
     - cron: '31 1,12 * * *'
   push:
     branches: [main]
-    paths-ignore:
-      - '**.md'
-      - '**.yml'
-      - '!.github/workflows/ci.yml'
-      - '!.github/workflows/ci-full-ml.yml'
-      - '!.github/workflows/shellcheck.yml'
   pull_request:
-    paths-ignore:
-      - '**.md'
-      - '**.yml'
-      - '!.github/workflows/ci.yml'
-      - '!.github/workflows/ci-full-ml.yml'
-      - '!.github/workflows/shellcheck.yml'
 
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run_code: ${{ steps.filter.outputs.run_code }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Classify changed paths
+        id: filter
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "run_code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base="${{ github.event.pull_request.base.sha }}"
+          else
+            base="${{ github.event.before }}"
+          fi
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            echo "run_code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mapfile -t changed_files < <(git diff --name-only "$base" HEAD)
+          if [ "${#changed_files[@]}" -eq 0 ]; then
+            echo "run_code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          run_code=false
+          for file in "${changed_files[@]}"; do
+            case "$file" in
+              .github/workflows/ci.yml|.github/workflows/ci-full-ml.yml|.github/workflows/shellcheck.yml)
+                run_code=true
+                break
+                ;;
+              *.md|*.yml|*.yaml)
+                ;;
+              *)
+                run_code=true
+                break
+                ;;
+            esac
+          done
+          echo "run_code=${run_code}" >> "$GITHUB_OUTPUT"
+
   shellcheck:
     name: Shellcheck
     uses: ./.github/workflows/shellcheck.yml
@@ -43,6 +83,8 @@ jobs:
     uses: ./.github/workflows/todo.yml
 
   fmt-check:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.run_code == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -118,6 +160,8 @@ jobs:
           fi
 
   run-tests:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.run_code == 'true' }}
     runs-on: ${{ matrix.os }}
     # Production and backend test suites can take longer than an hour.
     timeout-minutes: 120
@@ -167,7 +211,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          repository: vlang/vsl
+          repository: vlang-science/vsl
           path: vsl
 
       - name: Setup V
@@ -240,6 +284,8 @@ jobs:
           fi
 
   opencl-vcl-smoke:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.run_code == 'true' }}
     name: OpenCL/VCL tensor smoke
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -260,7 +306,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          repository: vlang/vsl
+          repository: vlang-science/vsl
           path: vsl
 
       - name: Setup V
@@ -303,6 +349,8 @@ jobs:
             v -d vcl run vtl/examples/vtl_opencl_vcl_support/main.v
 
   vulkan-activation-smoke:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.run_code == 'true' }}
     name: Vulkan activation kernels
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -323,7 +371,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          repository: vlang/vsl
+          repository: vlang-science/vsl
           path: vsl
 
       - name: Setup V
@@ -360,6 +408,8 @@ jobs:
             ./vtl/nn/layers/activation_vulkan_extra_f32_d_vulkan_test.v
 
   windows-smoke:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.run_code == 'true' }}
     name: Windows core and autograd tests
     runs-on: windows-latest
     timeout-minutes: 60
@@ -384,7 +434,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          repository: vlang/vsl
+          repository: vlang-science/vsl
           path: vsl
 
       - name: Checkout V compiler source
@@ -471,3 +521,46 @@ jobs:
         run: |
           cd ~/.vmodules
           v test vtl/autograd_tests
+
+  ci-gate:
+    name: CI Gate
+    if: always()
+    needs:
+      - changes
+      - shellcheck
+      - fmt-check
+      - run-tests
+      - opencl-vcl-smoke
+      - vulkan-activation-smoke
+      - windows-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Evaluate CI gate
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          SHELLCHECK_RESULT: ${{ needs.shellcheck.result }}
+          FMT_RESULT: ${{ needs.fmt-check.result }}
+          TESTS_RESULT: ${{ needs.run-tests.result }}
+          OPENCL_RESULT: ${{ needs.opencl-vcl-smoke.result }}
+          VULKAN_RESULT: ${{ needs.vulkan-activation-smoke.result }}
+          WINDOWS_RESULT: ${{ needs.windows-smoke.result }}
+          RUN_CODE: ${{ needs.changes.outputs.run_code }}
+        run: |
+          set -euo pipefail
+          for res in "$CHANGES_RESULT" "$SHELLCHECK_RESULT"; do
+            if [ "$res" != "success" ]; then
+              echo "Required job did not succeed: $res"
+              exit 1
+            fi
+          done
+          if [ "$RUN_CODE" = "true" ]; then
+            for res in "$FMT_RESULT" "$TESTS_RESULT" "$OPENCL_RESULT" "$VULKAN_RESULT" "$WINDOWS_RESULT"; do
+              if [ "$res" != "success" ]; then
+                echo "Code CI job did not succeed: $res"
+                exit 1
+              fi
+            done
+          else
+            echo "Docs/config-only change: code CI jobs cleanly skipped; CI Gate passes."
+          fi

@@ -35,20 +35,11 @@ jobs:
           persist-credentials: false
           path: vtl
 
-      - name: Resolve pinned VSL version
-        id: vsl_pin
-        run: |
-          set -euo pipefail
-          tag="$(sed -n "s/.*'vsl@\([^']*\)'.*/\1/p" vtl/v.mod | head -n 1)"
-          test -n "$tag"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-
       - name: Checkout VSL
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          repository: vlang/vsl
-          ref: refs/tags/${{ steps.vsl_pin.outputs.tag }}
+          repository: vlang-science/vsl
           path: vsl
 
       - name: Setup V

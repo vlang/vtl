@@ -54,7 +54,7 @@ jobs:
       - name: Checkout exact VSL candidate
         uses: actions/checkout@v4
         with:
-          repository: vlang/vsl
+          repository: vlang-science/vsl
           ref: refs/tags/${{ steps.vtl_manifest.outputs.vsl_tag }}
           path: vsl
 

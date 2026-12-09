@@ -65,7 +65,7 @@ Added a helper function and verified tests locally.`;
 	});
 	assert.equal(resBlank.fails.length, 1);
 	assert.match(resBlank.fails[0], /CONTRIBUTING\.md/);
-	assert.match(resBlank.fails[0], /projects\/8/);
+	assert.match(resBlank.fails[0], /projects\/1/);
 
 	const resCommented = runEval({
 		title: 'nn: add helper',
@@ -80,8 +80,8 @@ test('passes issue gate for keyword + reference forms', () => {
 		'refs #456\n\nImplemented helper and ran local tests.',
 		'Part of #12\n\nImplemented helper and ran local tests.',
 		'Fixed: #9 and verified locally with the targeted tests.',
-		'Resolves vlang/vtl#77 after discussion, tests pass locally.',
-		'Closes https://github.com/vlang/vtl/issues/732 with local tests.',
+		'Resolves vlang-science/vtl#77 after discussion, tests pass locally.',
+		'Closes https://github.com/vlang-science/vtl/issues/732 with local tests.',
 		'Fixes other-org/other-repo#5 as discussed; verified locally.',
 	]) {
 		const res = runEval({ title: 'nn: add helper', body });
@@ -95,7 +95,7 @@ test('fails for bare issue numbers, title-only PR numbers and commented keywords
 		['nn: add helper', 'Implemented helper (#123) and ran local tests cleanly.'],
 		['nn: add helper (#789)', 'Implemented helper and ran local tests cleanly.'],
 		['Closes #789', 'Implemented helper and ran local tests cleanly.'],
-		['nn: add helper', 'Bare URL https://github.com/vlang/vtl/issues/732 only.'],
+		['nn: add helper', 'Bare URL https://github.com/vlang-science/vtl/issues/732 only.'],
 		['nn: add helper', '<!-- Closes #999 -->\nImplemented helper and ran tests.'],
 		['nn: add helper', 'Closes #\n\nImplemented helper and ran local tests.'],
 		['nn: add helper', 'Disclosed #123 is unrelated; implemented helper and tests.'],
@@ -194,6 +194,29 @@ test('warns when non-test .v files change without *_test.v and skips warning for
 	);
 	assert.equal(resExamplesOnly.warnings.length, 0);
 	assert.equal(resExamplesOnly.messages.length, 0);
+});
+
+test('enforces linked issue with zero exemptions for bots, drafts, or docs-only PRs', () => {
+	for (const pr of [
+		{
+			title: 'chore(deps): bump actions/setup-node from 4 to 5',
+			body: 'Bumps actions/setup-node from 4 to 5.',
+			user: { login: 'dependabot[bot]', type: 'Bot' },
+			draft: false,
+		},
+		{
+			title: 'docs: fix typo in README',
+			body: 'Updated a typo in README without referencing an issue.',
+			draft: true,
+		},
+	]) {
+		const res = runEval(pr, {
+			created_files: [],
+			modified_files: ['README.md'],
+		});
+		assert.equal(res.fails.length, 1);
+		assert.match(res.fails[0], /vlang-science\/vtl/);
+	}
 });
 
 test('dangerfile.js stays fork-safe without child_process or PR head file reads', () => {
