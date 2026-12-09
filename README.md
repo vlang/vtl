@@ -3,8 +3,8 @@
     <img
       width="188"
       height="188"
-      src="static/vtl-logo.png"
-      alt="VTL pixel-art tensor network logo"
+      src="static/vtl-logo.svg"
+      alt="VTL tensor library logo"
     >
   </p>
   <h1>The V Tensor Library</h1>

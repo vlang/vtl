@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="vtl-title vtl-desc">
+  <title id="vtl-title">VTL — The V Tensor Library</title>
+  <desc id="vtl-desc">Official V emblem framed inside a 3D isometric tensor cube with an interlaced tensor slice and graph nodes in cyan, violet, and coral on a transparent background.</desc>
+  <defs>
+    <linearGradient id="vtl-v-left" x1="15%" y1="5%" x2="75%" y2="95%">
+      <stop offset="0%" stop-color="#6998D4"/>
+      <stop offset="100%" stop-color="#4A79B8"/>
+    </linearGradient>
+    <linearGradient id="vtl-v-right" x1="85%" y1="5%" x2="25%" y2="95%">
+      <stop offset="0%" stop-color="#516E94"/>
+      <stop offset="100%" stop-color="#3B5373"/>
+    </linearGradient>
+    <linearGradient id="vtl-cyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4CC9F0"/>
+      <stop offset="100%" stop-color="#1E9ED8"/>
+    </linearGradient>
+    <linearGradient id="vtl-violet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9A7CE8"/>
+      <stop offset="100%" stop-color="#6D4EC7"/>
+    </linearGradient>
+    <linearGradient id="vtl-coral" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF8A6B"/>
+      <stop offset="100%" stop-color="#E45C3E"/>
+    </linearGradient>
+    <linearGradient id="vtl-slice" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#4CC9F0"/>
+      <stop offset="50%" stop-color="#9A7CE8"/>
+      <stop offset="100%" stop-color="#FF8A6B"/>
+    </linearGradient>
+
+    <!-- Exact 6px negative-space knockout on V where front tensor slice weaves over -->
+    <mask id="vtl-v-knockout" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="white"/>
+      <path d="M 128.0 268.0 L 256.0 340.0 L 384.0 268.0" fill="none" stroke="black" stroke-width="27" stroke-linejoin="round" stroke-linecap="round"/>
+    </mask>
+
+    <!-- Exact knockout on back cube axes & back slice where V passes in front -->
+    <mask id="vtl-back-knockout" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="white"/>
+      <g transform="translate(119, 126) scale(0.55)" fill="black" stroke="black" stroke-width="20" stroke-linejoin="round">
+        <path d="M 318.422 453.543 L 463.705 49.541 C 466.168 42.689 462.285 37.693 455.037 38.392 L 340.786 49.398 C 333.539 50.097 325.71 56.246 323.316 63.121 L 188.843 449.216 C 186.447 456.091 190.414 461.673 197.695 461.673 L 308.901 461.673 C 312.541 461.673 316.497 458.893 317.729 455.466 L 318.422 453.543 Z"/>
+        <path d="M 44.963 38.392 L 159.214 49.398 C 166.461 50.097 174.298 56.243 176.704 63.115 L 314.022 455.448 C 315.224 458.885 313.245 461.673 309.604 461.673 L 197.695 461.673 C 190.414 461.673 182.502 456.111 180.038 449.259 L 36.295 49.541 C 33.832 42.689 37.715 37.693 44.963 38.392 Z"/>
+      </g>
+    </mask>
+  </defs>
+
+  <!-- 1. Subtle 3D isometric cube back axes & back tensor slice -->
+  <g mask="url(#vtl-back-knockout)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 256.00 52.00 L 256.00 256.00 M 79.33 358.00 L 256.00 256.00 M 432.67 358.00 L 256.00 256.00" stroke="#7B93B2" stroke-width="7.5" stroke-dasharray="10 10" opacity="0.48"/>
+    <path d="M 128.0 268.0 L 256.0 196.0 L 384.0 268.0" stroke="url(#vtl-slice)" stroke-width="14" opacity="0.72"/>
+  </g>
+
+  <!-- 2. Outer 3D Isometric Tensor Cube Hexagon Frame -->
+  <g fill="none" stroke-width="19.0" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 79.33 358.00 L 79.33 154.00 L 256.00 52.00" stroke="url(#vtl-cyan)"/>
+    <path d="M 256.00 52.00 L 432.67 154.00 L 432.67 358.00" stroke="url(#vtl-violet)"/>
+    <path d="M 79.33 358.00 L 256.00 460.00 L 432.67 358.00" stroke="url(#vtl-coral)"/>
+  </g>
+
+  <!-- 3. Official V emblem -->
+  <g mask="url(#vtl-v-knockout)">
+    <g transform="translate(119, 126) scale(0.55)">
+      <path d="M 318.422 453.543 L 463.705 49.541 C 466.168 42.689 462.285 37.693 455.037 38.392 L 340.786 49.398 C 333.539 50.097 325.71 56.246 323.316 63.121 L 188.843 449.216 C 186.447 456.091 190.414 461.673 197.695 461.673 L 308.901 461.673 C 312.541 461.673 316.497 458.893 317.729 455.466 L 318.422 453.543 Z" fill="url(#vtl-v-right)"/>
+      <path d="M 244.0 278.0 L 258.5 268.0 L 323.5 453.0 L 309.0 461.673 L 300.0 456.0 Z" fill="#1E2D40" opacity="0.28"/>
+      <path d="M 44.963 38.392 L 159.214 49.398 C 166.461 50.097 174.298 56.243 176.704 63.115 L 314.022 455.448 C 315.224 458.885 313.245 461.673 309.604 461.673 L 197.695 461.673 C 190.414 461.673 182.502 456.111 180.038 449.259 L 36.295 49.541 C 33.832 42.689 37.715 37.693 44.963 38.392 Z" fill="url(#vtl-v-left)"/>
+    </g>
+  </g>
+
+  <!-- 4. Front isometric tensor slice weaving cleanly across the V -->
+  <path d="M 128.0 268.0 L 256.0 340.0 L 384.0 268.0" fill="none" stroke="url(#vtl-slice)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- 5. Crisp geometric tensor vertex nodes -->
+  <g>
+    <circle cx="256.00" cy="52.00" r="20" fill="url(#vtl-cyan)"/>
+    <circle cx="256.00" cy="52.00" r="7.5" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="432.67" cy="154.00" r="20" fill="url(#vtl-violet)"/>
+    <circle cx="432.67" cy="154.00" r="7.5" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="432.67" cy="358.00" r="20" fill="url(#vtl-violet)"/>
+    <circle cx="432.67" cy="358.00" r="7.5" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="256.00" cy="460.00" r="20" fill="url(#vtl-coral)"/>
+    <circle cx="256.00" cy="460.00" r="7.5" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="79.33" cy="358.00" r="20" fill="url(#vtl-coral)"/>
+    <circle cx="79.33" cy="358.00" r="7.5" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="79.33" cy="154.00" r="20" fill="url(#vtl-cyan)"/>
+    <circle cx="79.33" cy="154.00" r="7.5" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="128.0" cy="268.0" r="12" fill="url(#vtl-cyan)"/>
+    <circle cx="128.0" cy="268.0" r="4.5" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="384.0" cy="268.0" r="12" fill="url(#vtl-coral)"/>
+    <circle cx="384.0" cy="268.0" r="4.5" fill="#FFFFFF" opacity="0.9"/>
+  </g>
+</svg>
