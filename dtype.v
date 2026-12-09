@@ -237,6 +237,24 @@ pub fn result_type(dtypes []DType) !DType {
 	mut has_int := ints.len > 0
 	mut has_float := floats.len > 0
 	if has_int {
+		// promote_types is symmetric but not associative: int8 + uint32 gives
+		// int64, which then absorbs native_int, while native_int + int8 stays
+		// native_int. Fold in a canonical order so the result depends only on
+		// the set of input dtypes.
+		ints.sort_with_compare(fn (a &DType, b &DType) int {
+			a_bits := dtype_bits(*a)
+			b_bits := dtype_bits(*b)
+			if a_bits != b_bits {
+				return a_bits - b_bits
+			}
+			if *a == .native_int && *b != .native_int {
+				return 1
+			}
+			if *b == .native_int && *a != .native_int {
+				return -1
+			}
+			return int(*a) - int(*b)
+		})
 		mut r := ints[0]
 		for d in ints[1..] {
 			r = promote_types(r, d)!
