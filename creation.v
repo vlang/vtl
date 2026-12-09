@@ -490,7 +490,6 @@ pub fn from_2d[T](a [][]T, params TensorData) !&Tensor[T] {
 	return row_major
 }
 
-
 // geomspace returns `num` samples spaced evenly on a log scale, matching
 // NumPy's `numpy.geomspace`. The endpoint is included unless `endpoint` is
 // false. Start and stop must be non-zero and have the same sign.
