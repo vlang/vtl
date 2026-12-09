@@ -196,8 +196,8 @@ test('warns when non-test .v files change without *_test.v and skips warning for
 	assert.equal(resExamplesOnly.messages.length, 0);
 });
 
-test('enforces linked issue with zero exemptions for bots, drafts, or docs-only PRs', () => {
-	for (const pr of [
+test('enforces linked issue on drafts and docs-only PRs while exempting dependabot', () => {
+	const botRes = runEval(
 		{
 			title: 'chore(deps): bump actions/setup-node from 4 to 5',
 			body: 'Bumps actions/setup-node from 4 to 5.',
@@ -205,18 +205,26 @@ test('enforces linked issue with zero exemptions for bots, drafts, or docs-only 
 			draft: false,
 		},
 		{
+			created_files: [],
+			modified_files: ['.github/workflows/ci.yml'],
+		}
+	);
+	assert.equal(botRes.fails.length, 0);
+
+	const draftDocsRes = runEval(
+		{
 			title: 'docs: fix typo in README',
 			body: 'Updated a typo in README without referencing an issue.',
+			user: { login: 'human-dev', type: 'User' },
 			draft: true,
 		},
-	]) {
-		const res = runEval(pr, {
+		{
 			created_files: [],
 			modified_files: ['README.md'],
-		});
-		assert.equal(res.fails.length, 1);
-		assert.match(res.fails[0], /vlang-science\/vtl/);
-	}
+		}
+	);
+	assert.equal(draftDocsRes.fails.length, 1);
+	assert.match(draftDocsRes.fails[0], /vlang-science\/vtl/);
 });
 
 test('dangerfile.js stays fork-safe without child_process or PR head file reads', () => {
@@ -226,4 +234,67 @@ test('dangerfile.js stays fork-safe without child_process or PR head file reads'
 	assert.doesNotMatch(src, /child_process/);
 	assert.doesNotMatch(src, /execSync|spawnSync|execFile/);
 	assert.doesNotMatch(src, /readFileSync/);
+});
+
+import {
+	buildAutoCloseComment,
+	isExemptBot,
+	shouldAutoCloseMissingIssue,
+} from './danger-core.mjs';
+import { runAutoClose } from './auto-close-unlinked-pr.mjs';
+
+test('exempts dependabot and other bots from issue-link gate and auto-close', () => {
+	const depPr = {
+		title: 'chore(deps): bump actions/checkout from 4 to 7',
+		body: 'Bumps actions/checkout.',
+		user: { login: 'dependabot[bot]', type: 'Bot' },
+	};
+	assert.equal(isExemptBot(depPr), true);
+	assert.equal(shouldAutoCloseMissingIssue({ eventAction: 'opened', pr: depPr }), false);
+	const res = runEval(depPr);
+	assert.equal(res.fails.length, 0);
+
+	const humanPr = {
+		title: 'feat: add helper',
+		body: 'Added a helper without linking an issue.',
+		user: { login: 'contributor', type: 'User' },
+	};
+	assert.equal(isExemptBot(humanPr), false);
+	assert.equal(shouldAutoCloseMissingIssue({ eventAction: 'opened', pr: humanPr }), true);
+	// Must never auto-close existing PRs on synchronize/edited/reopened
+	assert.equal(shouldAutoCloseMissingIssue({ eventAction: 'synchronize', pr: humanPr }), false);
+	assert.equal(shouldAutoCloseMissingIssue({ eventAction: 'edited', pr: humanPr }), false);
+	assert.equal(shouldAutoCloseMissingIssue({ eventAction: 'reopened', pr: humanPr }), false);
+});
+
+test('runAutoClose posts explanatory comment and closes newly opened unlinked PR', async () => {
+	const calls = [];
+	const mockFetch = async (url, init) => {
+		calls.push({ url, method: init.method, body: JSON.parse(init.body) });
+		return { ok: true, status: 200 };
+	};
+	const result = await runAutoClose({
+		eventPayload: {
+			action: 'opened',
+			repository: { full_name: 'vlang-science/vsl' },
+			pull_request: {
+				number: 999,
+				state: 'open',
+				title: 'feat: unlinked change',
+				body: 'No issue linked here.',
+				user: { login: 'someone', type: 'User' },
+			},
+		},
+		token: 'test-token',
+		fetchImpl: mockFetch,
+	});
+	assert.deepEqual(result, { closed: true, prNumber: 999 });
+	assert.equal(calls.length, 2);
+	assert.equal(calls[0].method, 'POST');
+	assert.match(calls[0].url, /\/issues\/999\/comments$/);
+	assert.match(calls[0].body.body, /Closes #123/);
+	assert.equal(calls[1].method, 'PATCH');
+	assert.match(calls[1].url, /\/pulls\/999$/);
+	assert.deepEqual(calls[1].body, { state: 'closed' });
+	assert.match(buildAutoCloseComment('vlang-science/vsl'), /CONTRIBUTING\.md/);
 });
