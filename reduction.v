@@ -1444,7 +1444,6 @@ fn cumulative_value_is_nan[T](value T) bool {
 	}
 }
 
-
 // nancumsum returns the cumulative sum along the last axis, treating NaN as
 // zero, matching NumPy's `numpy.nancumsum`.
 pub fn nancumsum(t &Tensor[f64]) !&Tensor[f64] {
