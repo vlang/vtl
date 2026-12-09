@@ -1,7 +1,7 @@
 # Tensor operator semantics audit
 
 This note records audited contracts for a first set of shape operators and is
-tracked by [#731](https://github.com/vlang/vtl/issues/731). It documents
+tracked by [#731](https://github.com/vlang-science/vtl/issues/731). It documents
 observed VTL behavior, not a claim of full PyTorch parity.
 
 | Operation | Shape / values | Strides / aliasing | Errors & edge cases |

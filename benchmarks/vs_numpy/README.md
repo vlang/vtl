@@ -16,7 +16,7 @@ OPENBLAS_NUM_THREADS=2 python3 ./vtl/benchmarks/vs_numpy/numpy_tanh_baseline.py
 
 The PR benchmark workflow feeds these rows into `check_matmul_perf.py`, which
 adds a `contiguous-tanh` group to the machine-readable JSON matrix and fails
-closed on a checksum mismatch. This extends [#729](https://github.com/vlang/vtl/issues/729)
+closed on a checksum mismatch. This extends [#729](https://github.com/vlang-science/vtl/issues/729)
 with an elementwise case; it is not a general performance claim.
 
 ## Single entry point: the benchmark matrix
@@ -98,8 +98,8 @@ skips cleanly when `torch` is not installed. Set `PYTORCH_BENCH_DEVICE=cuda` to
 time on CUDA; the baseline synchronizes before recording each sample and keeps
 accelerator results separate from CPU results. Report hardware and compiler
 versions with any published comparison. This is an incremental CPU pair for
-[#771](https://github.com/vlang/vtl/issues/771); it does not replace the NumPy
-matrix in [#729](https://github.com/vlang/vtl/issues/729).
+[#771](https://github.com/vlang-science/vtl/issues/771); it does not replace the NumPy
+matrix in [#729](https://github.com/vlang-science/vtl/issues/729).
 
 ## Peak-to-peak range
 
@@ -873,7 +873,7 @@ and `VJOBS=2`, three interleaved `-prod -d vulkan` process runs compared the
 previous 32×32-output kernel with the new 64×64-output kernel. Each process
 performed three warmups and ten timed calls with resident input/output buffers;
 checksums matched for every size. The new kernel is implemented in
-[VSL #474](https://github.com/vlang/vsl/pull/474).
+[VSL #474](https://github.com/vlang-science/vsl/pull/474).
 
 | Size | Previous kernel (ms) | 64×64 output tile (ms) | Change |
 | --- | ---: | ---: | ---: |

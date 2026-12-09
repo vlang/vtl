@@ -44,7 +44,7 @@ the input feature count against the model's `InputLayer`.
 CUDA INT8 Linear and Conv2D are experimental explicit paths. Accelerator-backed
 whole-model conversion, further layer types, and performance parity remain open
 under
-[issue #792](https://github.com/vlang/vtl/issues/792).
+[issue #792](https://github.com/vlang-science/vtl/issues/792).
 
 See the runnable [INT8 quantization example](../examples/quantization_int8/main.v).
 The end-to-end f32-vs-INT8 latency and weight-payload benchmark is

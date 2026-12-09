@@ -263,6 +263,6 @@ publishing measurements.
 
 ## CI
 
-The benchmark comment workflow from [#88](https://github.com/vlang/vtl/issues/88)
+The benchmark comment workflow from [#88](https://github.com/vlang-science/vtl/issues/88)
 is available for PR evidence. Keep local runs scoped; full benchmark suites are
 hardware-sensitive and should not be part of default development loops.

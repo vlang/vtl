@@ -5,14 +5,14 @@
 ## Context
 
 VTL has no HDF5 dependency in default builds. Issue
-[#779](https://github.com/vlang/vtl/issues/779) tracks optional HDF5
+[#779](https://github.com/vlang-science/vtl/issues/779) tracks optional HDF5
 interoperability. A proposal added a top-level `vtl.hdf5` module containing only
 dataset-path and dtype/filter validators plus a build-flag check, with no
 `Tensor[T]` read/write. Such a module cannot perform I/O in a default build and
 would be a hollow namespace in the public API.
 
 The intended backend is VSL's `vsl.inout.h5`. Its
-[README](https://github.com/vlang/vsl/blob/master/inout/h5/README.md)
+[README](https://github.com/vlang-science/vsl/blob/master/inout/h5/README.md)
 lists datasets of vectors, 2-D and 3-D arrays, and arbitrary attributes as
 supported. It explicitly lists writing to
 groups other than `/`, compression, compound types, string arrays, and
@@ -89,8 +89,8 @@ an explicit `-d hdf5` build rather than in a root-level policy module.
 
 ## References
 
-- [Issue #779](https://github.com/vlang/vtl/issues/779)
+- [Issue #779](https://github.com/vlang-science/vtl/issues/779)
 - [NumPy parity tracker](../NUMPY_PARITY.md)
 - [ADR-0001: structured-array boundary](0001-structured-array-boundary.md)
-- [`vsl/inout/h5/README.md`](https://github.com/vlang/vsl/blob/master/inout/h5/README.md):
+- [`vsl/inout/h5/README.md`](https://github.com/vlang-science/vsl/blob/master/inout/h5/README.md):
   supported and unsupported backend features

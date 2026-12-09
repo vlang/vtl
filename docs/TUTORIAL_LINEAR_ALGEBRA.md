@@ -11,7 +11,7 @@ tensors of rank 1 (vectors) and 2 (matrices):
 - . . .
 
 *Note*: Matrix operations for floats are accelerated using
-[vsl.blas](https://github.com/vlang/vsl/tree/master/blas).
+[vsl.blas](https://github.com/vlang-science/vsl/tree/master/blas).
 Unfortunately there is no acceleration routine for integers.
 Integer matrix-matrix and matrix-vector multiplications
 are implemented via semi-optimized routines.

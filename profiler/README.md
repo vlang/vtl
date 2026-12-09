@@ -1,7 +1,7 @@
 # CPU profiler
 
 `vtl.profiler` is an opt-in timing and memory-accounting module for
-[#741](https://github.com/vlang/vtl/issues/741). It reports operation timing
+[#741](https://github.com/vlang-science/vtl/issues/741). It reports operation timing
 and peak/active CPU memory for bytes that callers explicitly attribute to
 labels. It does not intercept VTL allocations automatically, so overhead is
 paid only where instrumentation is inserted.
@@ -34,4 +34,4 @@ v test tests/profiler/profiler_test.v
 
 Reusable-buffer planning, accelerator memory attribution, operation-level
 instrumentation inside VTL kernels, and memory-budget examples remain tracked
-in [#741](https://github.com/vlang/vtl/issues/741).
+in [#741](https://github.com/vlang-science/vtl/issues/741).

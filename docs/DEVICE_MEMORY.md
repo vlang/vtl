@@ -62,10 +62,10 @@ coverage but does not keep this operation device-resident.
 
 - **Phase 2**: GPU-resident `Variable` (`gpu_activation`, #101) — done (#104)
 - **Phase 3**: CUDA backward for Linear + Conv2D (opt-in `VTL_CUDA_BACKWARD`) — done (#107)
-- **Follow-up**: f64 Dropout backward uses cuBLAS when CUDA backward is enabled; other layers remain tracked in [#161](https://github.com/vlang/vtl/issues/161)
+- **Follow-up**: f64 Dropout backward uses cuBLAS when CUDA backward is enabled; other layers remain tracked in [#161](https://github.com/vlang-science/vtl/issues/161)
 - **Phase 4**: Adam on GPU with persistent m/v/θ in `DeviceSession` — done
 
-A Phase 4 follow-up is tracked in [#758](https://github.com/vlang/vtl/issues/758):
+A Phase 4 follow-up is tracked in [#758](https://github.com/vlang-science/vtl/issues/758):
 opt-in `VTL_CUDA_OPTIMIZER_RESIDENT=1` keeps Adam moments on the device
 between steps while mirroring theta to the CPU parameter tensor every step
 (`LinearLayer` reads `Variable.value`). `optimizers.sync_optimizer_state_f64`
