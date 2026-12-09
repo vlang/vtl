@@ -2017,3 +2017,9 @@ pub fn cumulative_trapezoid(y &Tensor[f64], dx ?f64) !&Tensor[f64] {
 pub fn rint[T](t &Tensor[T]) &Tensor[T] {
 	return t.round_to_even()
 }
+
+// fix rounds each element toward zero to the nearest integer, matching
+// NumPy's `numpy.fix`. The result keeps the input dtype.
+pub fn fix[T](t &Tensor[T]) &Tensor[T] {
+	return t.trunc()
+}
