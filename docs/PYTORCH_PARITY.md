@@ -169,10 +169,11 @@ existing `BatchNorm1D`. `BatchNorm3D` provides the same contract for
 `[batch, channels, depth, height, width]` inputs via `batchnorm3d`.
 Device kernels for batch normalization remain separate work.
 
-`Sequential.gru` can be called repeatedly to compose a stack of single-layer
-GRUs, each with a zero initial hidden state. This composes stacked forward
-passes but does not expose PyTorch's single-module `num_layers` or stacked
-hidden-state contract.
+`StackedGRULayer` (created with `stacked_gru_layer`) chains `num_layers` GRUs
+in one module: `forward` runs the stack from zero state, and
+`forward_with_state` accepts and returns the stacked hidden-state layout
+`[num_layers, batch, hidden]`. `Sequential.gru` can still be called repeatedly
+for ad-hoc single-layer stacks.
 
 **Next:** Add a PyTorch-style stacked recurrent state API, recurrent dropout and
 variable-length packed sequences. The bidirectional LSTM layer is already
