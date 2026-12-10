@@ -274,6 +274,23 @@ def parse_fft(dtype: str, nth: int) -> Callable[[str], list[Case]]:
     return parse
 
 
+def parse_cfft_f32(text: str) -> list[Case]:
+    """`layout,size,iterations,samples,median_us,min_us,max_us,max_abs_error,checksum`."""
+    cases = []
+    for line in text.splitlines():
+        parts = line.strip().split(",")
+        if len(parts) != 9 or parts[0] not in ("contiguous", "strided"):
+            continue
+        try:
+            size = int(parts[1])
+            median_us = float(parts[4])
+            checksum = float(parts[8])
+        except ValueError:
+            continue
+        cases.append(Case("cfft_" + parts[0], "f32", (size,), median_us / 1000.0, checksum))
+    return cases
+
+
 def parse_pair(source: str) -> Callable[[str], list[Case]]:
     """`source | op | size | median_ms | stddev_ms | checksum` rows."""
     row = re.compile(
@@ -407,6 +424,8 @@ RUNS: tuple[RunSpec, ...] = (
     py("py_hypergeometric", "numpy_hypergeometric_baseline.py"),
     v("v_fft", "fft_bench.v"),
     py("py_fft", "numpy_fft_baseline.py"),
+    v("v_fft_complex_f32", "fft_complex_f32_bench.v"),
+    py("py_fft_complex_f32", "numpy_fft_complex_f32_baseline.py"),
 )
 
 GROUPS: tuple[Group, ...] = (
@@ -453,6 +472,9 @@ GROUPS: tuple[Group, ...] = (
           rtol=1e-9, note="f64 real FFT, contiguous and strided"),
     Group("fft-rfft-f32", "numpy", "v_fft", "py_fft", parse_fft("f32", 1), parse_fft("f32", 1),
           rtol=1e-4),
+    Group("fft-cfft-f32", "numpy", "v_fft_complex_f32", "py_fft_complex_f32", parse_cfft_f32,
+          parse_cfft_f32, rtol=1e-4,
+          note="complex64 FFT; NumPy promotes to complex128 for the baseline"),
     # Matched VTL / PyTorch pair (#771). The VTL side always runs; torch is capability-gated.
     Group("pytorch-pair", "pytorch", "v_pair_purev", "py_pytorch_pair",
           pair_vtl_without(()), parse_pair("pytorch"), rtol=1e-6, backend="pure-v",
