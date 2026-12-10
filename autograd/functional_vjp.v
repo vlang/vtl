@@ -21,7 +21,7 @@ pub fn vjp[T](f fn (&Variable[T]) !&Variable[T], input &Variable[T], cotangent &
 		requires_grad: true
 	)
 	output := f(variable)!
-	if output.context != isolated {
+	if voidptr(output.context) != voidptr(isolated) {
 		return error('functional_vjp: callback output belongs to an external autograd context')
 	}
 	if output.value.size == 0 {
@@ -58,7 +58,7 @@ pub fn value_and_grad[T](f fn (&Variable[T]) !&Variable[T], input &Variable[T]) 
 		requires_grad: true
 	)
 	mut output := f(variable)!
-	if output.context != isolated {
+	if voidptr(output.context) != voidptr(isolated) {
 		return error('functional_vjp: callback output belongs to an external autograd context')
 	}
 	if output.value.size != 1 {
