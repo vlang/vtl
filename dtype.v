@@ -185,3 +185,275 @@ fn smallest_signed_dtype(minimum_bits int) ?DType {
 	}
 	return best
 }
+
+// result_type returns the common dtype for a list of dtypes, matching the
+// dtype-only form of NumPy's `numpy.result_type`. A single dtype is returned
+// unchanged; an empty list is an error. The result depends only on the set of
+// input dtypes, not on their order.
+pub fn result_type(dtypes []DType) !DType {
+	if dtypes.len == 0 {
+		return error('result_type: at least one dtype is required')
+	}
+	if dtypes.len == 1 {
+		return dtypes[0]
+	}
+	mut has_string := false
+	for d in dtypes {
+		if d == .string {
+			has_string = true
+		}
+	}
+	if has_string {
+		for d in dtypes {
+			if d != .string {
+				return error('result_type: cannot mix string with other dtypes')
+			}
+		}
+		return .string
+	}
+	for d in dtypes {
+		if d == .complex128 {
+			return .complex128
+		}
+	}
+	mut all_bool := true
+	mut ints := []DType{}
+	mut floats := []DType{}
+	for d in dtypes {
+		if d == .boolean {
+			// boolean is the identity element in promotion.
+		} else if d == .float32 || d == .float64 {
+			floats << d
+			all_bool = false
+		} else {
+			ints << d
+			all_bool = false
+		}
+	}
+	if all_bool {
+		return .boolean
+	}
+	mut result := DType.boolean
+	mut has_int := ints.len > 0
+	mut has_float := floats.len > 0
+	if has_int {
+		// promote_types is symmetric but not associative: int8 + uint32 gives
+		// int64, which then absorbs native_int, while native_int + int8 stays
+		// native_int. Fold in a canonical order so the result depends only on
+		// the set of input dtypes.
+		ints.sort_with_compare(fn (a &DType, b &DType) int {
+			a_bits := dtype_bits(*a)
+			b_bits := dtype_bits(*b)
+			if a_bits != b_bits {
+				return a_bits - b_bits
+			}
+			if *a == .native_int && *b != .native_int {
+				return 1
+			}
+			if *b == .native_int && *a != .native_int {
+				return -1
+			}
+			return int(*a) - int(*b)
+		})
+		mut r := ints[0]
+		for d in ints[1..] {
+			r = promote_types(r, d)!
+		}
+		result = r
+	}
+	if has_float {
+		mut r := floats[0]
+		for d in floats[1..] {
+			r = promote_types(r, d)!
+		}
+		// Promote each original integer against the float result: folding the
+		// integers first loses their individual widths and can widen float32
+		// to float64 (e.g. int16 + uint16 folds to int32).
+		for d in ints {
+			r = promote_types(r, d)!
+		}
+		result = r
+	}
+	if !has_int && !has_float {
+		return .boolean
+	}
+	return result
+}
+
+// can_cast reports whether values of dtype `from` can be cast to dtype `to`
+// without losing the category of data, matching the conservative dtype-only
+// form of NumPy's `numpy.can_cast`. String values only cast to string.
+pub fn can_cast(from DType, to DType) bool {
+	if from == to {
+		return true
+	}
+	if from == .string || to == .string {
+		return false
+	}
+	// boolean widens to every numeric dtype.
+	if from == .boolean {
+		return true
+	}
+	// nothing widens into boolean.
+	if to == .boolean {
+		return false
+	}
+	// complex source only casts to complex (identity handled above).
+	if from == .complex128 {
+		return false
+	}
+	// float source.
+	if from == .float32 || from == .float64 {
+		if to == .complex128 {
+			return true
+		}
+		if to == .float64 {
+			return true
+		}
+		if to == .float32 {
+			return from == .float32
+		}
+		// float -> integer is unsafe.
+		return false
+	}
+	// integer source from here.
+	if to == .complex128 {
+		return true
+	}
+	if to == .float64 {
+		// NumPy's safe-cast rule accepts every integer width into float64.
+		return true
+	}
+	if to == .float32 {
+		return int_fits_in_float(from, 24)
+	}
+	if is_integer_dtype(to) {
+		return int_cast_safe(from, to)
+	}
+	return false
+}
+
+fn int_fits_in_float(from DType, mantissa_bits int) bool {
+	bits := dtype_bits(from)
+	if is_unsigned_integer_dtype(from) {
+		return bits <= mantissa_bits
+	}
+	return bits <= mantissa_bits + 1
+}
+
+fn int_cast_safe(from DType, to DType) bool {
+	from_signed := is_signed_integer_dtype(from)
+	from_unsigned := is_unsigned_integer_dtype(from)
+	to_signed := is_signed_integer_dtype(to)
+	to_unsigned := is_unsigned_integer_dtype(to)
+	from_bits := dtype_bits(from)
+	to_bits := dtype_bits(to)
+	if from_signed && to_signed {
+		return from_bits <= to_bits
+	}
+	if from_unsigned && to_unsigned {
+		return from_bits <= to_bits
+	}
+	if from_unsigned && to_signed {
+		// unsigned source fits in signed dest only if dest has strictly
+		// more bits (so its positive range covers the source).
+		return from_bits < to_bits
+	}
+	// signed source -> unsigned dest: signed has negative values.
+	return false
+}
+
+// min_scalar_type returns the smallest VTL integer dtype that can represent
+// the given value, matching NumPy's `numpy.min_scalar_type` for integers.
+pub fn min_scalar_type(value i64) DType {
+	if value == 0 || value == 1 {
+		return .uint8
+	}
+	if value >= 0 {
+		if value <= 255 {
+			return .uint8
+		}
+		if value <= 65535 {
+			return .uint16
+		}
+		if value <= 4294967295 {
+			return .uint32
+		}
+		return .uint64
+	}
+	if value >= -128 {
+		return .int8
+	}
+	if value >= -32768 {
+		return .int16
+	}
+	if value >= -2147483648 {
+		return .int32
+	}
+	return .int64
+}
+
+// issubdtype reports whether `a` is a subtype of `b`, matching the dtype
+// category form of NumPy's `numpy.issubdtype`. Exact matches and shared
+// numeric categories (integer, floating, complex, boolean, string) are
+// considered subtypes.
+pub fn issubdtype(a DType, b DType) bool {
+	if a == b {
+		return true
+	}
+	return dtype_category(a) == dtype_category(b)
+}
+
+fn dtype_category(dtype DType) string {
+	match dtype {
+		.int8, .int16, .int32, .int64, .native_int, .uint8, .uint16, .uint32, .uint64 {
+			return 'integer'
+		}
+		.float32, .float64 {
+			return 'floating'
+		}
+		.complex128 {
+			return 'complex'
+		}
+		.boolean {
+			return 'boolean'
+		}
+		.string {
+			return 'string'
+		}
+	}
+}
+
+// isdtype reports whether `dtype` belongs to the given kind, matching NumPy
+// 2.0's `numpy.isdtype`. Supported kinds are 'bool', 'int', 'uint', 'real',
+// 'inexact', 'complex', and 'numeric'.
+pub fn isdtype(dtype DType, kind string) bool {
+	match kind {
+		'bool' {
+			return dtype == .boolean
+		}
+		'int' {
+			return dtype == .int8 || dtype == .int16 || dtype == .int32 || dtype == .int64 || dtype == .native_int
+		}
+		'uint' {
+			return dtype == .uint8 || dtype == .uint16 || dtype == .uint32 || dtype == .uint64
+		}
+		'real' {
+			return dtype == .int8 || dtype == .int16 || dtype == .int32 || dtype == .int64
+				|| dtype == .native_int || dtype == .uint8 || dtype == .uint16 || dtype == .uint32
+				|| dtype == .uint64 || dtype == .float32 || dtype == .float64
+		}
+		'inexact' {
+			return dtype == .float32 || dtype == .float64 || dtype == .complex128
+		}
+		'complex' {
+			return dtype == .complex128
+		}
+		'numeric' {
+			return dtype != .string
+		}
+		else {
+			return false
+		}
+	}
+}

@@ -23,3 +23,8 @@ benchmarks/vs_numpy/matmul_bench-cblas
 
 # Node dependencies (Danger.js local runs)
 node_modules/
+
+# Local tool caches and Python bytecode
+.cache/
+__pycache__/
+*.pyc

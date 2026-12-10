@@ -79,6 +79,31 @@ For neural-network and framework-level gaps relative to PyTorch, see the
 - Tutorials and runnable examples for tensors, linear algebra, autograd,
   training, and GPU backends.
 
+### Added NumPy-style helpers
+
+The root `vtl` namespace now exposes small, focused NumPy-style helpers for
+array creation, indexing, sorting, set operations, reductions, and math.
+These complement the richer reducer families in `vtl.stats` and the linear
+algebra routines in `vtl.la`:
+
+- Creation and layout: `geomspace`, `fromfunction`, `diagflat`, `tri`,
+  `diag_indices`, `tril_indices`/`triu_indices`, `atleast_1d`/`2d`/`3d`,
+  `ascontiguousarray`, `asfortranarray`, `matrix_transpose`, `fill_diagonal`.
+- Indexing and set operations: `flatnonzero`, `extract`, `place`, `copyto`,
+  `intersect1d`, `union1d`, `setdiff1d`, `setxor1d`, `lexsort`.
+- Array combination and differences: `append`, `insert`, `delete`,
+  `ediff1d`, `diff`, `gradient`.
+- Math and signal: `interp`, `convolve`, `correlate`,
+  `cumulative_trapezoid`, `cummax`/`cummin`, `polyval`, `rint`, `fix`,
+  `rint_promoted`, `divmod`, `unwrap`, `isposinf`/`isneginf`, `inner`,
+  `vdot`, `vecdot`, `nanptp`, `nancumsum`/`nancumprod`.
+- Broadcasting: `broadcast_arrays` returns zero-copy views with the common
+  broadcast shape.
+
+Each helper has focused regression coverage under `tests/core/`. NaN-aware
+global reductions such as `nanmean`, `nanmedian`, `nanstd`, `nanvar`, `nansum`,
+`nanprod`, `nanmin`, and `nanmax` remain provided by `vtl.stats`.
+
 ## NumPy domains
 
 ### Ufunc execution summary

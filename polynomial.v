@@ -1197,3 +1197,142 @@ pub fn polynomial_fit(x []f64, y []f64, degree int) !Polynomial {
 	}
 	return polynomial(coefficients)
 }
+
+// polyadd adds two polynomials whose coefficients are given in descending
+// order of powers, matching NumPy's `numpy.polyadd`.
+pub fn polyadd(a []f64, b []f64) ![]f64 {
+	n := if a.len > b.len { a.len } else { b.len }
+	mut result := []f64{len: n}
+	for i in 0 .. n {
+		ai := if i < n - a.len { 0.0 } else { a[i - (n - a.len)] }
+		bi := if i < n - b.len { 0.0 } else { b[i - (n - b.len)] }
+		result[i] = ai + bi
+	}
+	return result
+}
+
+// polysub subtracts polynomial b from a, with descending coefficients.
+pub fn polysub(a []f64, b []f64) ![]f64 {
+	n := if a.len > b.len { a.len } else { b.len }
+	mut result := []f64{len: n}
+	for i in 0 .. n {
+		ai := if i < n - a.len { 0.0 } else { a[i - (n - a.len)] }
+		bi := if i < n - b.len { 0.0 } else { b[i - (n - b.len)] }
+		result[i] = ai - bi
+	}
+	return result
+}
+
+// polymul multiplies two polynomials, with descending coefficients.
+pub fn polymul(a []f64, b []f64) ![]f64 {
+	if a.len == 0 || b.len == 0 {
+		return []f64{}
+	}
+	// Convert to ascending, convolve, convert back.
+	mut asc_a := []f64{len: a.len}
+	mut asc_b := []f64{len: b.len}
+	for i in 0 .. a.len {
+		asc_a[i] = a[a.len - 1 - i]
+	}
+	for i in 0 .. b.len {
+		asc_b[i] = b[b.len - 1 - i]
+	}
+	mut asc_result := []f64{len: asc_a.len + asc_b.len - 1}
+	for i in 0 .. asc_a.len {
+		for j in 0 .. asc_b.len {
+			asc_result[i + j] += asc_a[i] * asc_b[j]
+		}
+	}
+	mut result := []f64{len: asc_result.len}
+	for i in 0 .. asc_result.len {
+		result[i] = asc_result[asc_result.len - 1 - i]
+	}
+	return result
+}
+
+// polyfromroots returns the coefficients of the polynomial whose roots are the
+// given values, matching NumPy's `numpy.poly`. Coefficients are in descending
+// order of powers.
+pub fn polyfromroots(roots []f64) ![]f64 {
+	if roots.len == 0 {
+		return [1.0]
+	}
+	// Start with (x - roots[0]) => ascending [-root, 1].
+	mut asc := []f64{len: 2}
+	asc[0] = -roots[0]
+	asc[1] = 1.0
+	for i in 1 .. roots.len {
+		// Multiply current polynomial by (x - roots[i]).
+		mut factor := []f64{len: 2}
+		factor[0] = -roots[i]
+		factor[1] = 1.0
+		mut next := []f64{len: asc.len + 1}
+		for a in 0 .. asc.len {
+			for b in 0 .. 2 {
+				next[a + b] += asc[a] * factor[b]
+			}
+		}
+		asc = next.clone()
+	}
+	// Convert ascending to descending.
+	mut result := []f64{len: asc.len}
+	for i in 0 .. asc.len {
+		result[i] = asc[asc.len - 1 - i]
+	}
+	return result
+}
+
+// polydiv divides polynomial a by polynomial b, returning quotient and
+// remainder, matching NumPy's `numpy.polydiv`. Coefficients are in
+// descending order of powers.
+pub fn polydiv(a []f64, b []f64) !([]f64, []f64) {
+	if b.len == 0 {
+		return error('polydiv: divisor must not be empty')
+	}
+	// Trim leading zeros.
+	mut aa := a.clone()
+	mut bb := b.clone()
+	for aa.len > 1 && aa[0] == 0.0 {
+		aa.delete(0)
+	}
+	for bb.len > 1 && bb[0] == 0.0 {
+		bb.delete(0)
+	}
+	if bb.len == 1 && bb[0] == 0.0 {
+		return error('polydiv: divisor must not be zero')
+	}
+	if aa.len < bb.len {
+		return []f64{len: 1, init: 0.0}, aa
+	}
+	mut quotient := []f64{len: aa.len - bb.len + 1}
+	mut remainder := aa.clone()
+	for i in 0 .. quotient.len {
+		coef := remainder[i] / bb[0]
+		quotient[i] = coef
+		for j in 0 .. bb.len {
+			remainder[i + j] -= coef * bb[j]
+		}
+	}
+	// Remainder tail (degree < divisor degree).
+	mut rem := remainder[quotient.len..].clone()
+	if rem.len == 0 {
+		rem = []f64{len: 1, init: 0.0}
+	}
+	// Trim quotient leading zeros? Keep standard.
+	return quotient, rem
+}
+
+// roots returns the roots of a polynomial whose coefficients are given in
+// descending order of powers, matching NumPy's `numpy.roots`.
+pub fn roots(coeffs []f64) ![]f64 {
+	if coeffs.len == 0 {
+		return []f64{}
+	}
+	// Convert descending to ascending.
+	mut ascending := []f64{len: coeffs.len}
+	for i in 0 .. coeffs.len {
+		ascending[i] = coeffs[coeffs.len - 1 - i]
+	}
+	poly := polynomial(ascending)!
+	return poly.roots()
+}

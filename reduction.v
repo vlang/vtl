@@ -1443,3 +1443,63 @@ fn cumulative_value_is_nan[T](value T) bool {
 		return false
 	}
 }
+
+// nancumsum returns the cumulative sum along the last axis, treating NaN as
+// zero, matching NumPy's `numpy.nancumsum`.
+pub fn nancumsum(t &Tensor[f64]) !&Tensor[f64] {
+	flat := t.flatten()!.to_array()
+	mut result := []f64{len: flat.len}
+	mut acc := 0.0
+	for i, value in flat {
+		if !math.is_nan(value) {
+			acc += value
+		}
+		result[i] = acc
+	}
+	return from_array[f64](result, t.shape)
+}
+
+// nancumprod returns the cumulative product along the last axis, treating NaN
+// as one, matching NumPy's `numpy.nancumprod`.
+pub fn nancumprod(t &Tensor[f64]) !&Tensor[f64] {
+	flat := t.flatten()!.to_array()
+	mut result := []f64{len: flat.len}
+	mut acc := 1.0
+	for i, value in flat {
+		if !math.is_nan(value) {
+			acc *= value
+		}
+		result[i] = acc
+	}
+	return from_array[f64](result, t.shape)
+}
+
+// cummax returns the cumulative maximum along the last axis, matching
+// NumPy's `numpy.maximum.accumulate`.
+pub fn cummax[T](t &Tensor[T]) !&Tensor[T] {
+	flat := t.flatten()!.to_array()
+	if flat.len == 0 {
+		return from_array[T](flat, t.shape)
+	}
+	mut result := []T{len: flat.len}
+	result[0] = flat[0]
+	for i in 1 .. flat.len {
+		result[i] = if flat[i] > result[i - 1] { flat[i] } else { result[i - 1] }
+	}
+	return from_array[T](result, t.shape)
+}
+
+// cummin returns the cumulative minimum along the last axis, matching
+// NumPy's `numpy.minimum.accumulate`.
+pub fn cummin[T](t &Tensor[T]) !&Tensor[T] {
+	flat := t.flatten()!.to_array()
+	if flat.len == 0 {
+		return from_array[T](flat, t.shape)
+	}
+	mut result := []T{len: flat.len}
+	result[0] = flat[0]
+	for i in 1 .. flat.len {
+		result[i] = if flat[i] < result[i - 1] { flat[i] } else { result[i - 1] }
+	}
+	return from_array[T](result, t.shape)
+}

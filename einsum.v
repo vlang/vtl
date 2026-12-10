@@ -308,3 +308,61 @@ fn einsum_fill_index(linear int, shape []int, mut index []int) {
 		remaining /= shape[axis]
 	}
 }
+
+// vdot returns the dot product of two flattened tensors, conjugating the
+// first argument for complex inputs. For real f64 tensors this matches
+// NumPy's `numpy.vdot`.
+pub fn vdot(a &Tensor[f64], b &Tensor[f64]) !f64 {
+	if a.size != b.size {
+		return error('vdot: inputs must have the same number of elements')
+	}
+	mut result := 0.0
+	for i in 0 .. a.size {
+		result += a.get_nth(i) * b.get_nth(i)
+	}
+	return result
+}
+
+// inner returns the inner product of two one-dimensional tensors, matching
+// NumPy's `numpy.inner` for vector inputs.
+pub fn inner(a &Tensor[f64], b &Tensor[f64]) !f64 {
+	if a.rank() != 1 || b.rank() != 1 {
+		return error('inner: inputs must be one-dimensional')
+	}
+	if a.size != b.size {
+		return error('inner: inputs must have the same length')
+	}
+	mut result := 0.0
+	for i in 0 .. a.size {
+		result += a.get_nth(i) * b.get_nth(i)
+	}
+	return result
+}
+
+// vecdot contracts the last axis of `a` and `b`, matching NumPy's
+// `numpy.vecdot`. Both inputs must have the same shape; the result has the
+// leading dimensions of that shape.
+pub fn vecdot(a &Tensor[f64], b &Tensor[f64]) !&Tensor[f64] {
+	if a.shape != b.shape {
+		return error('vecdot: inputs must have the same shape')
+	}
+	rank := a.rank()
+	if rank == 0 {
+		return error('vecdot: inputs must have at least one dimension')
+	}
+	last := a.shape[rank - 1]
+	mut out_shape := []int{}
+	for dim in a.shape[..rank - 1] {
+		out_shape << dim
+	}
+	lines := if rank == 1 { 1 } else { a.size / last }
+	mut result := []f64{len: lines}
+	for line in 0 .. lines {
+		mut acc := 0.0
+		for i in 0 .. last {
+			acc += a.get_nth(line * last + i) * b.get_nth(line * last + i)
+		}
+		result[line] = acc
+	}
+	return from_array[f64](result, out_shape)
+}
