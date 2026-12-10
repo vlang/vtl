@@ -51,7 +51,10 @@ pub fn masked_mse[T](prediction &Variable[T], target &Variable[T], mask &vtl.Ten
 	if prediction.value.shape != target.value.shape {
 		return error('masked mse: prediction and target shapes must match')
 	}
-	difference := prediction.subtract(target)!
+	broadcast := masked_broadcast_mask(mask, prediction.value.shape, 'masked mse')!
+	masked_prediction := prediction.masked_fill(broadcast, vtl.cast[T](0))!
+	masked_target := target.masked_fill(broadcast, vtl.cast[T](0))!
+	difference := masked_prediction.subtract(masked_target)!
 	squared := difference.multiply(difference)!
-	return squared.masked_mean(mask)!
+	return squared.masked_mean(broadcast)!
 }

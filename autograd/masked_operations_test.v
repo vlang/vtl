@@ -90,3 +90,27 @@ fn test_masked_mse_forward_and_gradient() ! {
 	assert prediction.grad.to_array() == [f64(-1), 0, -2]
 	assert target.grad.to_array() == [f64(1), 0, 2]
 }
+
+fn test_masked_mse_suppresses_non_finite_masked_values_and_gradients() ! {
+	c := ctx[f64]()
+	prediction := c.variable(vtl.from_array([f64(1), math.nan(), 3, math.inf(1)], [2, 2])!,
+		requires_grad: true
+	)
+	target := c.variable(vtl.from_array([f64(2), math.inf(-1), 5, math.nan()], [2, 2])!,
+		requires_grad: true
+	)
+	mask := vtl.from_array([false, true], [2])!
+	mut loss := masked_mse(prediction, target, mask)!
+	loss_val := loss.value.get_nth[f64](0)
+	assert math.is_finite(loss_val)
+	assert loss_val == 2.5
+	loss.backprop()!
+	for g in prediction.grad.to_array() {
+		assert math.is_finite(g)
+	}
+	for g in target.grad.to_array() {
+		assert math.is_finite(g)
+	}
+	assert prediction.grad.to_array() == [f64(-1), 0, -2, 0]
+	assert target.grad.to_array() == [f64(1), 0, 2, 0]
+}
