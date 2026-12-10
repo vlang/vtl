@@ -20,6 +20,13 @@ Pull-request and main-branch development CI remains unchanged and continues to
 test against VSL main; the paired gate is only for candidate tags or explicit
 dispatch.
 
+## Paired `v0.2.0-beta.6` (V `0.5.3` zero-copy storage views)
+
+`v0.2.0-beta.6` restores zero-copy view sharing in `vtl.storage.CpuStorage.offset`
+under V `0.5.3` implicit slice cloning (`vlang/v#33539`), fixing all offset-view
+tensor operations (`slice`, `slice_hilo`, `concatenate`, `vmap`, `putmask`) and
+pinning `vsl@v0.2.0-beta.6`.
+
 ## Paired `v0.2.0-beta.5` (V `0.5.3` alignment)
 
 `v0.2.0-beta.5` upgrades both VTL and VSL to V `0.5.3` (`60dc762`), unlocking

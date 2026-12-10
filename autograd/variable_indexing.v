@@ -546,7 +546,7 @@ fn (g &PutAlongAxisGate[T]) backward(gradient &vtl.Tensor[T]) ![]&vtl.Tensor[T] 
 		if last_update_by_destination[destinations[update_position]] != update_position {
 			continue
 		}
-		update_index := g.indices.nth_index(update_position)
+		mut update_index := g.indices.nth_index(update_position)
 		selected := g.indices.get(update_index)
 		update_index[g.axis] = if selected < 0 {
 			selected + g.input_shape[g.axis]

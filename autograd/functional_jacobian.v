@@ -59,7 +59,7 @@ pub fn jacobian[T](f fn (&Variable[T]) !&Variable[T], input &Variable[T]) !&vtl.
 		data << row.grad
 	}
 
-	final_shape := output_shape.clone()
+	mut final_shape := output_shape.clone()
 	for dim in input_shape {
 		final_shape << dim
 	}

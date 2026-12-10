@@ -951,7 +951,7 @@ pub fn quantile[T](sorted_t &vtl.Tensor[T], f T) T {
 		return vtl.cast[T](0)
 	}
 
-	index := math.floor(f * vtl.cast[T](n))
+	mut index := math.floor(f * vtl.cast[T](n))
 	if index == vtl.cast[T](n) {
 		index -= vtl.cast[T](1)
 	}

@@ -125,7 +125,7 @@ pub fn lstm_backward_single_with_final_state[T](input &vtl.Tensor[T], hidden0 &v
 				mut gates := [f64(0), f64(0), f64(0), f64(0)]
 				for gate in 0 .. 4 {
 					row := gate * hidden + j
-					sum := f64(b_ih.get_nth(row)) + f64(b_hh.get_nth(row))
+					mut sum := f64(b_ih.get_nth(row)) + f64(b_hh.get_nth(row))
 					for k in 0 .. input_size {
 						sum += f64(input.get([t, b, k])) * f64(w_ih.get([row, k]))
 					}

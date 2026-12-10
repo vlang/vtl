@@ -168,7 +168,7 @@ fn validate_conv_transpose2d[T](input &vtl.Tensor[T], weight &vtl.Tensor[T], bia
 			return error('conv_transpose2d: calculated output dimensions must be positive')
 		}
 	}
-	output_size := input.shape[0]
+	mut output_size := input.shape[0]
 	for dim in [out_channels, output_shape[0], output_shape[1]] {
 		if dim > 0 && output_size > max_int / dim {
 			return error('conv_transpose2d: output tensor is too large')

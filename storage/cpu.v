@@ -107,10 +107,10 @@ pub fn (s &CpuStorage[T]) like_with_len[T](len int) &CpuStorage[T] {
 	}
 }
 
-// offset exposes this operation as part of the public API.
+// offset returns a zero-copy view of storage starting at `start`.
 pub fn (s &CpuStorage[T]) offset[T](start int) &CpuStorage[T] {
 	return &CpuStorage[T]{
-		data: s.data[start..s.data.len]
+		data: unsafe { s.data[start..s.data.len] }
 	}
 }
 
