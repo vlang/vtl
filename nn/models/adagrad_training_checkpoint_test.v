@@ -51,3 +51,21 @@ fn test_adagrad_training_checkpoint_restores_accumulators_and_model_state() ! {
 		assert optimizer.accumulated_sq_grads[i].to_array() == restored_optimizer.accumulated_sq_grads[i].to_array()
 	}
 }
+
+fn test_copy_checkpoint_tensor_data_handles_non_contiguous_and_offset_targets() ! {
+	source := vtl.from_array([f64(1.0), 2.0, 3.0, 4.0, 5.0, 6.0], [2, 3])!
+	backing := vtl.zeros[f64]([3, 2])
+	mut transposed_target := backing.transpose([1, 0])!
+	assert !transposed_target.is_row_major_contiguous()
+	copy_checkpoint_tensor_data[f64](source, mut transposed_target)
+	assert transposed_target.to_array() == [f64(1.0), 2.0, 3.0, 4.0, 5.0, 6.0]
+	assert backing.to_array() == [f64(1.0), 4.0, 2.0, 5.0, 3.0, 6.0]
+
+	offset_backing := vtl.from_array([f64(10.0), 20.0, 30.0, 40.0, 50.0, 60.0], [3, 2])!
+	mut sliced_target := offset_backing.slice([1, 3], [0, 2])!
+	assert sliced_target.shape == [2, 2]
+	slice_source := vtl.from_array([f64(7.0), 8.0, 9.0, 11.0], [2, 2])!
+	copy_checkpoint_tensor_data[f64](slice_source, mut sliced_target)
+	assert sliced_target.to_array() == [f64(7.0), 8.0, 9.0, 11.0]
+	assert offset_backing.to_array() == [f64(10.0), 20.0, 7.0, 8.0, 9.0, 11.0]
+}
