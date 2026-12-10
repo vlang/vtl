@@ -1454,15 +1454,15 @@ pub fn (t &Tensor[T]) round_decimals[T](decimals int) &Tensor[T] {
 		scale := math.pow(10.0, math.abs(f64(decimals)))
 		return t.map_values(fn [decimals, scale] [T](value T) T {
 			value_f64 := f64(value)
-			if math.is_nan(value_f64) || math.is_inf(value_f64) {
+			if math.is_nan(value_f64) || math.is_inf(value_f64, 0) {
 				return value
 			}
-			if math.is_inf(scale) {
+			if math.is_inf(scale, 0) {
 				return if decimals > 0 { value } else { cast[T](0.0) }
 			}
 			if decimals > 0 {
 				scaled := value_f64 * scale
-				if math.is_inf(scaled) {
+				if math.is_inf(scaled, 0) {
 					return value
 				}
 				return cast[T](math.round_to_even(scaled) / scale)
