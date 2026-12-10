@@ -77,7 +77,10 @@ tensors, autograd, datasets, layers, losses, optimizers, and training loops.
 | Resource | Link |
 |----------|------|
 | VSL README | [vlang-science/vsl](https://github.com/vlang-science/vsl) |
-| VSL docs | [vlang.github.io/vsl](https://vlang.github.io/vsl) |
+| VSL docs | [vlang-science.github.io/vsl](https://vlang-science.github.io/vsl/) |
+| VSL API | [vlang-science.github.io/vsl/api](https://vlang-science.github.io/vsl/api/) |
+| VTL docs | [vlang-science.github.io/vtl](https://vlang-science.github.io/vtl/) |
+| VTL API | [vlang-science.github.io/vtl/api](https://vlang-science.github.io/vtl/api/) |
 
 ## Module References
 

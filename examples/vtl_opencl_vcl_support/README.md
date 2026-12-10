@@ -17,7 +17,7 @@ OpenCL device.
 
 ## Prerequisites
 
-Read the [VCL docs](https://vlang.github.io/vsl/vcl.html) and the OpenCL backend guide.
+Read the [VCL docs](https://vlang-science.github.io/vsl/api/vcl.html) and the OpenCL backend guide.
 
 ## Running the example
 
