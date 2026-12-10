@@ -43,6 +43,15 @@ initial gradient. `eps` must be positive. `tolerance` is a non-negative
 relative tolerance with a unit absolute scale near zero. The input value is
 restored after checking; its gradient is replaced by the analytical gradient.
 
+## Masked operations
+
+`Variable.masked_sum(mask)` and `Variable.masked_mean(mask)` reduce a
+differentiable tensor while suppressing gradients at missing positions (`true`
+marks a missing value). The mask broadcasts to the value shape, and non-finite
+payloads at masked positions neither contribute to the result nor receive
+gradient. `autograd.masked_mse(prediction, target, mask)` combines them into a
+masked loss.
+
 Call the V compiler from the parent of the `vtl` clone:
 
 ```sh
