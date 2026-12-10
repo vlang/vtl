@@ -249,7 +249,7 @@ pub fn batchnorm1d_backward_mode[T](gradient &vtl.Tensor[T], input &vtl.Tensor[T
 	mut dx_data := []f64{len: batch_size * num_features}
 	for n in 0 .. batch_size {
 		for c in 0 .. num_features {
-			grad := f64(gradient.get([n, c]))
+			mut grad := f64(gradient.get([n, c]))
 			if training {
 				mean_c := f64(mean.get([0, c]))
 				normalized := (f64(input.get([n, c])) - mean_c) / std_data[c]

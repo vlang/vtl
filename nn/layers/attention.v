@@ -119,7 +119,7 @@ pub fn (layer &MultiHeadAttentionLayer[T]) forward(input &autograd.Variable[T]) 
 	mut result := input.context.variable(output)
 	if input.requires_grad || layer.w_q.requires_grad || layer.w_k.requires_grad
 		|| layer.w_v.requires_grad || layer.w_o.requires_grad {
-		gate := attention_gate[T](input.value, layer.w_q.value, layer.w_k.value, layer.w_v.value,
+		mut gate := attention_gate[T](input.value, layer.w_q.value, layer.w_k.value, layer.w_v.value,
 			layer.w_o.value, layer.num_heads, layer.head_dim)
 		gate.q = q
 		gate.k = k

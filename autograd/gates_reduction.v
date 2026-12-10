@@ -33,7 +33,7 @@ fn reduction_gradient_broadcast[T](gradient &vtl.Tensor[T], shape []int, axis in
 	}
 	mut expanded_gradient := gradient
 	if axis >= 0 && gradient.rank() == shape.len - 1 {
-		expanded_shape := shape.clone()
+		mut expanded_shape := shape.clone()
 		expanded_shape[axis] = 1
 		expanded_gradient = gradient.reshape[T](expanded_shape)!
 	}
