@@ -234,6 +234,13 @@ See [PAIRED_RELEASES.md](docs/PAIRED_RELEASES.md) for VTL/VSL candidate release 
 
 Full index: [`docs/README.md`](docs/README.md).
 
+## Built with VTL
+
+- [**`james-yusuke/llama.v`**](https://github.com/james-yusuke/llama.v) (MIT) — Pure-V LLM
+  inference CLI for GGUF v3 models (Llama, Qwen2, Qwen3, Qwen3-MoE, and Qwen3.5 Gated DeltaNet)
+  running on CPU (`vtl`, `vtl.la.matmul`) and Vulkan GPUs (`vtl.VulkanTensor`, `vtl.gemm_vulkan`,
+  and `vsl.vulkan` compute pipelines on Linux and macOS MoltenVK).
+
 ## Contributors
 
 VTL's early development was inspired by `vnum`, part of the Vlang Num group,
