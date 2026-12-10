@@ -972,15 +972,8 @@ pub fn (nn &Sequential[T]) load_weights(path string) ! {
 			}
 
 			// Copy data into variable's value tensor
-			if tensor_data.memory == v.value.memory {
-				for k in 0 .. tensor_data.size() {
-					v.value.data.data[k] = tensor_data.data.data[k]
-				}
-			} else {
-				for k in 0 .. tensor_data.size() {
-					v.value.set_nth(k, tensor_data.get_nth(k))
-				}
-			}
+			mut var_target := v.value
+			copy_checkpoint_tensor_data[T](tensor_data, mut var_target)
 		}
 		restore_registered_module_state[T](layer, serialized)!
 	}
@@ -1009,18 +1002,33 @@ fn validate_registered_module_state_keys[T](layer types.Layer[T], serialized Ser
 
 fn restore_registered_module_state[T](layer types.Layer[T], serialized SerializedLayer) ! {
 	for parameter in layer.registered_parameters() {
-		target := parameter.value.value
+		mut target := parameter.value.value
 		tensor_data := decode_tensor[T](serialized.module_parameters[parameter.name], target.shape)!
-		copy_checkpoint_tensor_data[T](tensor_data, target)
+		copy_checkpoint_tensor_data[T](tensor_data, mut target)
 	}
 	for buffer in layer.registered_buffers() {
-		tensor_data := decode_tensor[T](serialized.module_buffers[buffer.name], buffer.value.shape)!
-		copy_checkpoint_tensor_data[T](tensor_data, buffer.value)
+		mut buffer_target := buffer.value
+		tensor_data := decode_tensor[T](serialized.module_buffers[buffer.name], buffer_target.shape)!
+		copy_checkpoint_tensor_data[T](tensor_data, mut buffer_target)
 	}
 }
 
-fn copy_checkpoint_tensor_data[T](source &vtl.Tensor[T], target &vtl.Tensor[T]) {
-	if source.memory == target.memory {
+fn tensor_is_layout_contiguous[T](t &vtl.Tensor[T]) bool {
+	return if t.memory == .col_major {
+		t.is_col_major_contiguous()
+	} else {
+		t.is_row_major_contiguous()
+	}
+}
+
+fn can_direct_copy_tensor_data[T](source &vtl.Tensor[T], target &vtl.Tensor[T]) bool {
+	return source.memory == target.memory && tensor_is_layout_contiguous[T](source)
+		&& tensor_is_layout_contiguous[T](target) && source.data.data.len == source.size()
+		&& target.data.data.len == target.size()
+}
+
+fn copy_checkpoint_tensor_data[T](source &vtl.Tensor[T], mut target &vtl.Tensor[T]) {
+	if can_direct_copy_tensor_data[T](source, target) {
 		for i in 0 .. source.size() {
 			target.data.data[i] = source.data.data[i]
 		}
@@ -1074,8 +1082,15 @@ fn copy_checkpoint_tensor_data[T](source &vtl.Tensor[T], target &vtl.Tensor[T]) 
 fn encode_tensor[T](t &vtl.Tensor[T]) !string {
 	shape := t.shape
 	mut data := []f64{}
-	for val in t.data.data {
-		data << f64(val)
+	direct_contiguous := tensor_is_layout_contiguous[T](t) && t.data.data.len == t.size()
+	if direct_contiguous {
+		for val in t.data.data {
+			data << f64(val)
+		}
+	} else {
+		for i in 0 .. t.size() {
+			data << f64(t.get_nth(i))
+		}
 	}
 	// Encode shape as comma-separated
 	mut shape_parts := []string{cap: shape.len}
@@ -1083,7 +1098,11 @@ fn encode_tensor[T](t &vtl.Tensor[T]) !string {
 		shape_parts << dimension.str()
 	}
 	shape_str := shape_parts.join(',')
-	memory_str := if t.memory == .col_major { 'col_major' } else { 'row_major' }
+	memory_str := if direct_contiguous && t.memory == .col_major {
+		'col_major'
+	} else {
+		'row_major'
+	}
 	// Encode data as base64
 	mut byte_data := []u8{len: data.len * 8}
 	for i, val in data {
