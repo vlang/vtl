@@ -203,3 +203,38 @@ fn test_grad_rejects_non_scalar_output() ! {
 	}
 	assert false, 'non-scalar output should be rejected by grad'
 }
+
+fn test_vjp_rejects_external_context_output() ! {
+	external_ctx := ctx[f64]()
+	external_var := external_ctx.variable(vtl.from_array([f64(2.0), 3.0], [2])!,
+		requires_grad: true
+	)
+	external_out := external_var.multiply(external_var)!
+	c := ctx[f64]()
+	input := c.variable(vtl.from_array([f64(1.0), 2.0], [2])!, requires_grad: false)
+	cotangent := vtl.from_array([f64(1.0), 1.0], [2])!
+	vjp[f64](fn [external_out] (_ &Variable[f64]) !&Variable[f64] {
+		return external_out
+	}, input, cotangent) or {
+		assert err.msg().contains('external autograd context')
+		return
+	}
+	assert false, 'external context output should be rejected by vjp'
+}
+
+fn test_value_and_grad_rejects_external_context_output() ! {
+	external_ctx := ctx[f64]()
+	external_var := external_ctx.variable(vtl.from_array([f64(2.0), 3.0], [2])!,
+		requires_grad: true
+	)
+	external_out := external_var.sum()!
+	c := ctx[f64]()
+	input := c.variable(vtl.from_array([f64(1.0), 2.0], [2])!, requires_grad: false)
+	value_and_grad[f64](fn [external_out] (_ &Variable[f64]) !&Variable[f64] {
+		return external_out
+	}, input) or {
+		assert err.msg().contains('external autograd context')
+		return
+	}
+	assert false, 'external context output should be rejected by value_and_grad'
+}
