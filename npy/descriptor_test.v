@@ -55,7 +55,7 @@ fn test_ensure_supported_rejects_non_numeric_families() ! {
 		['<M8[ns]', 'datetime']
 		['<m8[us]', 'timedelta']
 		['|O', 'object']
-		['|V4', 'structured/void'],
+		['|V4', 'structured/void']
 	]
 	for case in cases {
 		descriptor := parse_descriptor_policy(case[0])!

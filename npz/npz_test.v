@@ -23,13 +23,6 @@ fn test_npz_round_trip_named_arrays_and_member_listing() ! {
 }
 
 fn test_npz_reads_numpy_compressed_archive_with_mixed_dtypes() ! {
-	// np.savez_compressed writes ZIP64 local headers (sizes 0xFFFFFFFF). V 0.5.2's
-	// compress.szip rejects them as "inconsistent entry metadata", so this real-world
-	// fixture cannot be read yet. Run with -d npz_zip64_read once V accepts them.
-	$if !npz_zip64_read ? {
-		println('skipped: V 0.5.2 szip cannot read ZIP64 local headers (use -d npz_zip64_read)')
-		return
-	}
 	path := os.join_path(os.dir(@FILE), 'testdata', 'numpy_compressed.npz')
 	weights := read[f64](path, 'weights')!
 	labels := read[i32](path, 'labels')!
@@ -38,6 +31,32 @@ fn test_npz_reads_numpy_compressed_archive_with_mixed_dtypes() ! {
 	assert weights.to_array() == [1.5, -2.0, 3.25, 4.5]
 	assert labels.to_array() == [i32(2), 0, 1]
 	assert mask.to_array() == [true, false]
+}
+
+fn test_npz_write_compressed_and_write_arrays_compressed() ! {
+	path1 := os.join_path(os.temp_dir(), 'vtl_npz_compressed_round_trip.npz')
+	path2 := os.join_path(os.temp_dir(), 'vtl_npz_compressed_mixed.npz')
+	defer {
+		os.rm(path1) or {}
+		os.rm(path2) or {}
+	}
+	write_compressed(path1, {
+		'weights': vtl.from_array[f64]([1.5, -2.0, 3.25, 4.5], [2, 2])!
+		'bias':    vtl.from_1d[f64]([0.25, -0.5])!
+	})!
+	assert members(path1)! == ['bias', 'weights']
+	assert read[f64](path1, 'weights')!.to_array() == [1.5, -2.0, 3.25, 4.5]
+	assert read[f64](path1, 'bias')!.to_array() == [0.25, -0.5]
+
+	write_arrays_compressed(path2, {
+		'weights': array[f64](vtl.from_array[f64]([1.5, -2.0], [2])!)
+		'labels':  array[i32](vtl.from_1d[i32]([2, 0, 1])!)
+		'mask':    array[bool](vtl.from_1d[bool]([true, false])!)
+	})!
+	assert members(path2)! == ['labels', 'mask', 'weights']
+	assert read[f64](path2, 'weights')!.to_array() == [1.5, -2.0]
+	assert read[i32](path2, 'labels')!.to_array() == [i32(2), 0, 1]
+	assert read[bool](path2, 'mask')!.to_array() == [true, false]
 }
 
 fn test_npz_writes_and_reads_mixed_dtypes() ! {
