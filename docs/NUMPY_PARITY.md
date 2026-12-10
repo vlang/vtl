@@ -857,7 +857,9 @@ ranges as owned tensors without decoding the full payload at open.
 `.npz` read/write also supports complex128 members. For in-process exchange,
 `vtl.storage` provides validated borrowed buffer views with explicit strides,
 mutability, copy fallback, and a guarded zero-copy tensor wrap; `vtl.from_borrowed`
-is the root-level tensor-creation entry point. See
+is the root-level tensor-creation entry point, and
+`Tensor.buffer_metadata`/`vtl.from_buffer_metadata` round-trip the ABI metadata
+record. See
 [#748](https://github.com/vlang-science/vtl/issues/748). This is distinct from file and
 model interchange.
 
