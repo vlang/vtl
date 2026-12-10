@@ -8,8 +8,9 @@ matters.
 `matmul` supports complex128 vector, matrix, and broadcast-batch products via a
 pure-V kernel. Complex vector products follow NumPy's convention and do not
 conjugate either operand. General `eig` accepts real matrices and can return
-complex eigenpairs; complex-input decomposition and solve routines remain
-unsupported.
+complex eigenpairs; complex-input solve, least-squares, QR, LU and Cholesky
+routines are also available, while complex-input general eigenproblems and
+complex SVD remain unsupported.
 
 ```v
 import vtl

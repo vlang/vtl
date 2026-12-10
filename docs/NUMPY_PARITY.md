@@ -780,10 +780,11 @@ right-hand sides and preserves solution shapes, numerical rank, singular values,
 and residual conventions. It currently embeds the problem in real arithmetic,
 using temporary matrices twice as large along each axis.
 
-**Remaining:** add complex factorizations beyond the reduced complex QR landed in
-[#927](https://github.com/vlang-science/vtl/pull/927), complex-input general
-eigenproblems, and complex SVD; benchmark realistic shapes for both the default
-and LAPACKE backends.
+**Remaining:** add complex-input general eigenproblems and complex SVD beyond
+the reduced complex QR landed in
+[#927](https://github.com/vlang-science/vtl/pull/927) and the complex LU and
+Cholesky factorizations in `la/complex_decompositions.v`; benchmark realistic
+shapes for both the default and LAPACKE backends.
 
 ### FFT
 
