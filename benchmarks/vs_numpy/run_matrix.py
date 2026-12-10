@@ -274,6 +274,44 @@ def parse_fft(dtype: str, nth: int) -> Callable[[str], list[Case]]:
     return parse
 
 
+def parse_bce(text: str) -> list[Case]:
+    """`<name> | X ms` followed by `checksum: Y` for both VTL and NumPy."""
+    lines = text.splitlines()
+    cases = []
+    for index, line in enumerate(lines):
+        match = re.search(rf"\|\s*{NUM}\s*ms\s*$", line)
+        if not match:
+            continue
+        checksum = None
+        if index + 1 < len(lines):
+            follow = re.match(rf"^checksum:\s*{NUM}\s*$", lines[index + 1].strip())
+            if follow:
+                checksum = float(follow.group(1))
+        cases.append(Case("bce_with_logits", "f64", (), float(match.group(1)), checksum))
+    return cases
+
+
+def parse_histogram2d_density(text: str) -> list[Case]:
+    """`(current_)median_ms=` and `(current_)weighted_checksum=` rows."""
+    cases = []
+    bins: tuple[int, ...] = ()
+    median = None
+    for line in text.splitlines():
+        shape_match = re.search(r"bins=(\d+)x(\d+)", line)
+        if shape_match:
+            bins = (int(shape_match.group(1)), int(shape_match.group(2)))
+        median_match = re.search(rf"(?:^|\s)(?:current_)?median_ms={NUM}", line)
+        if median_match:
+            median = float(median_match.group(1))
+        checksum_match = re.search(rf"(?:^|\s)(?:current_)?weighted_checksum={NUM}", line)
+        if checksum_match and median is not None:
+            cases.append(
+                Case("histogram2d_density", "f64", bins, median, float(checksum_match.group(1)))
+            )
+            median = None
+    return cases
+
+
 def parse_pair(source: str) -> Callable[[str], list[Case]]:
     """`source | op | size | median_ms | stddev_ms | checksum` rows."""
     row = re.compile(
@@ -407,6 +445,10 @@ RUNS: tuple[RunSpec, ...] = (
     py("py_hypergeometric", "numpy_hypergeometric_baseline.py"),
     v("v_fft", "fft_bench.v"),
     py("py_fft", "numpy_fft_baseline.py"),
+    v("v_bce", "bce_bench.v"),
+    py("py_bce", "numpy_bce_baseline.py"),
+    v("v_histogram2d_density", "histogram2d_density_bench.v"),
+    py("py_histogram2d_density", "numpy_histogram2d_density_baseline.py"),
 )
 
 GROUPS: tuple[Group, ...] = (
@@ -453,6 +495,9 @@ GROUPS: tuple[Group, ...] = (
           rtol=1e-9, note="f64 real FFT, contiguous and strided"),
     Group("fft-rfft-f32", "numpy", "v_fft", "py_fft", parse_fft("f32", 1), parse_fft("f32", 1),
           rtol=1e-4),
+    Group("bce-with-logits", "numpy", "v_bce", "py_bce", parse_bce, parse_bce, rtol=1e-9),
+    Group("histogram2d-density", "numpy", "v_histogram2d_density", "py_histogram2d_density",
+          parse_histogram2d_density, parse_histogram2d_density, rtol=1e-9),
     # Matched VTL / PyTorch pair (#771). The VTL side always runs; torch is capability-gated.
     Group("pytorch-pair", "pytorch", "v_pair_purev", "py_pytorch_pair",
           pair_vtl_without(()), parse_pair("pytorch"), rtol=1e-6, backend="pure-v",
