@@ -39,6 +39,9 @@ GPU memory: [DEVICE_MEMORY.md](DEVICE_MEMORY.md)
 | [#162](https://github.com/vlang-science/vtl/issues/162) | Runnable OpenCL/VCL CI example |
 | [#163](https://github.com/vlang-science/vtl/issues/163) | Transformer/attention end-to-end example |
 | — | `from_array` clones shape (fixes [#41](https://github.com/vlang-science/vtl/issues/41) aliasing) |
+| [#1021](https://github.com/vlang-science/vtl/pull/1021) | Paired `v0.2.0-beta.4` release pinned to `vsl@v0.2.0-beta.4` |
+| [#1024](https://github.com/vlang-science/vtl/pull/1024)–[#1027](https://github.com/vlang-science/vtl/pull/1027) | 64 NumPy/Array API parity PRs across math, manipulation, creation, polynomials, stats, dtypes, and bitwise |
+| [#1019](https://github.com/vlang-science/vtl/pull/1019)/[#1023](https://github.com/vlang-science/vtl/pull/1023) | Unified portal (`vlang-science.github.io/vtl/`) & auto-close unlinked PR policy |
 
 **VSL (downstream):** [#280](https://github.com/vlang-science/vsl/issues/280)–[#285](https://github.com/vlang-science/vsl/issues/285), [#304](https://github.com/vlang-science/vsl/pull/304) conv2d backward GEMM, [#305](https://github.com/vlang-science/vsl/pull/305) Adam shaders.
 
@@ -53,15 +56,13 @@ softmax, LayerNorm, Conv2D, or neural-network dispatch path. Track this as
 unfinished backend work; issue closure is not implementation evidence. The
 itemized status is in the [main roadmap](../ROADMAP.md#phase-5--opencl-backend).
 
-## Current open issues (checked 2026-11-25)
+## Current open issues (checked 2026-12-09 — 25 open issues)
 
 | Issue | Topic |
 |-------|-------|
 | [#63](https://github.com/vlang-science/vtl/issues/63) | Phase 6: ARM GPU Support — Android, iOS, Embedded |
-| [#717](https://github.com/vlang-science/vtl/issues/717) | feat: complete NumPy dtype promotion for tensor arithmetic |
 | [#718](https://github.com/vlang-science/vtl/issues/718) | feat: unify dtype and device options for tensor creation |
 | [#722](https://github.com/vlang-science/vtl/issues/722) | feat: expand complex tensor and linear algebra coverage |
-| [#723](https://github.com/vlang-science/vtl/issues/723) | feat: complete NumPy random distributions and generator streams |
 | [#727](https://github.com/vlang-science/vtl/issues/727) | feat: connect masked arrays to autograd and neural networks |
 | [#728](https://github.com/vlang-science/vtl/issues/728) | feat: define structured-array and table interoperability scope |
 | [#729](https://github.com/vlang-science/vtl/issues/729) | perf: publish a reproducible NumPy backend benchmark matrix |
@@ -69,9 +70,7 @@ itemized status is in the [main roadmap](../ROADMAP.md#phase-5--opencl-backend).
 | [#732](https://github.com/vlang-science/vtl/issues/732) | feat: define a unified PyTorch-style dtype and device model |
 | [#733](https://github.com/vlang-science/vtl/issues/733) | feat: add higher-order autograd and graph controls |
 | [#734](https://github.com/vlang-science/vtl/issues/734) | feat(nn): add stacked and bidirectional recurrent APIs |
-| [#735](https://github.com/vlang-science/vtl/issues/735) | feat(nn): add parameter and buffer registration for custom modules |
 | [#736](https://github.com/vlang-science/vtl/issues/736) | feat(optim): integrate schedulers and complete optimizer parity |
-| [#737](https://github.com/vlang-science/vtl/issues/737) | feat(data): add composable transforms and reproducible streaming datasets |
 | [#738](https://github.com/vlang-science/vtl/issues/738) | feat(data): add worker loading, prefetch and pinned-memory batches |
 | [#739](https://github.com/vlang-science/vtl/issues/739) | feat: add safe checkpoint migration and device remapping |
 | [#740](https://github.com/vlang-science/vtl/issues/740) | feat: add graph capture and fused tensor execution |
@@ -86,8 +85,6 @@ itemized status is in the [main roadmap](../ROADMAP.md#phase-5--opencl-backend).
 | [#771](https://github.com/vlang-science/vtl/issues/771) | perf: add matched VTL and PyTorch benchmarks |
 | [#779](https://github.com/vlang-science/vtl/issues/779) | feat(io): add optional HDF5 tensor interoperability |
 | [#784](https://github.com/vlang-science/vtl/issues/784) | feat(autograd): add functional tensor transforms |
-| [#792](https://github.com/vlang-science/vtl/issues/792) | feat(quantization): add INT8 tensor and inference support |
-| [#797](https://github.com/vlang-science/vtl/issues/797) | feat(vulkan): retain activations across sequential layers |
 
 Issues #3 and #40 were closed on GitHub on 2026-10-13. The #3 resolution
 uses explicit SIMD and validated contiguous kernels rather than a V-level
@@ -98,11 +95,6 @@ every autograd gate family; broader operation-chain fusion remains in the
 performance backlog below. Issue #52's Burn comparison is documented in
 [BURN_PARITY.md](./BURN_PARITY.md) and is closed. Issue #41's Windows heap
 corruption was fixed in main (PR [#409](https://github.com/vlang-science/vtl/pull/409)).
-## Additional post-beta tracking
-
-| Priority | Issue | Topic |
-|----------|-------|--------|
-| P2 | [#797](https://github.com/vlang-science/vtl/issues/797) | Vulkan sequential ReLU/Sigmoid inference residency |
 
 ## Performance engineering backlog
 
@@ -143,10 +135,7 @@ v run ./vtl/examples/nn_cifar10_f32_tiny_synth/main.v
 - **`full-ml` label:** `ci-full-ml.yml` runs `bin/test --full`
 - **CUDA / Vulkan:** local or future labeled workflows
 
-## Project board sync
+## Project boards
 
-From repo root (requires `gh` scopes `read:project`, `project`):
-
-```bash
-./.github/scripts/sync-ml-project-8.sh
-```
+- **[Project #1 — Vlang ML Roadmap](https://github.com/orgs/vlang-science/projects/1)**
+- **[Project #3 — VTL Core, NumPy Parity & Tooling](https://github.com/orgs/vlang-science/projects/3)**
