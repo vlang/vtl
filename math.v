@@ -1687,3 +1687,353 @@ pub fn (t &Tensor[T]) trunc[T]() &Tensor[T] {
 		return cast[T](math.trunc(td(x).f64()))
 	})
 }
+
+// interp performs one-dimensional linear interpolation. For each value in `x`,
+// it returns the corresponding interpolated value from `fp` indexed by `xp`,
+// matching NumPy's `numpy.interp` for monotonically increasing `xp`. Values
+// outside the `xp` range use the first or last `fp` value unless `left` or
+// `right` are provided.
+pub fn interp(x &Tensor[f64], xp &Tensor[f64], fp &Tensor[f64], left ?f64,
+	right ?f64) !&Tensor[f64] {
+	if xp.rank() != 1 || fp.rank() != 1 {
+		return error('interp: xp and fp must be one-dimensional')
+	}
+	if xp.size() != fp.size() {
+		return error('interp: xp and fp must have the same length')
+	}
+	if xp.size() == 0 {
+		return error('interp: xp and fp must not be empty')
+	}
+	mut left_value := fp.get_nth(0)
+	if v := left {
+		left_value = v
+	}
+	mut right_value := fp.get_nth(fp.size() - 1)
+	if v := right {
+		right_value = v
+	}
+	mut result := []f64{len: x.size}
+	for i in 0 .. x.size {
+		value := x.get_nth(i)
+		if value < xp.get_nth(0) {
+			result[i] = left_value
+			continue
+		}
+		if value > xp.get_nth(xp.size() - 1) {
+			result[i] = right_value
+			continue
+		}
+		// Exact match on the last sample returns that sample's value, matching
+		// NumPy, rather than applying the right override or an interval.
+		if value == xp.get_nth(xp.size() - 1) {
+			result[i] = fp.get_nth(fp.size() - 1)
+			continue
+		}
+		// binary search for the interval
+		mut lo := 0
+		mut hi := xp.size() - 1
+		for hi - lo > 1 {
+			mid := (lo + hi) / 2
+			if value < xp.get_nth(mid) {
+				hi = mid
+			} else {
+				lo = mid
+			}
+		}
+		x0 := xp.get_nth(lo)
+		y0 := fp.get_nth(lo)
+		if value == x0 {
+			result[i] = y0
+			continue
+		}
+		x1 := xp.get_nth(hi)
+		y1 := fp.get_nth(hi)
+		// Equal bracketing samples return y0 instead of forming (inf-inf)/(x1-x0).
+		if y0 == y1 {
+			result[i] = y0
+			continue
+		}
+		if x1 - x0 == 0 {
+			result[i] = y0
+		} else {
+			slope := (y1 - y0) / (x1 - x0)
+			result[i] = y0 + (value - x0) * slope
+		}
+	}
+	return from_array[f64](result, x.shape)
+}
+
+// convolve computes the one-dimensional convolution of two tensors, matching
+// NumPy's `numpy.convolve`. The `mode` argument selects `full`, `same`, or
+// `valid` output, following NumPy semantics.
+pub fn convolve(a &Tensor[f64], v &Tensor[f64], mode string) !&Tensor[f64] {
+	if a.rank() != 1 || v.rank() != 1 {
+		return error('convolve: inputs must be one-dimensional')
+	}
+	if mode != 'full' && mode != 'same' && mode != 'valid' {
+		return error("convolve: mode must be 'full', 'same', or 'valid'")
+	}
+	aa, vv := if a.size() < v.size() { v, a } else { a, v }
+	la := aa.size()
+	lv := vv.size()
+	// full convolution length
+	full_len := la + lv - 1
+	mut full_result := []f64{len: full_len}
+	for n in 0 .. full_len {
+		mut acc := 0.0
+		// k such that 0 <= k < la and 0 <= n-k < lv  => k in [n-lv+1, n]
+		mut k_start := n - lv + 1
+		if k_start < 0 {
+			k_start = 0
+		}
+		mut k_end := n
+		if k_end >= la {
+			k_end = la - 1
+		}
+		for k := k_start; k <= k_end; k++ {
+			acc += aa.get_nth(k) * vv.get_nth(n - k)
+		}
+		full_result[n] = acc
+	}
+	if mode == 'full' {
+		return from_array[f64](full_result, [full_len])
+	}
+	if mode == 'valid' {
+		out_len := la - lv + 1
+		if out_len <= 0 {
+			return from_array[f64]([]f64{}, [0])
+		}
+		start := lv - 1
+		mut valid := []f64{len: out_len}
+		for i in 0 .. out_len {
+			valid[i] = full_result[start + i]
+		}
+		return from_array[f64](valid, [out_len])
+	}
+	// same: center, length = max(la, lv)
+	out_len := if la >= lv { la } else { lv }
+	mut same := []f64{len: out_len}
+	// offset to center
+	offset := (lv - 1) / 2
+	for i in 0 .. out_len {
+		idx := i + offset
+		if idx >= 0 && idx < full_len {
+			same[i] = full_result[idx]
+		} else {
+			same[i] = 0.0
+		}
+	}
+	return from_array[f64](same, [out_len])
+}
+
+// unwrap removes discontinuities from a phase tensor by adding multiples of
+// `period` (default 2*pi) so that consecutive differences stay within
+// `discont` (default pi), matching NumPy's `numpy.unwrap`. The unwrap is
+// performed along `axis` (default -1).
+pub fn unwrap(p &Tensor[f64], discont ?f64, period ?f64, axis ?int) !&Tensor[f64] {
+	mut d := math.pi
+	if v := discont {
+		d = v
+	}
+	mut per := 2.0 * math.pi
+	if v := period {
+		per = v
+	}
+	mut ax := -1
+	if v := axis {
+		ax = v
+	}
+	rank := p.rank()
+	if rank == 0 {
+		return from_array[f64](p.to_array(), p.shape)
+	}
+	ax = if ax < 0 { ax + rank } else { ax }
+	if ax < 0 || ax >= rank {
+		return error('unwrap: axis out of bounds')
+	}
+	// Move axis to last if needed.
+	mut perm := []int{}
+	mut need_permute := ax != rank - 1
+	if need_permute {
+		for i in 0 .. rank {
+			if i != ax {
+				perm << i
+			}
+		}
+		perm << ax
+	}
+	work := if need_permute { p.transpose(perm)! } else { p }
+	result := unwrap_last_axis(work, d, per)!
+	if need_permute {
+		// inverse permutation
+		mut inv := []int{len: rank}
+		for i in 0 .. rank {
+			inv[perm[i]] = i
+		}
+		return result.transpose(inv)!
+	}
+	return result
+}
+
+fn unwrap_last_axis(p &Tensor[f64], discont f64, period f64) !&Tensor[f64] {
+	shape := p.shape.clone()
+	rank := shape.len
+	axis_len := shape[rank - 1]
+	if axis_len <= 1 {
+		return from_array[f64](p.to_array(), shape)
+	}
+	mut prefix := 1
+	for i in 0 .. rank - 1 {
+		prefix *= shape[i]
+	}
+	if prefix == 0 {
+		prefix = 1
+	}
+	orig := p.to_array()
+	mut data := orig.clone()
+	for line in 0 .. prefix {
+		base := line * axis_len
+		mut dd := []f64{len: axis_len - 1}
+		for i in 0 .. axis_len - 1 {
+			dd[i] = orig[base + i + 1] - orig[base + i]
+		}
+		mut ph := []f64{len: axis_len - 1}
+		for i in 0 .. axis_len - 1 {
+			d := dd[i]
+			mut ddmod := math.mod(d + discont, period) - discont
+			if ddmod == -discont && d > 0 {
+				ddmod = discont
+			}
+			ph[i] = ddmod - d
+			if math.abs(d) < discont {
+				ph[i] = 0
+			}
+		}
+		mut cum := 0.0
+		for i in 0 .. axis_len - 1 {
+			cum += ph[i]
+			data[base + i + 1] = orig[base + i + 1] + cum
+		}
+	}
+	return from_array[f64](data, shape)
+}
+
+// correlate computes the one-dimensional cross-correlation of two tensors,
+// matching NumPy's `numpy.correlate`. It is equivalent to convolving the first
+// input with the reversed second input.
+pub fn correlate(a &Tensor[f64], v &Tensor[f64], mode string) !&Tensor[f64] {
+	if a.rank() != 1 || v.rank() != 1 {
+		return error('correlate: inputs must be one-dimensional')
+	}
+	la := a.size()
+	lv := v.size()
+	if la == 0 || lv == 0 {
+		return error('correlate: operands must not be empty')
+	}
+	if mode != 'full' && mode != 'same' && mode != 'valid' {
+		return error("correlate: mode must be 'full', 'same', or 'valid'")
+	}
+
+	// NumPy's 'valid' window spans every fully overlapping lag, while 'same'
+	// is centred on the full correlation with length max(la, lv).
+	mut first_lag := 0
+	mut out_len := la + lv - 1
+	if mode == 'valid' {
+		first_lag = if la < lv { la - 1 } else { lv - 1 }
+		out_len = if la < lv { lv - la + 1 } else { la - lv + 1 }
+	} else if mode == 'same' {
+		out_len = if la < lv { lv } else { la }
+		first_lag = if la < lv { la / 2 } else { (lv - 1) / 2 }
+	}
+
+	a_values := a.flatten()!.to_array()
+	v_values := v.flatten()!.to_array()
+	mut rv := []f64{len: lv}
+	for i, value in v_values {
+		rv[lv - 1 - i] = value
+	}
+
+	mut result := []f64{len: out_len}
+	for j in 0 .. out_len {
+		lag := first_lag + j
+		k_start := if lag - lv + 1 > 0 { lag - lv + 1 } else { 0 }
+		k_end := if lag < la - 1 { lag } else { la - 1 }
+		mut acc := 0.0
+		for k := k_start; k <= k_end; k++ {
+			acc += a_values[k] * rv[lag - k]
+		}
+		result[j] = acc
+	}
+	return from_array[f64](result, [out_len])
+}
+
+// isposinf reports which elements are positive infinity, matching NumPy's
+// `numpy.isposinf`.
+pub fn isposinf[T](t &Tensor[T]) !&Tensor[bool] {
+	return map_inf_sign[T](t, true)
+}
+
+// isneginf reports which elements are negative infinity, matching NumPy's
+// `numpy.isneginf`.
+pub fn isneginf[T](t &Tensor[T]) !&Tensor[bool] {
+	return map_inf_sign[T](t, false)
+}
+
+fn map_inf_sign[T](t &Tensor[T], positive bool) !&Tensor[bool] {
+	mut result := []bool{len: t.size}
+	for i in 0 .. t.size {
+		value := f64(t.get_nth(i))
+		if math.is_inf(value, 0) {
+			result[i] = if positive { value > 0 } else { value < 0 }
+		}
+	}
+	return from_array[bool](result, t.shape)
+}
+
+// cumulative_trapezoid returns the cumulative trapezoidal integral of `y`
+// along its last axis, with a leading zero so the result has the same shape as
+// the input. This matches NumPy's `numpy.cumulative_trapezoid` with
+// `initial=0` and uniform spacing `dx`.
+pub fn cumulative_trapezoid(y &Tensor[f64], dx ?f64) !&Tensor[f64] {
+	mut spacing := 1.0
+	if v := dx {
+		spacing = v
+	}
+	flat := y.flatten()!.to_array()
+	mut result := []f64{len: flat.len}
+	if flat.len == 0 {
+		return from_array[f64](result, y.shape)
+	}
+	result[0] = 0.0
+	for i in 1 .. flat.len {
+		result[i] = result[i - 1] + (flat[i] + flat[i - 1]) * 0.5 * spacing
+	}
+	return from_array[f64](result, y.shape)
+}
+
+// rint rounds each element to the nearest integer, using ties-to-even,
+// matching NumPy's `numpy.rint`. The result keeps the input dtype.
+pub fn rint[T](t &Tensor[T]) &Tensor[T] {
+	return t.round_to_even()
+}
+
+// fix rounds each element toward zero to the nearest integer, matching
+// NumPy's `numpy.fix`. The result keeps the input dtype.
+pub fn fix[T](t &Tensor[T]) &Tensor[T] {
+	return t.trunc()
+}
+
+// spacing returns the distance from each value to the next representable
+// floating-point value, matching NumPy's `numpy.spacing` for f64 tensors.
+pub fn spacing(t &Tensor[f64]) !&Tensor[f64] {
+	mut result := []f64{len: t.size}
+	for i in 0 .. t.size {
+		value := t.get_nth(i)
+		result[i] = if value < 0.0 {
+			value - math.nextafter(value, math.inf(-1))
+		} else {
+			math.nextafter(value, math.inf(1)) - value
+		}
+	}
+	return from_array[f64](result, t.shape)
+}

@@ -1,5 +1,7 @@
 module vtl
 
+import math
+
 // apply applies a function to each element of a given Tensor
 pub fn (mut t Tensor[T]) apply[T](f fn (x T, i []int) T) {
 	mut iter := t.iterator()
@@ -439,4 +441,109 @@ pub fn (t &Tensor[T]) slice_hilo[T](idx1 []int, idx2 []int) !&Tensor[T] {
 	}
 	ret.ensure_memory()
 	return ret
+}
+
+// hamming returns the Hamming window of length `m`, matching NumPy's
+// `numpy.hamming`.
+pub fn hamming(m int) !&Tensor[f64] {
+	return symmetric_window(m, fn (i int, n int) f64 {
+		return 0.54 - 0.46 * math.cos(2.0 * math.pi * f64(i) / f64(n - 1))
+	})
+}
+
+// hanning returns the Hanning (Hann) window of length `m`, matching NumPy's
+// `numpy.hanning`.
+pub fn hanning(m int) !&Tensor[f64] {
+	return symmetric_window(m, fn (i int, n int) f64 {
+		return 0.5 - 0.5 * math.cos(2.0 * math.pi * f64(i) / f64(n - 1))
+	})
+}
+
+// bartlett returns the Bartlett (triangular) window of length `m`, matching
+// NumPy's `numpy.bartlett`.
+pub fn bartlett(m int) !&Tensor[f64] {
+	return symmetric_window(m, fn (i int, n int) f64 {
+		return 1.0 - math.abs(2.0 * f64(i) / f64(n - 1) - 1.0)
+	})
+}
+
+// blackman returns the Blackman window of length `m`, matching NumPy's
+// `numpy.blackman`.
+pub fn blackman(m int) !&Tensor[f64] {
+	return symmetric_window(m, fn (i int, n int) f64 {
+		return 0.42 - 0.5 * math.cos(2.0 * math.pi * f64(i) / f64(n - 1)) + 0.08 * math.cos(4.0 * math.pi * f64(i) / f64(n - 1))
+	})
+}
+
+fn symmetric_window(m int, generator fn (int, int) f64) !&Tensor[f64] {
+	if m <= 0 {
+		return from_array[f64]([]f64{}, [0])
+	}
+	if m == 1 {
+		return from_array[f64]([1.0], [1])
+	}
+	mut values := []f64{len: m}
+	for i in 0 .. m {
+		values[i] = generator(i, m)
+	}
+	return from_array[f64](values, [m])
+}
+
+// kaiser returns the Kaiser window of length `m` with shape parameter `beta`,
+// matching NumPy's `numpy.kaiser`.
+pub fn kaiser(m int, beta f64) !&Tensor[f64] {
+	if m <= 0 {
+		return from_array[f64]([]f64{}, [0])
+	}
+	if m == 1 {
+		return from_array[f64]([1.0], [1])
+	}
+	mut values := []f64{len: m}
+	denominator := bessel_i0(beta)
+	for i in 0 .. m {
+		ratio := 2.0 * f64(i) / f64(m - 1) - 1.0
+		values[i] = bessel_i0(beta * math.sqrt(1.0 - ratio * ratio)) / denominator
+	}
+	return from_array[f64](values, [m])
+}
+
+fn bessel_i0(x f64) f64 {
+	mut sum := 1.0
+	mut term := 1.0
+	mut k := 1
+	for k <= 50 {
+		term *= (x / 2.0) * (x / 2.0) / f64(k * k)
+		sum += term
+		k++
+	}
+	return sum
+}
+
+// i0 computes the modified Bessel function of the first kind of order 0 for
+// each element, matching NumPy's `numpy.i0`.
+pub fn i0(t &Tensor[f64]) !&Tensor[f64] {
+	mut result := []f64{len: t.size}
+	for i in 0 .. t.size {
+		result[i] = bessel_i0_value(t.get_nth(i))
+	}
+	return from_array[f64](result, t.shape)
+}
+
+fn bessel_i0_value(x f64) f64 {
+	ax := if x < 0 { -x } else { x }
+	mut sum := 1.0
+	mut term := 1.0
+	mut k := 1
+	for k <= 100000 {
+		term *= (ax / 2.0) * (ax / 2.0) / f64(k * k)
+		if term != term || term == math.inf(1) || term == -math.inf(1) {
+			return math.inf(1)
+		}
+		sum += term
+		if term == 0.0 {
+			break
+		}
+		k++
+	}
+	return sum
 }
