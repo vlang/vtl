@@ -42,6 +42,15 @@ pub fn (t &Tensor[T]) flip[T](axes ...int) !&Tensor[T] {
 	return result
 }
 
+// fliplr returns a copy of `t` with the second axis reversed, matching NumPy's
+// `numpy.fliplr`. It requires a tensor with at least two dimensions.
+pub fn fliplr[T](t &Tensor[T]) !&Tensor[T] {
+	if t.rank() < 2 {
+		return error('fliplr: input must have at least two dimensions')
+	}
+	return t.flip(1)
+}
+
 // roll shifts values along the flattened tensor when axes is omitted. When
 // axes are provided, the same shift is applied independently to each axis.
 // Negative axes and shifts are accepted. The result is always a copy.
@@ -286,4 +295,153 @@ pub fn rot90_axes[T](t &Tensor[T], k int, axes []int) !&Tensor[T] {
 		result.set_nth(linear, t.get(source_index))
 	}
 	return result
+}
+
+// insert returns a new one-dimensional tensor with `values` inserted into a
+// flattened copy of `arr` before position `index`, matching NumPy's
+// `numpy.insert` for a scalar index (axis=None).
+pub fn insert[T](arr &Tensor[T], index int, values &Tensor[T]) !&Tensor[T] {
+	flat := arr.flatten()!.to_array()
+	n := flat.len
+	mut pos := index
+	if pos < 0 {
+		pos += n
+	}
+	if pos < 0 {
+		pos = 0
+	}
+	if pos > n {
+		pos = n
+	}
+	vals := values.flatten()!.to_array()
+	mut out := []T{}
+	out << flat[..pos]
+	out << vals
+	out << flat[pos..]
+	return from_1d[T](out)
+}
+
+// delete returns a new one-dimensional tensor with the elements at `indices`
+// removed from a flattened copy of `arr`, matching NumPy's `numpy.delete` for
+// axis=None.
+pub fn delete[T](arr &Tensor[T], indices []int) !&Tensor[T] {
+	flat := arr.flatten()!.to_array()
+	n := flat.len
+	mut skip := []bool{len: n}
+	for idx in indices {
+		mut pos := idx
+		if pos < 0 {
+			pos += n
+		}
+		if pos >= 0 && pos < n {
+			skip[pos] = true
+		}
+	}
+	mut out := []T{}
+	for i in 0 .. n {
+		if !skip[i] {
+			out << flat[i]
+		}
+	}
+	return from_1d[T](out)
+}
+
+// append returns a new one-dimensional tensor with `values` appended to a
+// flattened copy of `arr`, matching NumPy's `numpy.append` (axis=None).
+pub fn append[T](arr &Tensor[T], values &Tensor[T]) !&Tensor[T] {
+	a := arr.flatten()!.to_array()
+	v := values.flatten()!.to_array()
+	mut out := []T{}
+	out << a
+	out << v
+	return from_1d[T](out)
+}
+
+// flipud returns a copy of `t` with the first axis reversed, matching NumPy's
+// `numpy.flipud`. One-dimensional input is reversed in place of axis 0.
+pub fn flipud[T](t &Tensor[T]) !&Tensor[T] {
+	return t.flip(0)
+}
+
+// atleast_1d ensures a tensor has at least one dimension, matching NumPy's
+// `numpy.atleast_1d`. Scalars are reshaped to [1]; other inputs are unchanged.
+pub fn atleast_1d[T](t &Tensor[T]) !&Tensor[T] {
+	if t.rank() == 0 {
+		return t.reshape([1])
+	}
+	return t
+}
+
+// atleast_2d ensures a tensor has at least two dimensions, matching NumPy's
+// `numpy.atleast_2d`.
+pub fn atleast_2d[T](t &Tensor[T]) !&Tensor[T] {
+	match t.rank() {
+		0 {
+			return t.reshape([1, 1])
+		}
+		1 {
+			if t.is_row_major_contiguous() {
+				return t.reshape([1, t.size])
+			}
+			return t.unsqueeze(axis: 0)
+		}
+		else {
+			return t
+		}
+	}
+}
+
+// atleast_3d ensures a tensor has at least three dimensions, matching NumPy's
+// `numpy.atleast_3d`.
+pub fn atleast_3d[T](t &Tensor[T]) !&Tensor[T] {
+	shape := t.shape
+	match shape.len {
+		0 {
+			if t.is_row_major_contiguous() {
+				return t.reshape([1, 1, 1])
+			}
+			mut r := t.unsqueeze(axis: 0)!
+			r = r.unsqueeze(axis: 0)!
+			return r.unsqueeze(axis: 0)
+		}
+		1 {
+			if t.is_row_major_contiguous() {
+				return t.reshape([1, shape[0], 1])
+			}
+			mut r := t.unsqueeze(axis: 0)!
+			return r.unsqueeze(axis: 2)
+		}
+		2 {
+			if t.is_row_major_contiguous() {
+				return t.reshape([shape[0], shape[1], 1])
+			}
+			return t.unsqueeze(axis: 2)
+		}
+		else {
+			return t
+		}
+	}
+}
+
+// ascontiguousarray returns a row-major contiguous copy of `t`, matching
+// NumPy's `numpy.ascontiguousarray`. Non-contiguous views are materialized with
+// the same logical values.
+pub fn ascontiguousarray[T](t &Tensor[T]) &Tensor[T] {
+	return t.copy(.row_major)
+}
+
+// asfortranarray returns a column-major contiguous copy of `t`, matching
+// NumPy's `numpy.asfortranarray`.
+pub fn asfortranarray[T](t &Tensor[T]) &Tensor[T] {
+	return t.copy(.col_major)
+}
+
+// matrix_transpose transposes the last two axes of a tensor, matching NumPy's
+// `numpy.matrix_transpose`. Inputs must have at least two dimensions.
+pub fn matrix_transpose[T](t &Tensor[T]) !&Tensor[T] {
+	rank := t.rank()
+	if rank < 2 {
+		return error('matrix_transpose: input must have at least two dimensions')
+	}
+	return t.swapaxes(rank - 2, rank - 1)
 }

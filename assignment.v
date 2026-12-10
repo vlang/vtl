@@ -303,3 +303,69 @@ fn validate_axis_update_shapes[T](target_shape []int, indices &Tensor[int], valu
 	}
 	return axis_index
 }
+
+// copyto copies values from `src` into `dst`, broadcasting `src` to the shape
+// of `dst`. When a boolean `where` mask is supplied, only masked positions are
+// written. This matches NumPy's `numpy.copyto` for same-dtype tensors.
+pub fn copyto[T](mut dst &Tensor[T], src &Tensor[T], where ?&Tensor[bool]) ! {
+	// Normalize excess leading singleton source dimensions, matching NumPy:
+	// a source shaped [1, 3] may broadcast to a destination shaped [3].
+	mut shape := src.shape.clone()
+	mut strides := src.strides.clone()
+	for shape.len > dst.shape.len && shape.len > 0 && shape[0] == 1 {
+		shape.delete(0)
+		strides.delete(0)
+	}
+	src_view := &Tensor[T]{
+		data:    src.data
+		shape:   shape
+		size:    src.size
+		strides: strides
+	}
+	broadcast := src_view.broadcast_to(dst.shape)!
+	// Snapshot the source when it shares storage with the destination, so
+	// in-place writes do not corrupt not-yet-read values.
+	mut source := broadcast
+	if tensor_shares_storage[T, T](dst, src) {
+		source = broadcast.clone()
+	}
+	if mask := where {
+		bmask := mask.broadcast_to(dst.shape)!
+		for i in 0 .. dst.size {
+			if bmask.get_nth(i) {
+				dst.set_nth(i, source.get_nth(i))
+			}
+		}
+		return
+	}
+	for i in 0 .. dst.size {
+		dst.set_nth(i, source.get_nth(i))
+	}
+}
+
+// place changes elements of `arr` where `mask` is true to values from
+// `values`, cycling through the values in row-major order, matching NumPy's
+// `numpy.place`. The mask is applied to the flattened array.
+pub fn place[T](mut arr &Tensor[T], mask &Tensor[bool], values &Tensor[T]) ! {
+	if mask.size != arr.size {
+		return error('place: mask must have the same size as arr')
+	}
+	mut values_flat := values.flatten()!.to_array()
+	mut mask_flat := mask.flatten()!.to_array()
+	mut selected := 0
+	for flag in mask_flat {
+		if flag {
+			selected++
+		}
+	}
+	if selected > 0 && values_flat.len == 0 {
+		return error('place: values must not be empty when the mask selects elements')
+	}
+	mut value_index := 0
+	for i in 0 .. arr.size {
+		if mask_flat[i] {
+			arr.set_nth(i, values_flat[value_index % values_flat.len])
+			value_index++
+		}
+	}
+}
