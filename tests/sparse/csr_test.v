@@ -105,7 +105,7 @@ fn test_csr_from_dense_supports_complex_values() ! {
 	dense := vtl.from_array([
 		vcomplex.Complex{ re: 1, im: 2 }
 		vcomplex.Complex{}
-		vcomplex.Complex{ re: -3, im: 4 },
+		vcomplex.Complex{ re: -3, im: 4 }
 	], [3])!
 	csr := sparse.csr_from_dense(dense.reshape([1, 3])!)!
 	assert csr.nnz() == 2

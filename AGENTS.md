@@ -8,9 +8,9 @@ working on `vlang-science/vtl`. Read it alongside [`docs/ARCHITECTURE.md`](docs/
 
 ## 1. Purpose & Ecosystem Boundary (`vsl` vs `vtl`)
 
-`vtl` (`v.mod`: `name: 'vtl'`, `version: '0.2.0-beta.4'`) is the pure-V tensor, autograd,
+`vtl` (`v.mod`: `name: 'vtl'`, `version: '0.2.0-beta.5'`) is the pure-V tensor, autograd,
 neural-network, linear-algebra wrapper, quantization, sparse, and dataset library built on
-[`vlang-science/vsl`](https://github.com/vlang-science/vsl) (`dependencies: ['vsl@v0.2.0-beta.4']`).
+[`vlang-science/vsl`](https://github.com/vlang-science/vsl) (`dependencies: ['vsl@v0.2.0-beta.5']`).
 
 - **`vsl` (Foundation Layer, `dependencies: []`)** owns BLAS/LAPACK (`blas/`, `lapack/`),
   scalar/matrix linear algebra (`la/`), special functions (`fun/`), ODEs, quadrature, roots,
@@ -160,10 +160,9 @@ archive/checkpoint entry paths against path traversal (`..` and absolute paths).
 
 ---
 
-> Dependency note: `v0.2.0-beta.4` aligns `v.mod` with `vsl@v0.2.0-beta.4`, which includes the
-> vectorized array kernels from VSL `59ffeb00` (used by `elementwise_fast.v`) and the AVX2
-> contiguous reductions from VSL `f82e0e78` (used by `stats/reduce_fast.v` and `reduction_fast.v`;
-> see `docs/PAIRED_RELEASES.md`).
+> Dependency note: `v0.2.0-beta.5` aligns `v.mod` with `vsl@v0.2.0-beta.5` and V `0.5.3`
+> (`60dc762`), including VSL's `math.fma` polynomial helpers and vectorized `vsl.float` kernels
+> (see `docs/PAIRED_RELEASES.md`).
 
 ## 5. Mandatory Local Verification & Resource Caps
 

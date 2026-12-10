@@ -126,7 +126,7 @@ pub fn validate[T](t &CsrTensor[T]) ! {
 		}
 	}
 	for row in 0 .. t.shape[0] {
-		previous := -1
+		mut previous := -1
 		for k in t.row_ptr[row] .. t.row_ptr[row + 1] {
 			column := t.col_idx[k]
 			if column < 0 || column >= t.shape[1] {

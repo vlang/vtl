@@ -25,15 +25,23 @@ pub fn array[T](tensor &vtl.Tensor[T]) NpyArray {
 	}
 }
 
-// write stores one or more same-element-type tensors in a NumPy .npz archive.
-// The archive member name is the map key with a .npy suffix appended when it
-// is not already present.
+// write stores one or more same-element-type tensors in a NumPy .npz archive
+// (uncompressed, matching `numpy.savez`). The archive member name is the map
+// key with a .npy suffix appended when it is not already present.
 pub fn write[T](path string, arrays map[string]&vtl.Tensor[T]) ! {
+	write_with_level[T](path, arrays, .no_compression)!
+}
+
+// write_compressed stores one or more same-element-type tensors in a compressed
+// NumPy .npz archive (matching `numpy.savez_compressed`) using V 0.5.3+ deflate
+// compression.
+pub fn write_compressed[T](path string, arrays map[string]&vtl.Tensor[T]) ! {
+	write_with_level[T](path, arrays, .default_compression)!
+}
+
+fn write_with_level[T](path string, arrays map[string]&vtl.Tensor[T], level szip.CompressionLevel) ! {
 	names := sorted_member_names(arrays.keys())!
-	// Stored (uncompressed) members, as numpy.savez writes by default. V 0.5.2's
-	// compress.deflate crashes on the exact .npy payload of small float arrays
-	// ("invalid memory access" in deflate_compress_fixed); see the upstream report.
-	mut archive := szip.open(path, .no_compression, .write)!
+	mut archive := szip.open(path, level, .write)!
 	defer {
 		archive.close()
 	}
@@ -47,10 +55,20 @@ pub fn write[T](path string, arrays map[string]&vtl.Tensor[T]) ! {
 }
 
 // write_arrays stores encoded .npy arrays of different element types in one
-// NumPy .npz archive. Build each value with array[T](tensor).
+// NumPy .npz archive (uncompressed). Build each value with array[T](tensor).
 pub fn write_arrays(path string, arrays map[string]NpyArray) ! {
+	write_arrays_with_level(path, arrays, .no_compression)!
+}
+
+// write_arrays_compressed stores encoded .npy arrays of different element types
+// in one compressed NumPy .npz archive (matching `numpy.savez_compressed`).
+pub fn write_arrays_compressed(path string, arrays map[string]NpyArray) ! {
+	write_arrays_with_level(path, arrays, .default_compression)!
+}
+
+fn write_arrays_with_level(path string, arrays map[string]NpyArray, level szip.CompressionLevel) ! {
 	names := sorted_member_names(arrays.keys())!
-	mut archive := szip.open(path, .no_compression, .write)!
+	mut archive := szip.open(path, level, .write)!
 	defer {
 		archive.close()
 	}
@@ -63,12 +81,13 @@ pub fn write_arrays(path string, arrays map[string]NpyArray) ! {
 	}
 }
 
-// read loads one named tensor from a NumPy .npz archive. It reads the member
-// bytes directly and never extracts archive paths to the filesystem.
+// read loads one named tensor from a NumPy .npz archive (including ZIP64 and
+// `numpy.savez_compressed` archives). It uses `szip.open_with_limits` to guard
+// against zip bombs and never extracts archive paths to the filesystem.
 pub fn read[T](path string, name string) !&vtl.Tensor[T] {
 	validate_member_name(name)!
 	member_name := if name.ends_with('.npy') { name } else { '${name}.npy' }
-	mut archive := szip.open(path, .default_compression, .read_only)!
+	mut archive := szip.open_with_limits(path, .default_compression, .read_only, szip.Limits{})!
 	defer {
 		archive.close()
 	}
@@ -122,7 +141,7 @@ fn sorted_member_names(keys []string) ![]string {
 // members lists the names of .npy arrays in a NumPy .npz archive without the
 // filename suffix. Non-NPY ZIP entries are ignored.
 pub fn members(path string) ![]string {
-	mut archive := szip.open(path, .default_compression, .read_only)!
+	mut archive := szip.open_with_limits(path, .default_compression, .read_only, szip.Limits{})!
 	defer {
 		archive.close()
 	}

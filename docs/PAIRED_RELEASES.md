@@ -20,6 +20,14 @@ Pull-request and main-branch development CI remains unchanged and continues to
 test against VSL main; the paired gate is only for candidate tags or explicit
 dispatch.
 
+## Paired `v0.2.0-beta.5` (V `0.5.3` alignment)
+
+`v0.2.0-beta.5` upgrades both VTL and VSL to V `0.5.3` (`60dc762`), unlocking
+ZIP64 and bounded `compress.szip` reading plus compressed `.npz` writing in
+`vtl.npz`, optimizing `vtl.polyval` and `vsl.poly`, and adopting `math.fma` in
+`vsl.poly.eval_fma`. Pinning `vsl@v0.2.0-beta.5` in `v.mod` ensures users get
+matching V `0.5.3` VSL kernels out of the box.
+
 ## Paired `v0.2.0-beta.4` kernel alignment
 
 `v0.2.0-beta.4` aligns VTL with the vectorized array kernels added in VSL
