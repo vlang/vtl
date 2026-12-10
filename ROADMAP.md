@@ -1,6 +1,6 @@
 # VTL Roadmap
 
-> **How to contribute to this roadmap:** Pick an open scoped issue below—or open a new feature issue using the [Feature Request template](.github/ISSUE_TEMPLATE/feature-request.yml)—and align on scope and module placement with maintainers **before writing code or opening a PR**. Active planning across `vlang-science/vsl` and `vlang-science/vtl` is tracked on **[GitHub Project #1 (Vlang ML Roadmap)](https://github.com/orgs/vlang-science/projects/1)**. See [`AGENTS.md`](AGENTS.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), and [`CONTRIBUTING.md`](CONTRIBUTING.md).
+> **How to contribute to this roadmap:** Pick an open scoped issue below—or open a new feature issue using the [Feature Request template](.github/ISSUE_TEMPLATE/feature-request.yml)—and align on scope and module placement with maintainers **before writing code or opening a PR**. Newly opened PRs without an issue link (`Closes #n` / `Refs #n`) are automatically closed (exempting bots). Active planning across `vlang-science/vsl` and `vlang-science/vtl` is tracked on **[GitHub Project #1 (Vlang ML Roadmap)](https://github.com/orgs/vlang-science/projects/1)**, **[Project #2 (VSL Scientific Computing & Numerics)](https://github.com/orgs/vlang-science/projects/2)**, and **[Project #3 (VTL Core, NumPy Parity & Tooling)](https://github.com/orgs/vlang-science/projects/3)**. See [`AGENTS.md`](AGENTS.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), and [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 **Repository:** [vlang-science/vtl](https://github.com/vlang-science/vtl) · **VSL Backend:**
 [vlang-science/vsl](https://github.com/vlang-science/vsl) · **ML Status Notes:**
@@ -12,6 +12,16 @@
 
 ## Recently Shipped Milestones
 
+- **Paired `v0.2.0-beta.4` Release (#1021, 2026-12-09):** Published lockstep with
+  `vlang-science/vsl` `v0.2.0-beta.4` (`vsl@v0.2.0-beta.4`), aligning vectorized VSL `float`
+  unitary kernels and AVX2 contiguous reductions.
+- **NumPy & Array API Parity Wave (#1024–#1027):** Integrated 64 community PRs adding math,
+  signal/window, and complex helpers (#1024); manipulation, indexing, broadcast, and sort helpers
+  (#1025); creation, diagonal, triangular, set, and diff helpers (#1026); and polynomials, einsum
+  products, stats, dtype inspection, bitwise helpers, and `docs/NUMPY_PARITY.md` updates (#1027).
+- **Unified Portal & Governance (#1019, #1023):** Migrated public documentation and API reference
+  to [`vlang-science.github.io/vtl/`](https://vlang-science.github.io/vtl/), adopted the
+  transparent vector brand logo, and enabled fork-safe auto-close for newly opened unlinked PRs.
 - **Public Documentation Zero Debt (`142d6856`):** Achieved `missing_public_docs=0` across all
   public VTL declarations via `tools/audit_public_docs.py`.
 - **Tensor Core, Shape & Sparse Foundations:**
@@ -48,16 +58,16 @@
 
 ## Active Priority Tracks
 
-1. **Lockstep Release `v0.2.0-beta.3`:** Coordinate `v.mod` manifest bump, paired validation via
-   `tools/check_paired_release.py` against `vsl@v0.2.0-beta.3`, and full scoped test
-   verification (`docs/PAIRED_RELEASES.md`).
-2. **Unified NumPy & PyTorch Benchmark Matrix (`#729`, `#771`):** Reproducible `-prod` CPU/GPU
+1. **Unified NumPy & PyTorch Benchmark Matrix (`#729`, `#771`):** Reproducible `-prod` CPU/GPU
    benchmark comparisons across NumPy and PyTorch with automated PR regression checks.
-3. **GPU Optimization, OpenCL & Execution Planning (`#758`, `#750`, `#740`, `#741`):** Resident
+2. **GPU Optimization, OpenCL & Execution Planning (`#758`, `#750`, `#740`, `#741`):** Resident
    CUDA optimizer state across steps, OpenCL/VCL tensor compute and NN dispatch, graph
    capture/fusion, and tensor memory planning.
-4. **Maintainer DX & PR Governance:** Issue-first workflow, `AGENTS.md`, `docs/ARCHITECTURE.md`,
-   fork-safe Danger.js enforcement, and Vlang ML Roadmap (Project #1) synchronization.
+3. **PyTorch Autograd, NN & Data Parity (`#733`, `#734`, `#736`, `#738`, `#742`, `#784`):**
+   Higher-order autograd, functional transforms, stacked recurrent layers, optimizer schedulers,
+   worker prefetching, and distributed/mixed-precision primitives.
+4. **Maintainer DX & Paired Releases:** Keep `vtl` and `vsl` lockstep-validated via
+   `tools/check_paired_release.py` and synced across `vlang-science` Projects `#1`–`#3`.
 
 ---
 
@@ -90,7 +100,6 @@ approval.
 | [#734](https://github.com/vlang-science/vtl/issues/734) | Add stacked recurrent APIs (bidirectional LSTM landed in [#916](https://github.com/vlang-science/vtl/pull/916)) | `nn/layers/`, `nn/gates/layers/` |
 | [#736](https://github.com/vlang-science/vtl/issues/736) | Integrate schedulers and complete optimizer parity | `nn/optimizers/` |
 | [#742](https://github.com/vlang-science/vtl/issues/742) | Add distributed training and mixed-precision primitives | `amp/` |
-| [#792](https://github.com/vlang-science/vtl/issues/792) | Add INT8 tensor and inference support | `quantization/` |
 
 ### Data, Interop, Checkpoints & Sparse
 | Issue | Scope | Canonical Target |
@@ -121,15 +130,11 @@ approval.
 
 ## Project Board Synchronization
 
-All open and closed roadmap items across `vlang-science/vsl` and `vlang-science/vtl` are tracked
-on **[GitHub Project #1](https://github.com/orgs/vlang-science/projects/1)**. Maintainers synchronize
-open/closed issue states with:
+All open and closed roadmap items across `vlang-science/vsl` and `vlang-science/vtl` are tracked across the organization GitHub Projects:
 
-```bash
-./.github/scripts/sync-ml-project-8.sh
-```
-
-Requires `gh` CLI authentication with `read:project` and `project` scopes.
+- **[Project #1 — Vlang ML Roadmap](https://github.com/orgs/vlang-science/projects/1)**
+- **[Project #2 — VSL Scientific Computing & Numerics](https://github.com/orgs/vlang-science/projects/2)**
+- **[Project #3 — VTL Core, NumPy Parity & Tooling](https://github.com/orgs/vlang-science/projects/3)**
 
 ---
 
