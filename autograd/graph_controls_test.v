@@ -105,3 +105,30 @@ fn test_no_grad_helper_disables_tracking() ! {
 	assert !c.no_grad
 	assert c.len() == 0
 }
+
+fn test_backprop_retain_keeps_graph_for_reuse() ! {
+	c := ctx[f64]()
+	input := c.variable(vtl.from_array([f64(2), 3], [2])!, requires_grad: true)
+	output := input.multiply(input)!
+	mut loss := output.sum()!
+	loss.backprop_retain()!
+	assert input.grad.to_array() == [f64(4), 6]
+	assert c.len() > 0, 'retained graph must stay in the context'
+
+	loss.backprop_retain()!
+	// Retained passes accumulate like repeated backprop without zeroing.
+	assert input.grad.to_array() == [f64(8), 12]
+}
+
+fn test_backprop_retain_rejects_unlinked_variable() ! {
+	c := ctx[f64]()
+	input := c.variable(vtl.from_array([f64(2)], [1])!, requires_grad: true)
+	_ = input.multiply(input)!
+	unlinked := c.variable(vtl.from_array([f64(1)], [1])!, requires_grad: true)
+	mut target := unlinked
+	target.backprop_retain() or {
+		assert err.msg().contains('not in the context graph')
+		return
+	}
+	assert false, 'unlinked variable should be rejected'
+}

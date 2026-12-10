@@ -53,7 +53,12 @@ systemd-run --user --scope --quiet --property=MemoryMax=768M --property=MemorySw
 `backprop()` seeds the output gradient with ones and accumulates gradients in
 its ancestors. It consumes the recorded graph, so run a fresh forward pass for
 each subsequent backward pass. Set `requires_grad: false` when creating a
-variable that should not receive gradients. See the
+variable that should not receive gradients.
+
+`backprop_retain()` runs the same backward pass without consuming the graph.
+Intermediate gradients are reset in place at the start of each pass and leaf
+gradients accumulate, so a retained graph can be differentiated repeatedly with
+PyTorch-style `.grad` accumulation. See the
 [autograd tutorial](../docs/TUTORIAL_AUTOGRAD.md) and
 [backprop example](../examples/autograd_backprop/README.md).
 The module direction and planned work are summarized in the

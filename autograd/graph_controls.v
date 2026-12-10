@@ -19,6 +19,48 @@ pub fn (mut ctx Context[T]) clear_graph() {
 	ctx.nodes = []&Node[T]{}
 }
 
+fn fill_gradient[T](mut gradient &vtl.Tensor[T], value T) {
+	if gradient.is_row_major_contiguous() && gradient.data.data.len == gradient.size {
+		for index in 0 .. gradient.size {
+			gradient.data.data[index] = value
+		}
+	}
+}
+
+// backprop_retain backpropagates from v without consuming the graph, so the
+// same forward pass can be differentiated again. Intermediate gradients are
+// reset in place before each pass (keeping tensor aliasing intact), while leaf
+// gradients accumulate like PyTorch's .grad.
+pub fn (mut v Variable[T]) backprop_retain() ! {
+	mut target := -1
+	for index := v.context.nodes.len - 1; index >= 0; index-- {
+		if v.context.nodes[index].payload.variable == v {
+			target = index
+			break
+		}
+	}
+	if target < 0 {
+		return error('backprop_retain: output variable is not in the context graph')
+	}
+	for index := target; index >= 0; index-- {
+		mut output := v.context.nodes[index].payload.variable
+		fill_gradient[T](mut output.grad, vtl.cast[T](0))
+	}
+	fill_gradient[T](mut v.grad, vtl.cast[T](1))
+	for index := target; index >= 0; index-- {
+		node := v.context.nodes[index]
+		diff_ptrs := node.backward(node.gate, voidptr(node.payload))!
+		for i, diff_ptr in diff_ptrs {
+			diff := unsafe { &vtl.Tensor[T](diff_ptr) }
+			mut parent := node.parents[i]
+			if parent.requires_grad {
+				parent.grad = accumulate_gradient[T](parent.grad, diff)!
+				parent.grad_buffer_fresh = false
+			}
+		}
+	}
+}
+
 // with_grad runs `f` with a temporary gradient-tracking setting and restores
 // the previous value even when `f` fails.
 pub fn with_grad[T, R](mut ctx Context[T], enabled bool, f fn () !R) !R {
