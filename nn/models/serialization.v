@@ -1009,17 +1009,18 @@ fn validate_registered_module_state_keys[T](layer types.Layer[T], serialized Ser
 
 fn restore_registered_module_state[T](layer types.Layer[T], serialized SerializedLayer) ! {
 	for parameter in layer.registered_parameters() {
-		target := parameter.value.value
+		mut target := parameter.value.value
 		tensor_data := decode_tensor[T](serialized.module_parameters[parameter.name], target.shape)!
-		copy_checkpoint_tensor_data[T](tensor_data, target)
+		copy_checkpoint_tensor_data[T](tensor_data, mut target)
 	}
 	for buffer in layer.registered_buffers() {
 		tensor_data := decode_tensor[T](serialized.module_buffers[buffer.name], buffer.value.shape)!
-		copy_checkpoint_tensor_data[T](tensor_data, buffer.value)
+		mut buffer_value := buffer.value
+		copy_checkpoint_tensor_data[T](tensor_data, mut buffer_value)
 	}
 }
 
-fn copy_checkpoint_tensor_data[T](source &vtl.Tensor[T], target &vtl.Tensor[T]) {
+fn copy_checkpoint_tensor_data[T](source &vtl.Tensor[T], mut target &vtl.Tensor[T]) {
 	if source.memory == target.memory {
 		for i in 0 .. source.size() {
 			target.data.data[i] = source.data.data[i]
