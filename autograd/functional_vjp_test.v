@@ -238,3 +238,36 @@ fn test_value_and_grad_rejects_external_context_output() ! {
 	}
 	assert false, 'external context output should be rejected by value_and_grad'
 }
+
+fn test_vjp_rejects_external_leaf_variable_empty_context() ! {
+	external_ctx := ctx[f64]()
+	external_leaf := external_ctx.variable(vtl.from_array([f64(2.0), 3.0], [2])!,
+		requires_grad: true
+	)
+	c := ctx[f64]()
+	input := c.variable(vtl.from_array([f64(1.0), 2.0], [2])!, requires_grad: false)
+	cotangent := vtl.from_array([f64(1.0), 1.0], [2])!
+	vjp[f64](fn [external_leaf] (_ &Variable[f64]) !&Variable[f64] {
+		return external_leaf
+	}, input, cotangent) or {
+		assert err.msg().contains('external autograd context')
+		return
+	}
+	assert false, 'external leaf variable from a distinct Context must be rejected by vjp'
+}
+
+fn test_value_and_grad_rejects_external_leaf_variable_empty_context() ! {
+	external_ctx := ctx[f64]()
+	external_leaf := external_ctx.variable(vtl.from_array([f64(2.0)], [1])!,
+		requires_grad: true
+	)
+	c := ctx[f64]()
+	input := c.variable(vtl.from_array([f64(1.0)], [1])!, requires_grad: false)
+	value_and_grad[f64](fn [external_leaf] (_ &Variable[f64]) !&Variable[f64] {
+		return external_leaf
+	}, input) or {
+		assert err.msg().contains('external autograd context')
+		return
+	}
+	assert false, 'external leaf variable from a distinct Context must be rejected by value_and_grad'
+}
