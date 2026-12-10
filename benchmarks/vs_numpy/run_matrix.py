@@ -312,6 +312,44 @@ def parse_histogram2d_density(text: str) -> list[Case]:
     return cases
 
 
+def parse_fft_nd(text: str) -> list[Case]:
+    """`transform,shape,iterations,samples,median_us,...,checksum` rows."""
+    cases = []
+    for line in text.splitlines():
+        parts = line.strip().split(",")
+        if len(parts) != 9 or parts[0] == "transform":
+            continue
+        try:
+            shape = tuple(int(dimension) for dimension in parts[1].split("x"))
+            median_us = float(parts[4])
+            checksum = float(parts[8])
+        except ValueError:
+            continue
+        dtype = "f32" if parts[0].endswith("_f32") else "f64"
+        cases.append(Case(parts[0], dtype, shape, median_us / 1000.0, checksum))
+    return cases
+
+
+def parse_tanh_backward(text: str) -> list[Case]:
+    """`elements=N median_ms=X checksum=Y` from the VTL and NumPy drivers."""
+    cases = []
+    for line in text.splitlines():
+        elements = re.search(r"elements=(\d+)", line)
+        median = re.search(rf"median_ms={NUM}", line)
+        checksum = re.search(rf"checksum={NUM}", line)
+        if elements and median and checksum:
+            cases.append(
+                Case(
+                    "tanh_backward",
+                    "f64",
+                    (int(elements.group(1)),),
+                    float(median.group(1)),
+                    float(checksum.group(1)),
+                )
+            )
+    return cases
+
+
 def parse_pair(source: str) -> Callable[[str], list[Case]]:
     """`source | op | size | median_ms | stddev_ms | checksum` rows."""
     row = re.compile(
@@ -449,6 +487,10 @@ RUNS: tuple[RunSpec, ...] = (
     py("py_bce", "numpy_bce_baseline.py"),
     v("v_histogram2d_density", "histogram2d_density_bench.v"),
     py("py_histogram2d_density", "numpy_histogram2d_density_baseline.py"),
+    v("v_fft_nd", "fft_nd_bench.v"),
+    py("py_fft_nd", "numpy_fft_nd_baseline.py"),
+    v("v_autograd_tanh_backward", "autograd_tanh_backward_bench.v"),
+    py("py_autograd_tanh_backward", "numpy_autograd_tanh_backward_baseline.py"),
 )
 
 GROUPS: tuple[Group, ...] = (
@@ -498,6 +540,9 @@ GROUPS: tuple[Group, ...] = (
     Group("bce-with-logits", "numpy", "v_bce", "py_bce", parse_bce, parse_bce, rtol=1e-9),
     Group("histogram2d-density", "numpy", "v_histogram2d_density", "py_histogram2d_density",
           parse_histogram2d_density, parse_histogram2d_density, rtol=1e-9),
+    Group("fft-nd", "numpy", "v_fft_nd", "py_fft_nd", parse_fft_nd, parse_fft_nd, rtol=1e-4),
+    Group("autograd-tanh-backward", "numpy", "v_autograd_tanh_backward",
+          "py_autograd_tanh_backward", parse_tanh_backward, parse_tanh_backward, rtol=1e-9),
     # Matched VTL / PyTorch pair (#771). The VTL side always runs; torch is capability-gated.
     Group("pytorch-pair", "pytorch", "v_pair_purev", "py_pytorch_pair",
           pair_vtl_without(()), parse_pair("pytorch"), rtol=1e-6, backend="pure-v",
