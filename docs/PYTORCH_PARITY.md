@@ -114,6 +114,10 @@ correct but not vectorized and does not transform module state or randomness.
 element on a fresh graph and contracting the resulting rows with the tangent;
 see [#784](https://github.com/vlang-science/vtl/issues/784). It is analytic but not
 vectorized and does not transform module state or randomness.
+`autograd.vjp`, `autograd.value_and_grad`, and `autograd.grad` provide
+reverse-mode vector-Jacobian products and scalar gradient transforms in
+isolated contexts cleared on return without mutating the caller's graph or
+`input.grad`.
 
 `Variable.zero_grad`, `Context.clear_graph`, `Context.len`, `with_grad`, and
 `no_grad` provide explicit graph lifecycle and gradient-tracking controls;
@@ -123,7 +127,8 @@ see [#733](https://github.com/vlang-science/vtl/issues/733).
 `torch.autograd`, including higher-order gradients, retained graphs, and
 saved-tensor hooks where feasible. The analytic `jacobian` and `jvp` transforms
 landed in [#919](https://github.com/vlang-science/vtl/pull/919) and
-[#932](https://github.com/vlang-science/vtl/pull/932), and graph lifecycle controls
+[#932](https://github.com/vlang-science/vtl/pull/932), `vjp`/`grad`/`value_and_grad`
+are implemented in `autograd/functional_vjp.v`, and graph lifecycle controls
 landed in [#920](https://github.com/vlang-science/vtl/pull/920).
 
 ### Neural-network modules
