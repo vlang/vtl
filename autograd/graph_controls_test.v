@@ -132,3 +132,31 @@ fn test_backprop_retain_rejects_unlinked_variable() ! {
 	}
 	assert false, 'unlinked variable should be rejected'
 }
+
+fn test_backprop_retain_resets_transposed_intermediate_gradients() ! {
+	c := ctx[f64]()
+	x := c.variable(vtl.from_array([f64(1), 2, 3, 4, 5, 6], [2, 3])!, requires_grad: true)
+	t := x.transpose_op([1, 0])!
+	mut loss := t.multiply(t)!.sum()!
+
+	loss.backprop_retain()!
+	assert x.grad.to_array() == [f64(2), 4, 6, 8, 10, 12]
+
+	loss.backprop_retain()!
+	assert x.grad.to_array() == [f64(4), 8, 12, 16, 20, 24]
+}
+
+fn test_fill_gradient_handles_non_contiguous_and_offset_targets() ! {
+	backing := vtl.ones[f64]([3, 2])
+	mut transposed := backing.transpose([1, 0])!
+	assert !transposed.is_row_major_contiguous()
+	fill_gradient[f64](mut transposed, 0.0)
+	assert transposed.to_array() == [f64(0), 0, 0, 0, 0, 0]
+	assert backing.to_array() == [f64(0), 0, 0, 0, 0, 0]
+
+	offset_backing := vtl.ones[f64]([3, 2])
+	mut sliced := offset_backing.slice([1, 3], [0, 2])!
+	fill_gradient[f64](mut sliced, 5.0)
+	assert sliced.to_array() == [f64(5), 5, 5, 5]
+	assert offset_backing.to_array() == [f64(1), 1, 5, 5, 5, 5]
+}

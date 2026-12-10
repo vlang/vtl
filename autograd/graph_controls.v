@@ -24,13 +24,18 @@ fn fill_gradient[T](mut gradient &vtl.Tensor[T], value T) {
 		for index in 0 .. gradient.size {
 			gradient.data.data[index] = value
 		}
+	} else {
+		for index in 0 .. gradient.size {
+			gradient.set_nth[T](index, value)
+		}
 	}
 }
 
 // backprop_retain backpropagates from v without consuming the graph, so the
-// same forward pass can be differentiated again. Intermediate gradients are
-// reset in place before each pass (keeping tensor aliasing intact), while leaf
-// gradients accumulate like PyTorch's .grad.
+// same forward pass can be differentiated again. Intermediate gradients up to
+// v are reset in place before each pass (keeping tensor aliasing intact),
+// `v.grad` is seeded to 1 on the terminal loss node, and leaf gradients
+// accumulate like PyTorch's .grad.
 pub fn (mut v Variable[T]) backprop_retain() ! {
 	mut target := -1
 	for index := v.context.nodes.len - 1; index >= 0; index-- {
