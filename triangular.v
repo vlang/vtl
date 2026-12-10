@@ -42,3 +42,68 @@ fn decode_triangular_index(flat_index int, shape []int, mut index []int) {
 		remainder /= shape[axis]
 	}
 }
+
+// tril_indices returns row and column indices for the lower triangle of an
+// n x n matrix with the given diagonal offset, matching NumPy's
+// `numpy.tril_indices`.
+pub fn tril_indices(n int, k ?int) !(&Tensor[int], &Tensor[int]) {
+	return triangle_indices(n, k, true)
+}
+
+// triu_indices returns row and column indices for the upper triangle of an
+// n x n matrix with the given diagonal offset, matching NumPy's
+// `numpy.triu_indices`.
+pub fn triu_indices(n int, k ?int) !(&Tensor[int], &Tensor[int]) {
+	return triangle_indices(n, k, false)
+}
+
+fn triangle_indices(n int, k ?int, lower bool) !(&Tensor[int], &Tensor[int]) {
+	if n < 0 {
+		return error('tri_indices: n must be non-negative')
+	}
+	mut offset := 0
+	if v := k {
+		offset = v
+	}
+	mut rows := []int{}
+	mut cols := []int{}
+	for i in 0 .. n {
+		for j in 0 .. n {
+			include := if lower { j <= i + offset } else { j >= i + offset }
+			if include {
+				rows << i
+				cols << j
+			}
+		}
+	}
+	return from_1d[int](rows)!, from_1d[int](cols)!
+}
+
+// tri returns a lower-triangular matrix with ones on and below the diagonal
+// offset `k`, matching NumPy's `numpy.tri`. When `m` is none it defaults to
+// `n`.
+pub fn tri[T](n int, m ?int, k ?int) !&Tensor[T] {
+	if n < 0 {
+		return error('tri: n must be non-negative')
+	}
+	mut columns := n
+	if v := m {
+		columns = v
+	}
+	if columns < 0 {
+		return error('tri: m must be non-negative')
+	}
+	mut offset := 0
+	if v := k {
+		offset = v
+	}
+	mut result := empty[T]([n, columns])
+	for i in 0 .. n {
+		for j in 0 .. columns {
+			if j <= i + offset {
+				result.set([i, j], cast[T](1))
+			}
+		}
+	}
+	return result
+}

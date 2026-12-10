@@ -489,3 +489,47 @@ pub fn from_2d[T](a [][]T, params TensorData) !&Tensor[T] {
 	}
 	return row_major
 }
+
+// geomspace returns `num` samples spaced evenly on a log scale, matching
+// NumPy's `numpy.geomspace`. The endpoint is included unless `endpoint` is
+// false. Start and stop must be non-zero and have the same sign.
+pub fn geomspace[T](start f64, stop f64, num int, endpoint ?bool) !&Tensor[T] {
+	if num < 0 {
+		return error('geomspace: num must be non-negative')
+	}
+	if num == 0 {
+		return empty[T]([num])
+	}
+	if start == 0.0 || stop == 0.0 || (start < 0.0) != (stop < 0.0) {
+		return error('geomspace: start and stop must be non-zero and have the same sign')
+	}
+	mut include_end := true
+	if v := endpoint {
+		include_end = v
+	}
+	mut result := empty[T]([num])
+	result.set([0], cast[T](start))
+	if num == 1 {
+		return result
+	}
+	denominator := if include_end { num - 1 } else { num }
+	ratio := math.pow(stop / start, 1.0 / f64(denominator))
+	for i in 1 .. num {
+		result.set([i], cast[T](start * math.pow(ratio, f64(i))))
+	}
+	if include_end {
+		result.set([num - 1], cast[T](stop))
+	}
+	return result
+}
+
+// fromfunction constructs a tensor by calling `f` with per-axis coordinate
+// arrays broadcast to `shape`, matching NumPy's `numpy.fromfunction`.
+pub fn fromfunction[T](f fn (coords []&Tensor[int]) !&Tensor[T], shape []int) !&Tensor[T] {
+	coords := indices_sparse(shape, TensorData{})!
+	result := f(coords)!
+	if result.shape.len != shape.len || result.shape != shape {
+		return error('fromfunction: callback result shape must match the requested shape')
+	}
+	return result
+}

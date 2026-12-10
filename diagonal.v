@@ -104,3 +104,77 @@ pub fn (view &ReadOnlyDiagonalView[T]) get_nth(index int) T {
 pub fn (view &ReadOnlyDiagonalView[T]) to_array() []T {
 	return view.backing.to_array()
 }
+
+// diagflat returns a two-dimensional tensor with the flattened elements of
+// `v` on the diagonal offset by `k`, matching NumPy's `numpy.diagflat`.
+pub fn diagflat[T](v &Tensor[T], k ?int) !&Tensor[T] {
+	values := v.flatten()!.to_array()
+	mut offset := 0
+	if x := k {
+		offset = x
+	}
+	abs_offset := if offset < 0 { -offset } else { offset }
+	n := values.len + abs_offset
+	mut result := empty[T]([n, n])
+	for i, value in values {
+		mut row := i
+		mut col := i + offset
+		if offset < 0 {
+			row = i - offset
+			col = i
+		}
+		result.set([row, col], value)
+	}
+	return result
+}
+
+// diag_indices returns row and column indices for the main diagonal of an
+// n x n matrix, matching NumPy's `numpy.diag_indices`.
+pub fn diag_indices(n int) !(&Tensor[int], &Tensor[int]) {
+	return diag_indices_offset(n)
+}
+
+// diag_indices_from returns row and column indices for the main diagonal of a
+// matrix with the given shape, matching NumPy's `numpy.diag_indices_from`.
+pub fn diag_indices_from(shape []int) !(&Tensor[int], &Tensor[int]) {
+	if shape.len != 2 {
+		return error('diag_indices_from: shape must have two dimensions')
+	}
+	if shape[0] != shape[1] {
+		return error('diag_indices_from: shape must describe a square matrix')
+	}
+	return diag_indices_offset(shape[0])
+}
+
+fn diag_indices_offset(n int) !(&Tensor[int], &Tensor[int]) {
+	if n < 0 {
+		return error('diag_indices: n must be non-negative')
+	}
+	mut rows := []int{}
+	mut cols := []int{}
+	for i in 0 .. n {
+		rows << i
+		cols << i
+	}
+	return from_1d[int](rows)!, from_1d[int](cols)!
+}
+
+// fill_diagonal writes `value` to the main diagonal of `a` in place, matching
+// NumPy's `numpy.fill_diagonal`. For N-D tensors the diagonal follows all
+// dimensions equally.
+pub fn fill_diagonal[T](mut a &Tensor[T], value T) ! {
+	rank := a.rank()
+	if rank < 2 {
+		return error('fill_diagonal: input must have at least two dimensions')
+	}
+	mut length := a.shape[0]
+	for dimension in a.shape[1..] {
+		if dimension < length {
+			length = dimension
+		}
+	}
+	for i in 0 .. length {
+		index := []int{len: rank, init: i}
+		a.set(index, value)
+	}
+}
