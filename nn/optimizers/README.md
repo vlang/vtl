@@ -45,6 +45,11 @@ Set `decoupled_weight_decay: true` to apply decay directly to parameter values,
 without adding it to the gradient or moment estimates. NAdam additionally accepts
 `momentum_decay` (default `0.004`).
 
+Non-finite gradients are not sanitized, matching PyTorch: a NaN gradient turns
+the parameter into NaN and an infinite gradient yields a non-finite parameter.
+A zero gradient leaves the parameter unchanged. `non_finite_gradient_test.v`
+pins this behavior for SGD, Adam, AdamW, and RMSProp.
+
 ## Learning-rate schedulers
 
 `StepLR`, `MultiStepLR`, `ExponentialLR`, `CosineAnnealingLR`,
