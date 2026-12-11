@@ -1,6 +1,7 @@
 module layers
 
 import math
+import rand
 import vtl
 import vtl.autograd
 
@@ -124,6 +125,7 @@ fn test_rope_layer_autograd_grad_check() ! {
 }
 
 fn test_swiglu_forward_and_grad_check() ! {
+	rand.seed([u32(42), 1337])
 	ctx64 := autograd.ctx[f64]()
 	layer := new_swiglu_layer[f64](ctx64, 3, 4, bias: true)
 	mut x := ctx64.variable(vtl.from_array([0.2, -0.5, 0.7, -0.3, 0.4, 0.1], [2, 3])!)
