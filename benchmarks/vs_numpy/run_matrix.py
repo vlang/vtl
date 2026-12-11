@@ -274,6 +274,120 @@ def parse_fft(dtype: str, nth: int) -> Callable[[str], list[Case]]:
     return parse
 
 
+def parse_bce(text: str) -> list[Case]:
+    """`<name> | X ms` followed by `checksum: Y` for both VTL and NumPy."""
+    lines = text.splitlines()
+    cases = []
+    for index, line in enumerate(lines):
+        match = re.search(rf"\|\s*{NUM}\s*ms\s*$", line)
+        if not match:
+            continue
+        checksum = None
+        if index + 1 < len(lines):
+            follow = re.match(rf"^checksum:\s*{NUM}\s*$", lines[index + 1].strip())
+            if follow:
+                checksum = float(follow.group(1))
+        cases.append(Case("bce_with_logits", "f64", (), float(match.group(1)), checksum))
+    return cases
+
+
+def parse_histogram2d_density(text: str) -> list[Case]:
+    """`(current_)median_ms=` and `(current_)weighted_checksum=` rows."""
+    cases = []
+    bins: tuple[int, ...] = ()
+    median = None
+    for line in text.splitlines():
+        shape_match = re.search(r"bins=(\d+)x(\d+)", line)
+        if shape_match:
+            bins = (int(shape_match.group(1)), int(shape_match.group(2)))
+        median_match = re.search(rf"(?:^|\s)(?:current_)?median_ms={NUM}", line)
+        if median_match:
+            median = float(median_match.group(1))
+        checksum_match = re.search(rf"(?:^|\s)(?:current_)?weighted_checksum={NUM}", line)
+        if checksum_match and median is not None:
+            cases.append(
+                Case("histogram2d_density", "f64", bins, median, float(checksum_match.group(1)))
+            )
+            median = None
+    return cases
+
+
+def parse_cfft_f32(text: str) -> list[Case]:
+    """`layout,size,iterations,samples,median_us,min_us,max_us,max_abs_error,checksum`."""
+    cases = []
+    for line in text.splitlines():
+        parts = line.strip().split(",")
+        if len(parts) != 9 or parts[0] not in ("contiguous", "strided"):
+            continue
+        try:
+            size = int(parts[1])
+            median_us = float(parts[4])
+            checksum = float(parts[8])
+        except ValueError:
+            continue
+        cases.append(Case("cfft_" + parts[0], "f32", (size,), median_us / 1000.0, checksum))
+    return cases
+
+
+def parse_fft_nd(text: str) -> list[Case]:
+    """`transform,shape,iterations,samples,median_us,...,checksum` rows."""
+    cases = []
+    for line in text.splitlines():
+        parts = line.strip().split(",")
+        if len(parts) != 9 or parts[0] == "transform":
+            continue
+        try:
+            shape = tuple(int(dimension) for dimension in parts[1].split("x"))
+            median_us = float(parts[4])
+            checksum = float(parts[8])
+        except ValueError:
+            continue
+        dtype = "f32" if parts[0].endswith("_f32") else "f64"
+        cases.append(Case(parts[0], dtype, shape, median_us / 1000.0, checksum))
+    return cases
+
+
+def parse_tanh_backward(text: str) -> list[Case]:
+    """`elements=N median_ms=X checksum=Y` from the VTL and NumPy drivers."""
+    cases = []
+    for line in text.splitlines():
+        elements = re.search(r"elements=(\d+)", line)
+        median = re.search(rf"median_ms={NUM}", line)
+        checksum = re.search(rf"checksum={NUM}", line)
+        if elements and median and checksum:
+            cases.append(
+                Case(
+                    "tanh_backward",
+                    "f64",
+                    (int(elements.group(1)),),
+                    float(median.group(1)),
+                    float(checksum.group(1)),
+                )
+            )
+    return cases
+
+
+def parse_unary_gates(text: str) -> list[Case]:
+    """`op=NAME elements=N median_ms=X checksum=Y` from the VTL and NumPy drivers."""
+    cases = []
+    for line in text.splitlines():
+        operation = re.search(r"op=(\w+)", line)
+        elements = re.search(r"elements=(\d+)", line)
+        median = re.search(rf"median_ms={NUM}", line)
+        checksum = re.search(rf"checksum={NUM}", line)
+        if operation and elements and median and checksum:
+            cases.append(
+                Case(
+                    operation.group(1),
+                    "f64",
+                    (int(elements.group(1)),),
+                    float(median.group(1)),
+                    float(checksum.group(1)),
+                )
+            )
+    return cases
+
+
 def parse_pair(source: str) -> Callable[[str], list[Case]]:
     """`source | op | size | median_ms | stddev_ms | checksum` rows."""
     row = re.compile(
@@ -407,6 +521,18 @@ RUNS: tuple[RunSpec, ...] = (
     py("py_hypergeometric", "numpy_hypergeometric_baseline.py"),
     v("v_fft", "fft_bench.v"),
     py("py_fft", "numpy_fft_baseline.py"),
+    v("v_fft_complex_f32", "fft_complex_f32_bench.v"),
+    py("py_fft_complex_f32", "numpy_fft_complex_f32_baseline.py"),
+    v("v_bce", "bce_bench.v"),
+    py("py_bce", "numpy_bce_baseline.py"),
+    v("v_histogram2d_density", "histogram2d_density_bench.v"),
+    py("py_histogram2d_density", "numpy_histogram2d_density_baseline.py"),
+    v("v_fft_nd", "fft_nd_bench.v"),
+    py("py_fft_nd", "numpy_fft_nd_baseline.py"),
+    v("v_autograd_tanh_backward", "autograd_tanh_backward_bench.v"),
+    py("py_autograd_tanh_backward", "numpy_autograd_tanh_backward_baseline.py"),
+    v("v_autograd_unary_gates", "autograd_unary_gates_backward_bench.v"),
+    py("py_autograd_unary_gates", "numpy_autograd_unary_gates_baseline.py"),
 )
 
 GROUPS: tuple[Group, ...] = (
@@ -453,6 +579,17 @@ GROUPS: tuple[Group, ...] = (
           rtol=1e-9, note="f64 real FFT, contiguous and strided"),
     Group("fft-rfft-f32", "numpy", "v_fft", "py_fft", parse_fft("f32", 1), parse_fft("f32", 1),
           rtol=1e-4),
+    Group("fft-cfft-f32", "numpy", "v_fft_complex_f32", "py_fft_complex_f32", parse_cfft_f32,
+          parse_cfft_f32, rtol=1e-4,
+          note="complex64 FFT; NumPy promotes to complex128 for the baseline"),
+    Group("bce-with-logits", "numpy", "v_bce", "py_bce", parse_bce, parse_bce, rtol=1e-9),
+    Group("histogram2d-density", "numpy", "v_histogram2d_density", "py_histogram2d_density",
+          parse_histogram2d_density, parse_histogram2d_density, rtol=1e-9),
+    Group("fft-nd", "numpy", "v_fft_nd", "py_fft_nd", parse_fft_nd, parse_fft_nd, rtol=1e-4),
+    Group("autograd-tanh-backward", "numpy", "v_autograd_tanh_backward",
+          "py_autograd_tanh_backward", parse_tanh_backward, parse_tanh_backward, rtol=1e-9),
+    Group("autograd-unary-gates", "numpy", "v_autograd_unary_gates", "py_autograd_unary_gates",
+          parse_unary_gates, parse_unary_gates, rtol=1e-9),
     # Matched VTL / PyTorch pair (#771). The VTL side always runs; torch is capability-gated.
     Group("pytorch-pair", "pytorch", "v_pair_purev", "py_pytorch_pair",
           pair_vtl_without(()), parse_pair("pytorch"), rtol=1e-6, backend="pure-v",
@@ -487,11 +624,20 @@ def detect_capabilities(python: str) -> dict[str, dict[str, object]]:
     caps: dict[str, dict[str, object]] = {}
 
     def python_module(name: str) -> dict[str, object]:
-        code, out = _run_quiet(
-            [python, "-I", "-c", f"import {name}; print(getattr({name}, '__version__', 'unknown'))"]
-        )
+        import_code = f"import {name}; print(getattr({name}, '__version__', 'unknown'))"
+        code, out = _run_quiet([python, "-I", "-c", import_code])
+        isolated = True
+        if code != 0:
+            # `-I` hides user-site packages, so a local install would look
+            # missing. Fall back to a plain probe (matching how drivers run)
+            # and record the weaker isolation in the provenance.
+            code, out = _run_quiet([python, "-c", import_code])
+            isolated = False
         if code == 0:
-            return {"available": True, "version": out.splitlines()[-1]}
+            entry: dict[str, object] = {"available": True, "version": out.splitlines()[-1]}
+            if not isolated:
+                entry["isolation"] = "user-site fallback (not importable under python -I)"
+            return entry
         return {"available": False, "reason": f"python module '{name}' is not importable"}
 
     caps["numpy"] = python_module("numpy")
@@ -603,7 +749,7 @@ class Runner:
         source = HERE / spec.source
         if spec.kind == "py":
             return [self.args.python, str(source), *spec.args]
-        binary = self.build_dir / spec.key
+        binary = self.build_dir / (spec.key + (".exe" if os.name == "nt" else ""))
         if self.args.reuse_binaries and binary.exists():
             return [str(binary)]
         self.build_dir.mkdir(parents=True, exist_ok=True)

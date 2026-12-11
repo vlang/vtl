@@ -48,7 +48,9 @@ evidence for that run only.
 Groups covered: cpu-gemm (f64), contiguous sum/mean/variance/tanh, reduced SVD
 (pure-V, and LAPACKE when available), conv2d, cumulative, extrema,
 promoted-remainder, ptp, putmask, vector-norm, quantile select, multi-dot,
-histogram2d, hypergeometric, real FFT (f64/f32), and the VTL / PyTorch pair.
+histogram2d, histogram2d density, hypergeometric, real FFT (f64/f32), complex f32 FFT,
+N-D FFT, autograd tanh backward, autograd unary gates, BCE with logits, and the
+VTL / PyTorch pair.
 `<baseline>_over_vtl` is the baseline median time divided by the VTL median
 time as measured on that host; it is not a performance claim. A checksum
 failure sets `correctness_status: fail` and a non-zero exit code. Hypergeometric
@@ -61,9 +63,13 @@ skips the PyTorch side while the VTL side still runs and is reported with
 `baseline_status: skipped`; no `libopenblas` skips the CBLAS variants; no
 LAPACKE skips the LAPACKE SVD. CUDA/Vulkan GEMM drivers exist but are not
 wired into the matrix yet and are recorded as skipped with that reason.
+Python module probes prefer `python -I`; if an isolated probe cannot see a
+user-site install, the matrix falls back to a plain probe and records the
+weaker isolation in the provenance. On Windows the compiled driver is looked
+up with its `.exe` suffix.
 Known remaining gaps: GPU backends, f32 GEMM (still covered by the PR budget
 job), `linear_bias_reduction_bench.v` (compares VTL strategies in CSV form),
-batched/N-D FFT and complex FFT, `vector_norm` f32, and scheduled coverage.
+`vector_norm` f32, and scheduled coverage.
 The existing PR workflow and its schema-2 JSON are unchanged.
 
 ## Matched VTL / PyTorch CPU pair
