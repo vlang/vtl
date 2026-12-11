@@ -173,3 +173,44 @@ fn test_deriv_softplus_non_contiguous_fallback() {
 		assert math.abs(result.get_nth(i) - gradient.get_nth(i) * sigmoid) < 1e-12
 	}
 }
+
+fn test_softmax_forward_contiguous_f32_and_f64_small_and_large() ! {
+	for n in [4, 64] {
+		mut vals_f32 := []f32{len: 2 * n}
+		mut vals_f64 := []f64{len: 2 * n}
+		for i in 0 .. 2 * n {
+			v := f64((i * 13) % 23 - 11) * 0.25
+			vals_f32[i] = f32(v)
+			vals_f64[i] = v
+		}
+		t_f32 := vtl.from_array(vals_f32, [2, n])!
+		t_f64 := vtl.from_array(vals_f64, [2, n])!
+		out_f32 := softmax_forward[f32](t_f32, -1)!
+		out_f64 := softmax_forward[f64](t_f64, -1)!
+		assert out_f32.shape == [2, n]
+		assert out_f64.shape == [2, n]
+		for r in 0 .. 2 {
+			mut sum32 := 0.0
+			mut sum64 := 0.0
+			for c in 0 .. n {
+				v32 := f64(out_f32.get([r, c]))
+				v64 := out_f64.get([r, c])
+				assert math.abs(v32 - v64) < 1e-5
+				sum32 += v32
+				sum64 += v64
+			}
+			assert math.abs(sum32 - 1.0) < 1e-5
+			assert math.abs(sum64 - 1.0) < 1e-12
+		}
+	}
+}
+
+fn test_softmax_forward_strided_matches_contiguous() ! {
+	base := vtl.from_array([1.0, 2.0, 3.0, 4.0, 0.5, -1.0], [2, 3])!
+	transposed := base.t()!
+	out_strided := softmax_forward[f64](transposed, -1)!
+	out_contig := softmax_forward[f64](transposed.copy(.row_major), -1)!
+	for i in 0 .. out_strided.size {
+		assert math.abs(out_strided.get_nth(i) - out_contig.get_nth(i)) < 1e-12
+	}
+}

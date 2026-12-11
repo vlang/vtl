@@ -1,6 +1,8 @@
 module internal
 
 import math
+import vsl.float.float32 as vsl_f32
+import vsl.float.float64 as vsl_f64
 import vtl
 
 // tanh squashes a real-valued number to the range [-1, 1]
@@ -575,36 +577,182 @@ pub fn softmax_forward[T](input &vtl.Tensor[T], dim int) !&vtl.Tensor[T] {
 	shape := input.shape
 	ndim := shape.len
 	actual_dim := if dim < 0 { ndim + dim } else { dim }
+	if actual_dim < 0 || actual_dim >= ndim {
+		return error('softmax_forward: dimension ${dim} out of range for rank ${ndim}')
+	}
 	n := shape[actual_dim]
 
 	if actual_dim != ndim - 1 {
 		return error('softmax_forward: only last-dimension softmax is implemented')
 	}
 
-	// For each slice along the last axis: compute exp(x - max(x)) / sum(exp(x - max(x)))
 	size := input.size()
-	mut output_data := []f64{len: size}
+	mut output := vtl.empty[T](shape, memory: .row_major)
+	if size == 0 || n == 0 {
+		return output
+	}
 	rows := size / n
+	if input.is_row_major_contiguous() && input.data.data.len == input.size {
+		softmax_forward_contiguous[T](input.data.data, rows, n, mut output.data.data)
+		return output
+	}
 
+	softmax_forward_strided[T](input, rows, n, mut output.data.data)
+	return output
+}
+
+@[direct_array_access]
+fn softmax_forward_contiguous[T](in_data []T, rows int, n int, mut out_data []T) {
+	$if T is f32 {
+		in_f32 := unsafe { []f32(in_data) }
+		mut out_f32 := unsafe { []f32(out_data) }
+		for r in 0 .. rows {
+			base := r * n
+			if n <= 16 {
+				mut max_val := in_f32[base]
+				for c in 1 .. n {
+					v := in_f32[base + c]
+					if v > max_val {
+						max_val = v
+					}
+				}
+				mut exp_sum := f32(0)
+				for c in 0 .. n {
+					e := f32(math.exp(f64(in_f32[base + c] - max_val)))
+					out_f32[base + c] = e
+					exp_sum += e
+				}
+				inv_sum := f32(1.0) / exp_sum
+				for c in 0 .. n {
+					out_f32[base + c] *= inv_sum
+				}
+			} else {
+				mut max_val := in_f32[base]
+				if n >= 256 {
+					max_val = vsl_f32.max_unitary(in_f32[base..base + n])
+				} else {
+					for c in 1 .. n {
+						v := in_f32[base + c]
+						if v > max_val {
+							max_val = v
+						}
+					}
+				}
+				for c in 0 .. n {
+					out_f32[base + c] = in_f32[base + c] - max_val
+				}
+				vsl_f32.exp_unitary_to(mut out_f32[base..base + n], out_f32[base..base + n])
+				mut exp_sum := f32(0)
+				if n >= 256 {
+					exp_sum = vsl_f32.sum_unitary(out_f32[base..base + n])
+				} else {
+					for c in 0 .. n {
+						exp_sum += out_f32[base + c]
+					}
+				}
+				inv_sum := f32(1.0) / exp_sum
+				for c in 0 .. n {
+					out_f32[base + c] *= inv_sum
+				}
+			}
+		}
+	} $else $if T is f64 {
+		in_f64 := unsafe { []f64(in_data) }
+		mut out_f64 := unsafe { []f64(out_data) }
+		for r in 0 .. rows {
+			base := r * n
+			if n <= 16 {
+				mut max_val := in_f64[base]
+				for c in 1 .. n {
+					v := in_f64[base + c]
+					if v > max_val {
+						max_val = v
+					}
+				}
+				mut exp_sum := 0.0
+				for c in 0 .. n {
+					e := math.exp(in_f64[base + c] - max_val)
+					out_f64[base + c] = e
+					exp_sum += e
+				}
+				inv_sum := 1.0 / exp_sum
+				for c in 0 .. n {
+					out_f64[base + c] *= inv_sum
+				}
+			} else {
+				mut max_val := in_f64[base]
+				if n >= 256 {
+					max_val = vsl_f64.max_unitary(in_f64[base..base + n])
+				} else {
+					for c in 1 .. n {
+						v := in_f64[base + c]
+						if v > max_val {
+							max_val = v
+						}
+					}
+				}
+				for c in 0 .. n {
+					out_f64[base + c] = in_f64[base + c] - max_val
+				}
+				vsl_f64.exp_unitary_to(mut out_f64[base..base + n], out_f64[base..base + n])
+				mut exp_sum := 0.0
+				if n >= 256 {
+					exp_sum = vsl_f64.sum_unitary(out_f64[base..base + n])
+				} else {
+					for c in 0 .. n {
+						exp_sum += out_f64[base + c]
+					}
+				}
+				inv_sum := 1.0 / exp_sum
+				for c in 0 .. n {
+					out_f64[base + c] *= inv_sum
+				}
+			}
+		}
+	} $else {
+		for r in 0 .. rows {
+			base := r * n
+			mut max_val := f64(in_data[base])
+			for c in 1 .. n {
+				v := f64(in_data[base + c])
+				if v > max_val {
+					max_val = v
+				}
+			}
+			mut exp_sum := 0.0
+			for c in 0 .. n {
+				e := math.exp(f64(in_data[base + c]) - max_val)
+				out_data[base + c] = vtl.cast[T](e)
+				exp_sum += e
+			}
+			inv_sum := 1.0 / exp_sum
+			for c in 0 .. n {
+				out_data[base + c] = vtl.cast[T](f64(out_data[base + c]) * inv_sum)
+			}
+		}
+	}
+}
+
+fn softmax_forward_strided[T](input &vtl.Tensor[T], rows int, n int, mut out_data []T) {
+	mut row_exp := []f64{len: n}
 	for r in 0 .. rows {
 		base := r * n
-		// Find max for numerical stability
 		mut max_val := f64(input.get_nth(base))
 		for c in 1 .. n {
 			v := f64(input.get_nth(base + c))
-			if v > max_val { max_val = v }
+			if v > max_val {
+				max_val = v
+			}
 		}
-		// Compute exp and sum
-		mut exp_sum := f64(0)
+		mut exp_sum := 0.0
 		for c in 0 .. n {
 			e := math.exp(f64(input.get_nth(base + c)) - max_val)
-			output_data[base + c] = e
+			row_exp[c] = e
 			exp_sum += e
 		}
-		// Normalize
+		inv_sum := 1.0 / exp_sum
 		for c in 0 .. n {
-			output_data[base + c] /= exp_sum
+			out_data[base + c] = vtl.cast[T](row_exp[c] * inv_sum)
 		}
 	}
-	return vtl.from_array(output_data.map(vtl.cast[T](it)), shape)!
 }

@@ -71,3 +71,28 @@ fn test_rms_norm_without_weight_and_validation() ! {
 		assert false, 'expected non-finite epsilon to fail'
 	}
 }
+
+fn test_rms_norm_forward_f32_large_contiguous_matches_f64() ! {
+	cols := 64
+	mut vals32 := []f32{len: 3 * cols}
+	mut vals64 := []f64{len: 3 * cols}
+	for i in 0 .. vals32.len {
+		v := f64((i * 19) % 31 - 15) * 0.2
+		vals32[i] = f32(v)
+		vals64[i] = v
+	}
+	mut w32 := []f32{len: cols}
+	mut w64 := []f64{len: cols}
+	for i in 0 .. cols {
+		w := 0.5 + f64(i % 7) * 0.1
+		w32[i] = f32(w)
+		w64[i] = w
+	}
+	out32 := rms_norm_forward[f32](vtl.from_array(vals32, [3, cols])!, vtl.from_array(w32, [cols])!,
+		[cols], 1e-5)!
+	out64 := rms_norm_forward[f64](vtl.from_array(vals64, [3, cols])!, vtl.from_array(w64, [cols])!,
+		[cols], 1e-5)!
+	for i in 0 .. out32.size {
+		assert math.abs(f64(out32.get_nth(i)) - out64.get_nth(i)) < 1e-5
+	}
+}
