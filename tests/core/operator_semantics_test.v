@@ -1,5 +1,6 @@
 module core
 
+import math
 import vtl
 
 fn test_reshape_preserves_logical_values_and_rejects_bad_sizes() ! {
@@ -61,4 +62,49 @@ fn test_shape_ops_allow_empty_dimensions() ! {
 	reshaped := empty.reshape([3, 0])!
 	assert reshaped.shape == [3, 0]
 	assert reshaped.size == 0
+}
+
+fn test_binary_operations_broadcast_operands() ! {
+	left := vtl.from_array([f64(1), 2, 3, 4, 5, 6], [2, 3])!
+	right := vtl.from_array([f64(10), 20, 30], [3])!
+	sum := left.add(right)!
+	assert sum.shape == [2, 3]
+	assert sum.to_array() == [f64(11), 22, 33, 14, 25, 36]
+
+	column := vtl.from_array([f64(1), 2], [2, 1])!
+	row := vtl.from_array([f64(10), 20, 30], [1, 3])!
+	outer := column.add(row)!
+	assert outer.shape == [2, 3]
+	assert outer.to_array() == [f64(11), 21, 31, 12, 22, 32]
+}
+
+fn test_binary_operations_reject_incompatible_shapes() ! {
+	left := vtl.from_array([f64(1), 2, 3, 4, 5, 6], [2, 3])!
+	right := vtl.from_array([f64(1), 2], [2])!
+	left.add(right) or {
+		assert err.msg().len > 0
+		return
+	}
+	assert false, 'incompatible shapes should be rejected'
+}
+
+fn test_scalar_operations_allocate_and_keep_the_source() ! {
+	source := vtl.from_array([f64(1), 2, 3], [3])!
+	sum := source.add_scalar(5.0)!
+	difference := source.subtract_scalar(1.0)!
+	product := source.multiply_scalar(2.0)!
+	quotient := source.divide_scalar(2.0)!
+	assert sum.to_array() == [f64(6), 7, 8]
+	assert difference.to_array() == [f64(0), 1, 2]
+	assert product.to_array() == [f64(2), 4, 6]
+	assert quotient.to_array() == [f64(0.5), 1.0, 1.5]
+	assert source.to_array() == [f64(1), 2, 3]
+}
+
+fn test_float_scalar_division_by_zero_follows_ieee() ! {
+	source := vtl.from_array([f64(1), -1, 0], [3])!
+	result := source.divide_scalar(0.0)!
+	assert math.is_inf(result.get_nth[f64](0), 1)
+	assert math.is_inf(result.get_nth[f64](1), -1)
+	assert math.is_nan(result.get_nth[f64](2))
 }
