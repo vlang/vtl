@@ -8,25 +8,25 @@ performance, or ecosystem.
 
 ## Open implementation issues
 
-| Capability | Issue |
-|------------|-------|
-| OpenCL compute and neural-network dispatch | [#750](https://github.com/vlang-science/vtl/issues/750) |
-| Vulkan activation residency across sequential layers | [#797](https://github.com/vlang-science/vtl/issues/797) |
-| Tensor semantics; dtype and device model | [#731](https://github.com/vlang-science/vtl/issues/731), [#732](https://github.com/vlang-science/vtl/issues/732) |
-| Higher-order autograd | [#733](https://github.com/vlang-science/vtl/issues/733) |
-| Functional tensor transforms such as `vmap` | [#784](https://github.com/vlang-science/vtl/issues/784) |
-| Stacked recurrent APIs; custom module state | [#734](https://github.com/vlang-science/vtl/issues/734), [#735](https://github.com/vlang-science/vtl/issues/735) |
-| Optimizer/scheduler parity | [#736](https://github.com/vlang-science/vtl/issues/736) |
-| Device-resident CUDA optimizer state and updates | [#758](https://github.com/vlang-science/vtl/issues/758) |
-| INT8 quantization and inference kernels | [#792](https://github.com/vlang-science/vtl/issues/792) |
-| Data transforms and scalable loading | [#737](https://github.com/vlang-science/vtl/issues/737), [#738](https://github.com/vlang-science/vtl/issues/738) |
-| Checkpoint migration and safe loading | [#739](https://github.com/vlang-science/vtl/issues/739) |
-| Graph execution and memory profiling | [#740](https://github.com/vlang-science/vtl/issues/740), [#741](https://github.com/vlang-science/vtl/issues/741) |
-| Distributed training and mixed precision | [#742](https://github.com/vlang-science/vtl/issues/742) |
-| Interoperability and deployment | [#743](https://github.com/vlang-science/vtl/issues/743) |
-| Sparse formats beyond CPU COO/CSR containers (CSC, arithmetic, autograd) | [#746](https://github.com/vlang-science/vtl/issues/746) |
-| In-process tensor buffer interoperability | [#748](https://github.com/vlang-science/vtl/issues/748) |
-| Matched VTL/PyTorch performance benchmarks | [#771](https://github.com/vlang-science/vtl/issues/771) |
+| Capability                                                               | Issue                                                                                                            |
+|--------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|
+| OpenCL compute and neural-network dispatch                               | [#750](https://github.com/vlang-science/vtl/issues/750)                                                          |
+| Vulkan activation residency across sequential layers                     | [#797](https://github.com/vlang-science/vtl/issues/797)                                                          |
+| Tensor semantics; dtype and device model                                 | [#731](https://github.com/vlang-science/vtl/issues/731), [#732](https://github.com/vlang-science/vtl/issues/732) |
+| Higher-order autograd                                                    | [#733](https://github.com/vlang-science/vtl/issues/733)                                                          |
+| Functional tensor transforms such as `vmap`                              | [#784](https://github.com/vlang-science/vtl/issues/784)                                                          |
+| Stacked recurrent APIs; custom module state                              | [#734](https://github.com/vlang-science/vtl/issues/734), [#735](https://github.com/vlang-science/vtl/issues/735) |
+| Optimizer/scheduler parity                                               | [#736](https://github.com/vlang-science/vtl/issues/736)                                                          |
+| Device-resident CUDA optimizer state and updates                         | [#758](https://github.com/vlang-science/vtl/issues/758)                                                          |
+| INT8 quantization and inference kernels                                  | [#792](https://github.com/vlang-science/vtl/issues/792)                                                          |
+| Data transforms and scalable loading                                     | [#737](https://github.com/vlang-science/vtl/issues/737), [#738](https://github.com/vlang-science/vtl/issues/738) |
+| Checkpoint migration and safe loading                                    | [#739](https://github.com/vlang-science/vtl/issues/739)                                                          |
+| Graph execution and memory profiling                                     | [#740](https://github.com/vlang-science/vtl/issues/740), [#741](https://github.com/vlang-science/vtl/issues/741) |
+| Distributed training and mixed precision                                 | [#742](https://github.com/vlang-science/vtl/issues/742)                                                          |
+| Interoperability and deployment                                          | [#743](https://github.com/vlang-science/vtl/issues/743)                                                          |
+| Sparse formats beyond CPU COO/CSR containers (CSC, arithmetic, autograd) | [#746](https://github.com/vlang-science/vtl/issues/746)                                                          |
+| In-process tensor buffer interoperability                                | [#748](https://github.com/vlang-science/vtl/issues/748)                                                          |
+| Matched VTL/PyTorch performance benchmarks                               | [#771](https://github.com/vlang-science/vtl/issues/771)                                                          |
 
 ## Capability matrix
 
