@@ -79,7 +79,7 @@ jobs:
 
   todo:
     if: github.event_name == 'push'
-    name: TODO
+    name: Action items
     uses: ./.github/workflows/todo.yml
 
   fmt-check:
