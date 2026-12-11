@@ -47,7 +47,7 @@ jobs:
           else
             base="${{ github.event.before }}"
           fi
-          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+          if [ -z "$base" ] || [[ "$base" =~ ^0{40}$ ]] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
             echo "run_code=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
