@@ -22,10 +22,10 @@ fn main() {
 	axis_shape := [64, 512]
 	axis_input := make_input(axis_shape)!
 	axis_result := benchmark_axis(axis_input, 1, 5)!
-	print_result('batched_rfft_axis', '64x512', 5, axis_result)
+	print_result('batched_rfft_axis_f64', '64x512', 5, axis_result)
 	axis_strided_input := make_strided_input(axis_shape)!
 	axis_strided_result := benchmark_axis(axis_strided_input, 1, 5)!
-	print_result('batched_rfft_axis_stride2', '64x512', 5, axis_strided_result)
+	print_result('batched_rfft_axis_f64_stride2', '64x512', 5, axis_strided_result)
 	axis_input_f32 := make_input_f32(axis_shape)!
 	axis_result_f32 := benchmark_axis_f32(axis_input_f32, 1, 5)!
 	print_result('batched_rfft_axis_f32', '64x512', 5, axis_result_f32)
@@ -42,10 +42,10 @@ fn main() {
 	nd_shape := [32, 32, 64]
 	nd_input := make_input(nd_shape)!
 	nd_result := benchmark_nd(nd_input, 3)!
-	print_result('rfftn_3d', '32x32x64', 3, nd_result)
+	print_result('rfftn_3d_f64', '32x32x64', 3, nd_result)
 	nd_strided_input := make_strided_input(nd_shape)!
 	nd_strided_result := benchmark_nd(nd_strided_input, 3)!
-	print_result('rfftn_3d_stride2', '32x32x64', 3, nd_strided_result)
+	print_result('rfftn_3d_f64_stride2', '32x32x64', 3, nd_strided_result)
 	nd_input_f32 := make_input_f32(nd_shape)!
 	nd_result_f32 := benchmark_nd_f32(nd_input_f32, 3)!
 	print_result('rfftn_3d_f32', '32x32x64', 3, nd_result_f32)
@@ -330,3 +330,4 @@ fn weighted_checksum_f32(result &vtl.Tensor[fft.Complex32]) f64 {
 fn print_result(name string, shape string, iterations int, result BenchmarkResult) {
 	println('${name},${shape},${iterations},${sample_count},${result.median_us:.3f},${result.min_us:.3f},${result.max_us:.3f},${result.max_abs_error:.6e},${result.checksum:.6f}')
 }
+
