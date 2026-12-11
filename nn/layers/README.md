@@ -8,7 +8,7 @@ optimizers. Implementations on `main` include:
 | Core | Input, Linear, Flatten, Embedding |
 | Convolution and pooling | Conv2D (including grouped and dilated CPU convolution), MaxPool2D, Pool2D |
 | Normalization and regularization | BatchNorm, GroupNorm, LayerNorm, RMSNorm, Dropout |
-| Recurrent and attention | GRU, LSTM, multi-head attention, positional encoding |
+| Recurrent and attention | GRU, Stacked GRU, Bidirectional GRU, LSTM, Bidirectional LSTM, multi-head attention, positional encoding |
 | Activations | ReLU, Sigmoid, Tanh, Softmax, Leaky ReLU, ELU, GELU, Swish, Mish, Softplus, SELU, HardSwish |
 
 The common low-level constructor returns a `types.Layer[T]`:
@@ -20,6 +20,19 @@ sequence and final hidden state, with autograd support for either output and
 the initial state. The typed layer also provides `forward_batch_first` and
 `forward_batch_first_with_state` for `[batch, sequence, features]` input; its
 hidden states keep shape `[batch, hidden_size]`.
+
+`stacked_gru_layer(ctx, input_size, hidden_size, num_layers)` and
+`bidirectional_gru_layer(ctx, input_size, hidden_size, num_layers)` (with typed
+`new_stacked_gru_layer` / `new_bidirectional_gru_layer`) use canonical
+batch-first `[batch, sequence, features]` inputs, matching `LSTMLayer`,
+`BidirectionalLSTMLayer`, and `Sequential`. Both also expose
+`forward_seq_first` for `[sequence, batch, features]` inputs and
+`forward_with_state` for stacked initial/final states (`[num_layers, batch,
+hidden_size]` for `StackedGRULayer`, `[2 * num_layers, batch, hidden_size / 2]`
+for `BidirectionalGRULayer`). Matching `BidirectionalLSTMLayer`,
+`BidirectionalGRULayer`'s `hidden_size` is the total concatenated even output
+width across both directions (half per direction, unlike PyTorch's
+per-direction `hidden_size`).
 
 `lstm_layer` uses batch-first `[batch, sequence, features]` inputs and returns
 the output at every timestep. It supports stacked layers and full CPU BPTT for

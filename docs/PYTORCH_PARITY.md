@@ -140,14 +140,17 @@ stacked hidden/cell state through `forward_with_state`; the typed
 outputs on the feature axis, with each direction owning half of the hidden
 size; `layers.bidirectional_lstm_layer(...)` wraps it as a `types.Layer[T]` for
 `Sequential` composition and optimizer parameter registration; see
-[#734](https://github.com/vlang-science/vtl/issues/734). Typed CPU GRU layers
-support an explicit initial and final hidden state. Their default input layouts
-differ: LSTM is `[batch, sequence, features]`, while GRU is
-`[sequence, batch, features]`. The typed GRU API also provides
-`forward_batch_first` and `forward_batch_first_with_state` for
-`[batch, sequence, features]` input; `Sequential.gru` keeps the sequence-first
-layout. See the
-[NN tutorial](./TUTORIAL_NEURAL_NETWORKS.md).
+[#734](https://github.com/vlang-science/vtl/issues/734). `StackedGRULayer` and
+`BidirectionalGRULayer` (`layers.stacked_gru_layer(...)` and
+`layers.bidirectional_gru_layer(...)`) extend GRU with multi-layer stacking,
+`forward_with_state`, and bidirectional concatenation using the canonical
+`[batch, sequence, features]` layout (plus `forward_seq_first` helpers);
+matching `BidirectionalLSTMLayer`, `BidirectionalGRULayer.hidden_size` is the
+total concatenated even width across both directions (unlike PyTorch's
+per-direction width). Single-layer `GRULayer` (`Sequential.gru`) retains its
+existing `[sequence, batch, features]` default alongside `forward_batch_first`
+and `forward_batch_first_with_state` for `[batch, sequence, features]` input.
+See the [NN tutorial](./TUTORIAL_NEURAL_NETWORKS.md).
 
 The listed padding, pooling, and transposed-convolution layer wrappers execute
 on CPU with CPU autograd. Their presence in `Sequential` does not imply CUDA,
@@ -174,8 +177,8 @@ GRUs, each with a zero initial hidden state. This composes stacked forward
 passes but does not expose PyTorch's single-module `num_layers` or stacked
 hidden-state contract.
 
-**Next:** Add a PyTorch-style stacked recurrent state API, recurrent dropout and
-variable-length packed sequences. The bidirectional LSTM layer is already
+**Next:** Add recurrent dropout and variable-length packed sequences. The
+bidirectional LSTM, stacked GRU, and bidirectional GRU layers are already
 available (see above). `Sequential`
 supports `train()`/`eval()` behavior for Dropout, BatchNorm1D, BatchNorm2D and
 BatchNorm3D (mode propagation and running-statistics behavior are covered by
