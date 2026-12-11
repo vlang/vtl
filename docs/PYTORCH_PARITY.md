@@ -124,8 +124,11 @@ isolated contexts cleared on return without mutating the caller's graph or
 see [#733](https://github.com/vlang-science/vtl/issues/733).
 
 **Next:** Expand operation coverage and add gradient APIs comparable to
-`torch.autograd`, including higher-order gradients, retained graphs, and
-saved-tensor hooks where feasible. The analytic `jacobian` and `jvp` transforms
+`torch.autograd`, including higher-order gradients and saved-tensor hooks where
+feasible. `Variable.backprop_retain()` now runs a backward pass without
+consuming the graph: intermediate gradients are reset in place and leaf
+gradients accumulate across passes, matching retained-graph semantics. The
+analytic `jacobian` and `jvp` transforms
 landed in [#919](https://github.com/vlang-science/vtl/pull/919) and
 [#932](https://github.com/vlang-science/vtl/pull/932), `vjp`/`grad`/`value_and_grad`
 are implemented in `autograd/functional_vjp.v`, and graph lifecycle controls
