@@ -330,4 +330,3 @@ fn weighted_checksum_f32(result &vtl.Tensor[fft.Complex32]) f64 {
 fn print_result(name string, shape string, iterations int, result BenchmarkResult) {
 	println('${name},${shape},${iterations},${sample_count},${result.median_us:.3f},${result.min_us:.3f},${result.max_us:.3f},${result.max_abs_error:.6e},${result.checksum:.6f}')
 }
-
