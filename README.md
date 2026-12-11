@@ -236,10 +236,10 @@ Full index: [`docs/README.md`](docs/README.md).
 
 ## Built with VTL
 
-- [**`james-yusuke/llama.v`**](https://github.com/james-yusuke/llama.v) (MIT) — Pure-V LLM
-  inference CLI for GGUF v3 models (Llama, Qwen2, Qwen3, Qwen3-MoE, and Qwen3.5 Gated DeltaNet)
-  running on CPU (`vtl`, `vtl.la.matmul`) and Vulkan GPUs (`vtl.VulkanTensor`, `vtl.gemm_vulkan`,
-  and `vsl.vulkan` compute pipelines on Linux and macOS MoltenVK).
+- [**`vlang-science/llama.v`**](https://github.com/vlang-science/llama.v) (MIT, created and led by
+  [@james-yusuke](https://github.com/james-yusuke)) — Native V LLM & multimodal GGUF inference
+  engine (Llama, Qwen2/3/3.5/3-VL/3-ASR, Gemma 1–4, EmbeddingGemma 2, Phi-3, BitNet, LFM2) on CPU
+  (`vtl`, `vsl.blas`), Vulkan (`vtl`, `vsl.vulkan`), CUDA, Metal, and OpenCL.
 
 ## Contributors
 
