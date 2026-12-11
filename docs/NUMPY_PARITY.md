@@ -877,7 +877,11 @@ See [#779](https://github.com/vlang-science/vtl/issues/779).
 ### Data types
 
 **Current:** V generic element types, `dtype()` introspection, and
-`promote_types` for supported array dtypes. `math.complex.Complex` is supported
+`promote_types` for supported array dtypes. `DType.kind()`, `.itemsize()`,
+`.name()`, and `.is_numeric()` describe the family and storage width, and
+`integer_info`/`float_info` return exact integer bounds or floating-point
+exponent/mantissa widths with `eps`, `max`, and the smallest normal `min`,
+mirroring `numpy.iinfo`/`numpy.finfo`. `math.complex.Complex` is supported
 as `complex128` tensor storage, including `zeros`/`ones`, elementwise add,
 subtract, multiply, and divide, plus NumPy-style `real`, `imag`, `conj`,
 `absolute`, and `abs`
