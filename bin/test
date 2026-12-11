@@ -13,6 +13,8 @@
 ##         --use-lapacke                     Execute tests using lapacke
 ##         --use-autofree                    Execute tests using atofree
 ##         --use-gc=STRATEGY                 Execute tests using garbage collector
+##         --skip-examples                   Skip examples compilation
+##         --examples-only                   Compile examples without running tests
 ##         --full                            Full v test tree and all examples (high RAM)
 ##
 
@@ -74,6 +76,44 @@ should_skip_example() {
     esac
     return 1
 }
+
+if [[ -n "${examples_only}" && -n "${skip_examples}" ]]; then
+    echo "Error: --examples-only cannot be combined with --skip-examples" >&2
+    exit 2
+fi
+
+compile_examples() {
+    echo "Compiling Examples with flags ${flags[*]}"
+    # The parallel V type checker crashes while resolving generic interfaces in
+    # autograd examples on the current compiler. Examples are already built one at
+    # a time, so serialize their compiler phases until the upstream crash is fixed.
+    local example_flags=()
+    if [[ "${VTL_NO_PARALLEL:-0}" != "1" ]]; then
+        example_flags+=( -no-parallel )
+    fi
+    while IFS= read -r -d '' file; do
+        if [[ "${file}" == *"not_ci"* ]]; then
+            echo "Skipping ${file} (not_ci)"
+            continue
+        fi
+        if should_skip_example "${file}"; then
+            if [[ "${file}" == *"vtl_opencl_vcl_support/main.v" ]]; then
+                echo "Skipping ${file} (requires -d vcl; run the OpenCL CI smoke step)"
+            else
+                echo "Skipping ${file} (heavy; use bin/test --full or label full-ml)"
+            fi
+            continue
+        fi
+        echo "Compiling ${file}"
+        v "${flags[@]}" "${example_flags[@]}" -o "${file}.bin" "${file}"
+        rm -f "${file}.bin"
+    done < <(find "${vtl_dir_path}" -wholename '*/examples/*/main.v' -print0 | sort -z)
+}
+
+if [[ -n "${examples_only}" ]]; then
+    compile_examples
+    exit 0
+fi
 
 export VJOBS="${VJOBS:-2}"
 
@@ -142,40 +182,25 @@ fi
 
 find "${vtl_dir_path}" -name '*_test' -exec rm -f {} + 2>/dev/null || true
 
+if [[ -n "${skip_examples}" ]]; then
+    echo "Skipping examples compilation"
+    exit 0
+fi
+
 if [[ -n "${prod}" ]]; then
     echo "Skipping example compilation in prod mode (covered by non-prod CI matrix)"
     exit 0
 fi
 
-echo "Compiling Examples with flags ${flags[*]}"
-# The parallel V type checker crashes while resolving generic interfaces in
-# autograd examples on the current compiler. Examples are already built one at
-# a time, so serialize their compiler phases until the upstream crash is fixed.
-example_flags=()
-if [[ "${VTL_NO_PARALLEL:-0}" != "1" ]]; then
-	example_flags+=( -no-parallel )
-fi
-while IFS= read -r -d '' file; do
-    if [[ "${file}" == *"not_ci"* ]]; then
-        echo "Skipping ${file} (not_ci)"
-        continue
-    fi
-    if should_skip_example "${file}"; then
-        if [[ "${file}" == *"vtl_opencl_vcl_support/main.v" ]]; then
-            echo "Skipping ${file} (requires -d vcl; run the OpenCL CI smoke step)"
-        else
-            echo "Skipping ${file} (heavy; use bin/test --full or label full-ml)"
-        fi
-        continue
-    fi
-    echo "Compiling ${file}"
-	v "${flags[@]}" "${example_flags[@]}" -o "${file}.bin" "${file}"
-    rm -f "${file}.bin"
-done < <(find "${vtl_dir_path}" -wholename '*/examples/*/main.v' -print0 | sort -z)
+compile_examples
 
 if [[ -z "${full}" ]]; then
+    smoke_flags=()
+    if [[ "${VTL_NO_PARALLEL:-0}" != "1" ]]; then
+        smoke_flags+=( -no-parallel )
+    fi
     echo "Running nn_cifar10_tiny_synth smoke (f64)"
-    v "${flags[@]}" "${example_flags[@]}" run "${vtl_dir_path}/examples/nn_cifar10_tiny_synth/main.v"
+    v "${flags[@]}" "${smoke_flags[@]}" run "${vtl_dir_path}/examples/nn_cifar10_tiny_synth/main.v"
     echo "Running nn_cifar10_f32_tiny_synth smoke (f32)"
-    v "${flags[@]}" "${example_flags[@]}" run "${vtl_dir_path}/examples/nn_cifar10_f32_tiny_synth/main.v"
+    v "${flags[@]}" "${smoke_flags[@]}" run "${vtl_dir_path}/examples/nn_cifar10_f32_tiny_synth/main.v"
 fi
