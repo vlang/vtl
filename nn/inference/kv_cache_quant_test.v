@@ -134,3 +134,21 @@ fn test_quantized_kv_cache_rejects_bad_head_dim() {
 		assert false, 'expected error when head_dim is not a multiple of 32 for Q8_0'
 	}
 }
+
+fn test_rejects_int_overflow_in_kv_cache_and_matvec() {
+	if _ := new_kv_cache(KvCacheConfig{
+		num_layers:   1
+		num_kv_heads: 100000
+		head_dim:     100016 // 100000 * 100016 overflows 32-bit int
+		max_seq_len:  1
+		quant:        .f32
+	}) {
+		assert false, 'expected error for 32-bit int overflow in KV row elements'
+	}
+	if _ := matvec_q8_0([]u8{}, 100_000_000, 64, []f32{len: 64}) {
+		assert false, 'expected error for 32-bit int overflow in matvec_q8_0 byte count'
+	}
+	if _ := matvec_q4_0([]u8{}, 100_000_000, 64, []f32{len: 64}) {
+		assert false, 'expected error for 32-bit int overflow in matvec_q4_0 byte count'
+	}
+}

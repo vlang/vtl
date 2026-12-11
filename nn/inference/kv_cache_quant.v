@@ -243,10 +243,15 @@ pub fn matvec_q8_0(packed_weights []u8, rows int, cols int, input []f32) ![]f32 
 	if input.len != cols {
 		return error('vtl.nn.inference: input length ${input.len} != cols ${cols}')
 	}
-	row_bytes := blocks_per_row * q8_0_block_bytes
-	if packed_weights.len != rows * row_bytes {
-		return error('vtl.nn.inference: expected ${rows * row_bytes} Q8_0 weight bytes, got ${packed_weights.len}')
+	row_bytes_64 := i64(blocks_per_row) * i64(q8_0_block_bytes)
+	if row_bytes_64 <= 0 || row_bytes_64 > i64(max_int) {
+		return error('vtl.nn.inference: row byte width ${row_bytes_64} overflows int')
 	}
+	total_bytes_64 := i64(rows) * row_bytes_64
+	if total_bytes_64 > i64(max_int) || total_bytes_64 != i64(packed_weights.len) {
+		return error('vtl.nn.inference: expected ${total_bytes_64} Q8_0 weight bytes, got ${packed_weights.len}')
+	}
+	row_bytes := int(row_bytes_64)
 	mut out := []f32{len: rows}
 	for r in 0 .. rows {
 		mut sum := f32(0.0)
@@ -276,10 +281,15 @@ pub fn matvec_q4_0(packed_weights []u8, rows int, cols int, input []f32) ![]f32 
 	if input.len != cols {
 		return error('vtl.nn.inference: input length ${input.len} != cols ${cols}')
 	}
-	row_bytes := blocks_per_row * q4_0_block_bytes
-	if packed_weights.len != rows * row_bytes {
-		return error('vtl.nn.inference: expected ${rows * row_bytes} Q4_0 weight bytes, got ${packed_weights.len}')
+	row_bytes_64 := i64(blocks_per_row) * i64(q4_0_block_bytes)
+	if row_bytes_64 <= 0 || row_bytes_64 > i64(max_int) {
+		return error('vtl.nn.inference: row byte width ${row_bytes_64} overflows int')
 	}
+	total_bytes_64 := i64(rows) * row_bytes_64
+	if total_bytes_64 > i64(max_int) || total_bytes_64 != i64(packed_weights.len) {
+		return error('vtl.nn.inference: expected ${total_bytes_64} Q4_0 weight bytes, got ${packed_weights.len}')
+	}
+	row_bytes := int(row_bytes_64)
 	mut out := []f32{len: rows}
 	for r in 0 .. rows {
 		mut sum := f32(0.0)
@@ -321,9 +331,17 @@ fn matmul_quant_tensor(packed_weights []u8, rows int, cols int, input &vtl.Tenso
 			return error('vtl.nn.inference: tensor input cols ${input.shape[1]} != ${cols}')
 		}
 		// Dequantize weight rows once for batch >= 4 and call vsl.blas.sgemv/matmul, or run per-row matvec for small batches.
+		if rows <= 0 || cols <= 0 {
+			return error('vtl.nn.inference: rows and cols must be positive')
+		}
 		in_arr := input.to_array()
 		if batch >= 4 {
-			total_w := rows * cols
+			total_w_64 := i64(rows) * i64(cols)
+			batch_rows_64 := i64(batch) * i64(rows)
+			if total_w_64 > i64(max_int) || batch_rows_64 > i64(max_int) {
+				return error('vtl.nn.inference: matrix dimensions [${rows}, ${cols}] (batch=${batch}) overflow int')
+			}
+			total_w := int(total_w_64)
 			w_f32 := if q4 {
 				dequantize_q4_0(packed_weights, total_w)!
 			} else {
@@ -374,17 +392,28 @@ pub fn new_kv_cache(cfg KvCacheConfig) !QuantizedKvCache {
 	if cfg.quant != .f32 && (cfg.head_dim % ggml_block_size) != 0 {
 		return error('vtl.nn.inference: quantized KV cache head_dim (${cfg.head_dim}) must be a multiple of ${ggml_block_size}')
 	}
-	row_elems := cfg.num_kv_heads * cfg.head_dim
-	row_bytes := match cfg.quant {
-		.f32 { row_elems * 4 }
-		.q8_0 { (row_elems / ggml_block_size) * q8_0_block_bytes }
-		.q4_0 { (row_elems / ggml_block_size) * q4_0_block_bytes }
+	row_elems_64 := i64(cfg.num_kv_heads) * i64(cfg.head_dim)
+	if row_elems_64 <= 0 || row_elems_64 > i64(max_int) {
+		return error('vtl.nn.inference: KV row elements (${row_elems_64}) overflow int')
 	}
-	total_bytes_64 := i64(cfg.num_layers) * i64(cfg.max_seq_len) * i64(row_bytes)
-	if total_bytes_64 <= 0 || total_bytes_64 > i64(512 * 1024 * 1024) {
-		return error('vtl.nn.inference: KV cache allocation (${total_bytes_64} B per K/V) exceeds 512 MiB safety limit')
+	row_bytes_64 := match cfg.quant {
+		.f32 { row_elems_64 * 4 }
+		.q8_0 { (row_elems_64 / i64(ggml_block_size)) * i64(q8_0_block_bytes) }
+		.q4_0 { (row_elems_64 / i64(ggml_block_size)) * i64(q4_0_block_bytes) }
 	}
-	total_bytes := int(total_bytes_64)
+	if row_bytes_64 <= 0 || row_bytes_64 > i64(max_int) {
+		return error('vtl.nn.inference: KV row bytes (${row_bytes_64}) overflow int')
+	}
+	kv_limit := i64(512 * 1024 * 1024)
+	if i64(cfg.num_layers) > kv_limit / row_bytes_64 {
+		return error('vtl.nn.inference: KV cache per-position byte size exceeds 512 MiB safety limit')
+	}
+	layer_row_bytes := i64(cfg.num_layers) * row_bytes_64
+	if i64(cfg.max_seq_len) > kv_limit / layer_row_bytes {
+		return error('vtl.nn.inference: KV cache allocation exceeds 512 MiB safety limit')
+	}
+	row_bytes := int(row_bytes_64)
+	total_bytes := int(i64(cfg.max_seq_len) * layer_row_bytes)
 	return QuantizedKvCache{
 		num_layers:   cfg.num_layers
 		num_kv_heads: cfg.num_kv_heads
@@ -476,7 +505,7 @@ pub fn (c QuantizedKvCache) load_v(layer int, pos int) ![]f32 {
 }
 
 // attention_head computes causal scaled dot-product attention for query `q_head` (`[head_dim]`)
-// over positions `0..seq_count-1` of `layer`, mapping GQA `head_idx` via `vsl.blas.sdot` and `saxpy`.
+// over positions `0..seq_count-1` of `layer`, mapping GQA `head_idx` via `vsl.blas.sdot` and weighted value accumulation.
 pub fn (c QuantizedKvCache) attention_head(layer int, q_head []f32, head_idx int, num_q_heads int, seq_count int) ![]f32 {
 	if q_head.len != c.head_dim {
 		return error('vtl.nn.inference: q_head length ${q_head.len} != head_dim ${c.head_dim}')

@@ -347,7 +347,12 @@ pub fn parse_gguf_bytes(bytes []u8, total_file_size u64) !GgufMetadata {
 		if dims[0] % blk_elems != 0 {
 			return error('vtl.nn.inference: tensor "${name}" inner dimension ${dims[0]} not divisible by block size ${blk_elems}')
 		}
-		byte_size := (num_elems / blk_elems) * u64(dtype.block_bytes())
+		num_blocks := num_elems / blk_elems
+		blk_bytes := u64(dtype.block_bytes())
+		if num_blocks > u64(max_i64) / blk_bytes {
+			return error('vtl.nn.inference: tensor "${name}" byte size overflows i64')
+		}
+		byte_size := num_blocks * blk_bytes
 		tensors[name] = GgufTensorDescriptor{
 			name:         name
 			dims:         dims

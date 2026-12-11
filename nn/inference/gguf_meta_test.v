@@ -115,3 +115,25 @@ fn test_gguf_rejects_bad_magic_and_truncated_span() {
 		assert false, 'expected error when tensor data exceeds file size'
 	}
 }
+
+fn test_gguf_rejects_tensor_byte_size_u64_overflow() {
+	mut buf := []u8{}
+	buf << `G`
+	buf << `G`
+	buf << `U`
+	buf << `F`
+	append_u32_le(mut buf, 3)
+	append_u64_le(mut buf, 1) // 1 tensor
+	append_u64_le(mut buf, 0) // 0 kv
+	append_gguf_str(mut buf, 'huge.weight')
+	append_u32_le(mut buf, 1)
+	append_u64_le(mut buf, u64(1) << 62) // num_elems <= max_i64, but * 4 bytes would wrap u64
+	append_u32_le(mut buf, 0) // f32 (4 bytes)
+	append_u64_le(mut buf, 0)
+	for (buf.len % 32) != 0 {
+		buf << u8(0)
+	}
+	if _ := parse_gguf_bytes(buf, u64(buf.len)) {
+		assert false, 'expected error for overflowing tensor byte_size'
+	}
+}
