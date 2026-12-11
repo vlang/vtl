@@ -12,6 +12,8 @@ jobs:
       - name: Begin CI...
         id: begin_ci
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: TODO to Issue
         if: ${{ success() && !cancelled() && steps.begin_ci.outcome == 'success' }}
