@@ -624,11 +624,20 @@ def detect_capabilities(python: str) -> dict[str, dict[str, object]]:
     caps: dict[str, dict[str, object]] = {}
 
     def python_module(name: str) -> dict[str, object]:
-        code, out = _run_quiet(
-            [python, "-I", "-c", f"import {name}; print(getattr({name}, '__version__', 'unknown'))"]
-        )
+        import_code = f"import {name}; print(getattr({name}, '__version__', 'unknown'))"
+        code, out = _run_quiet([python, "-I", "-c", import_code])
+        isolated = True
+        if code != 0:
+            # `-I` hides user-site packages, so a local install would look
+            # missing. Fall back to a plain probe (matching how drivers run)
+            # and record the weaker isolation in the provenance.
+            code, out = _run_quiet([python, "-c", import_code])
+            isolated = False
         if code == 0:
-            return {"available": True, "version": out.splitlines()[-1]}
+            entry: dict[str, object] = {"available": True, "version": out.splitlines()[-1]}
+            if not isolated:
+                entry["isolation"] = "user-site fallback (not importable under python -I)"
+            return entry
         return {"available": False, "reason": f"python module '{name}' is not importable"}
 
     caps["numpy"] = python_module("numpy")
@@ -740,7 +749,7 @@ class Runner:
         source = HERE / spec.source
         if spec.kind == "py":
             return [self.args.python, str(source), *spec.args]
-        binary = self.build_dir / spec.key
+        binary = self.build_dir / (spec.key + (".exe" if os.name == "nt" else ""))
         if self.args.reuse_binaries and binary.exists():
             return [str(binary)]
         self.build_dir.mkdir(parents=True, exist_ok=True)
