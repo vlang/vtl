@@ -47,7 +47,7 @@ jobs:
             base="${{ github.event.before }}"
           fi
 
-          if [ -z "${base}" ] || [ "${base}" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+          if [ -z "${base}" ] || [[ "${base}" =~ ^0{40}$ ]] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
             files="$(git ls-files '*.md')"
           else
             files="$(git diff --name-only --diff-filter=ACMR "${base}" HEAD -- '*.md')"

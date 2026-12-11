@@ -31,12 +31,14 @@ jobs:
       - name: Checkout release validation tools
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
           path: vtl-tools
 
       - name: Checkout VTL candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           ref: refs/tags/${{ github.event_name == 'workflow_dispatch' && inputs.vtl_tag || github.ref_name }}
           path: vtl
 
@@ -54,6 +56,7 @@ jobs:
       - name: Checkout exact VSL candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           repository: vlang-science/vsl
           ref: refs/tags/${{ steps.vtl_manifest.outputs.vsl_tag }}
           path: vsl

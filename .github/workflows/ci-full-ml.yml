@@ -1,5 +1,8 @@
 name: CI Full ML (optional)
 
+permissions:
+  contents: read
+
 env:
   VJOBS: '2'
 
@@ -34,12 +37,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         id: uses_checkout_v4
         with:
+          persist-credentials: false
           path: vtl
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         id: uses_checkout_v4_2
         if: ${{ success() && !cancelled() && steps.uses_checkout_v4.outcome == 'success' }}
         with:
+          persist-credentials: false
           repository: vlang-science/vsl
           path: vsl
 
