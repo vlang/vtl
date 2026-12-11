@@ -49,7 +49,8 @@ Groups covered: cpu-gemm (f64), contiguous sum/mean/variance/tanh, reduced SVD
 (pure-V, and LAPACKE when available), conv2d, cumulative, extrema,
 promoted-remainder, ptp, putmask, vector-norm, quantile select, multi-dot,
 histogram2d, histogram2d density, hypergeometric, real FFT (f64/f32), N-D FFT,
-autograd tanh backward, BCE with logits, and the VTL / PyTorch pair.
+autograd tanh backward, autograd unary gates, BCE with logits, and the
+VTL / PyTorch pair.
 `<baseline>_over_vtl` is the baseline median time divided by the VTL median
 time as measured on that host; it is not a performance claim. A checksum
 failure sets `correctness_status: fail` and a non-zero exit code. Hypergeometric

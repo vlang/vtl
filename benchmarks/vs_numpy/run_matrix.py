@@ -350,6 +350,27 @@ def parse_tanh_backward(text: str) -> list[Case]:
     return cases
 
 
+def parse_unary_gates(text: str) -> list[Case]:
+    """`op=NAME elements=N median_ms=X checksum=Y` from the VTL and NumPy drivers."""
+    cases = []
+    for line in text.splitlines():
+        operation = re.search(r"op=(\w+)", line)
+        elements = re.search(r"elements=(\d+)", line)
+        median = re.search(rf"median_ms={NUM}", line)
+        checksum = re.search(rf"checksum={NUM}", line)
+        if operation and elements and median and checksum:
+            cases.append(
+                Case(
+                    operation.group(1),
+                    "f64",
+                    (int(elements.group(1)),),
+                    float(median.group(1)),
+                    float(checksum.group(1)),
+                )
+            )
+    return cases
+
+
 def parse_pair(source: str) -> Callable[[str], list[Case]]:
     """`source | op | size | median_ms | stddev_ms | checksum` rows."""
     row = re.compile(
@@ -491,6 +512,8 @@ RUNS: tuple[RunSpec, ...] = (
     py("py_fft_nd", "numpy_fft_nd_baseline.py"),
     v("v_autograd_tanh_backward", "autograd_tanh_backward_bench.v"),
     py("py_autograd_tanh_backward", "numpy_autograd_tanh_backward_baseline.py"),
+    v("v_autograd_unary_gates", "autograd_unary_gates_backward_bench.v"),
+    py("py_autograd_unary_gates", "numpy_autograd_unary_gates_baseline.py"),
 )
 
 GROUPS: tuple[Group, ...] = (
@@ -543,6 +566,8 @@ GROUPS: tuple[Group, ...] = (
     Group("fft-nd", "numpy", "v_fft_nd", "py_fft_nd", parse_fft_nd, parse_fft_nd, rtol=1e-4),
     Group("autograd-tanh-backward", "numpy", "v_autograd_tanh_backward",
           "py_autograd_tanh_backward", parse_tanh_backward, parse_tanh_backward, rtol=1e-9),
+    Group("autograd-unary-gates", "numpy", "v_autograd_unary_gates", "py_autograd_unary_gates",
+          parse_unary_gates, parse_unary_gates, rtol=1e-9),
     # Matched VTL / PyTorch pair (#771). The VTL side always runs; torch is capability-gated.
     Group("pytorch-pair", "pytorch", "v_pair_purev", "py_pytorch_pair",
           pair_vtl_without(()), parse_pair("pytorch"), rtol=1e-6, backend="pure-v",
