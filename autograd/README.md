@@ -59,6 +59,24 @@ variable that should not receive gradients. See the
 The module direction and planned work are summarized in the
 [VTL roadmap](../ROADMAP.md).
 
+## Functional transforms
+
+`vtl.autograd` also exposes functional reverse- and forward-mode helpers in
+`functional.v`, `functional_jacobian.v`, `functional_jvp.v`, and
+`functional_vjp.v`:
+
+- `autograd.vmap(f, input, in_dim, out_dim)` maps `f` over an input axis while
+  keeping gradients connected.
+- `autograd.jacobian(f, input)` and `autograd.jvp(f, input, tangent)` compute
+  analytic Jacobians and Jacobian-vector products by evaluating on isolated
+  contexts.
+- `autograd.vjp(f, input, cotangent)` computes `(output_value, v^T J)` in a
+  single reverse pass inside an isolated context cleared on return.
+- `autograd.value_and_grad(f, input)` and `autograd.grad(f, input)` evaluate
+  scalar-valued callbacks (`output.size == 1`) inside an isolated context and
+  return `(value, gradient)` or `gradient` without mutating the caller's graph
+  or `input.grad`.
+
 The graph records operations that have an autograd gate; it does not promise to
 track every tensor API operation. Check the relevant operation and tests before
 depending on its gradient behavior. GPU autograd paths are backend-specific and
