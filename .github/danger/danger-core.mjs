@@ -14,6 +14,7 @@ export const VTL_DANGER_CONFIG = {
 		'docs',
 		'examples',
 		'fft',
+		'graph',
 		'la',
 		'ml',
 		'nn',

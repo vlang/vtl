@@ -31,12 +31,12 @@ jobs:
       VTEST_FAIL_FAST: '1'
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         id: uses_checkout_v4
         with:
           path: vtl
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         id: uses_checkout_v4_2
         if: ${{ success() && !cancelled() && steps.uses_checkout_v4.outcome == 'success' }}
         with:

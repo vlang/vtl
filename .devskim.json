@@ -1,0 +1,11 @@
+{
+  "Globs": [
+    "**/.git/**",
+    "**/bin/**",
+    "**/examples/**",
+    "**/benchmarks/cross_lang/**",
+    "**/megalinter-reports/**",
+    "**/.github/workflows/todo.yml",
+    "**/*megalinter_file_names_cspell.txt"
+  ]
+}

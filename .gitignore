@@ -28,3 +28,6 @@ node_modules/
 .cache/
 __pycache__/
 *.pyc
+
+# MegaLinter
+megalinter-reports/
