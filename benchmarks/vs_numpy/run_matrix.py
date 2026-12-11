@@ -312,6 +312,23 @@ def parse_histogram2d_density(text: str) -> list[Case]:
     return cases
 
 
+def parse_cfft_f32(text: str) -> list[Case]:
+    """`layout,size,iterations,samples,median_us,min_us,max_us,max_abs_error,checksum`."""
+    cases = []
+    for line in text.splitlines():
+        parts = line.strip().split(",")
+        if len(parts) != 9 or parts[0] not in ("contiguous", "strided"):
+            continue
+        try:
+            size = int(parts[1])
+            median_us = float(parts[4])
+            checksum = float(parts[8])
+        except ValueError:
+            continue
+        cases.append(Case("cfft_" + parts[0], "f32", (size,), median_us / 1000.0, checksum))
+    return cases
+
+
 def parse_fft_nd(text: str) -> list[Case]:
     """`transform,shape,iterations,samples,median_us,...,checksum` rows."""
     cases = []
@@ -504,6 +521,8 @@ RUNS: tuple[RunSpec, ...] = (
     py("py_hypergeometric", "numpy_hypergeometric_baseline.py"),
     v("v_fft", "fft_bench.v"),
     py("py_fft", "numpy_fft_baseline.py"),
+    v("v_fft_complex_f32", "fft_complex_f32_bench.v"),
+    py("py_fft_complex_f32", "numpy_fft_complex_f32_baseline.py"),
     v("v_bce", "bce_bench.v"),
     py("py_bce", "numpy_bce_baseline.py"),
     v("v_histogram2d_density", "histogram2d_density_bench.v"),
@@ -560,6 +579,9 @@ GROUPS: tuple[Group, ...] = (
           rtol=1e-9, note="f64 real FFT, contiguous and strided"),
     Group("fft-rfft-f32", "numpy", "v_fft", "py_fft", parse_fft("f32", 1), parse_fft("f32", 1),
           rtol=1e-4),
+    Group("fft-cfft-f32", "numpy", "v_fft_complex_f32", "py_fft_complex_f32", parse_cfft_f32,
+          parse_cfft_f32, rtol=1e-4,
+          note="complex64 FFT; NumPy promotes to complex128 for the baseline"),
     Group("bce-with-logits", "numpy", "v_bce", "py_bce", parse_bce, parse_bce, rtol=1e-9),
     Group("histogram2d-density", "numpy", "v_histogram2d_density", "py_histogram2d_density",
           parse_histogram2d_density, parse_histogram2d_density, rtol=1e-9),
