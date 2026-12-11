@@ -465,9 +465,19 @@ fn matmul_f32(a &vtl.Tensor[f32], b &vtl.Tensor[f32]) !&vtl.Tensor[f32] {
 	mut result_shape := batch_shape.clone()
 	result_shape << rows
 	result_shape << columns
+	mut res := vtl.empty[f32](result_shape, memory: .row_major)
+	if batch_size == 0 || rows == 0 || columns == 0 || inner == 0 {
+		return res
+	}
+	if batch_size == 1 && a.rank() == 2 && b.rank() == 2 {
+		a_arr, trans_a, lda := matmul_f32_operand(a, rows)
+		b_arr, trans_b, ldb := matmul_f32_operand(b, inner)
+		blas.sgemm(trans_a, trans_b, rows, columns, inner, f32(1.0), a_arr, lda, b_arr, ldb,
+			f32(0.0), mut res.data.data, columns)
+		return res
+	}
 	a_data := tensor_to_f32_array(a)
 	b_data := tensor_to_f32_array(b)
-	mut result_data := []f32{len: batch_size * rows * columns}
 	for batch in 0 .. batch_size {
 		a_batch := matmul_broadcast_offset(batch, batch_shape, a_batch_shape)
 		b_batch := matmul_broadcast_offset(batch, batch_shape, b_batch_shape)
@@ -475,11 +485,21 @@ fn matmul_f32(a &vtl.Tensor[f32], b &vtl.Tensor[f32]) !&vtl.Tensor[f32] {
 		b_start := b_batch * inner * columns
 		result_start := batch * rows * columns
 		result_end := result_start + rows * columns
-		vsl_la.matrix_matrix_mul_f32(mut result_data[result_start..result_end], rows, columns, inner, 1,
-			a_data[a_start..a_start + rows * inner],
-			b_data[b_start..b_start + inner * columns])
+		vsl_la.matrix_matrix_mul_f32(mut res.data.data[result_start..result_end], rows, columns,
+			inner, 1, a_data[a_start..a_start + rows * inner], b_data[b_start..b_start +
+				inner * columns])
 	}
-	return vtl.from_array[f32](result_data, result_shape)
+	return res
+}
+
+fn matmul_f32_operand(t &vtl.Tensor[f32], rows int) ([]f32, blas.Transpose, int) {
+	if t.is_row_major_contiguous() && t.data.data.len == t.size {
+		return t.data.data[..t.size], blas.Transpose.no_trans, t.shape[1]
+	}
+	if t.is_col_major_contiguous() && t.data.data.len == t.size {
+		return t.data.data[..t.size], blas.Transpose.trans, rows
+	}
+	return t.to_array(), blas.Transpose.no_trans, t.shape[1]
 }
 
 fn matmul_broadcast_shape(a []int, b []int) ![]int {

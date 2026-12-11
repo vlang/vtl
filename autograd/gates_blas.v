@@ -1,5 +1,6 @@
 module autograd
 
+import vsl.blas
 import vsl.la as vsl_la
 import vtl
 
@@ -8,6 +9,10 @@ fn gate_matmul[T](a &vtl.Tensor[T], b &vtl.Tensor[T]) !&vtl.Tensor[T] {
 	b.assert_matrix()!
 	if a.shape[1] != b.shape[0] {
 		return error('Invalid shapes for matrix multiplication ${a.shape} and ${b.shape}')
+	}
+	$if T is f32 {
+		res := gate_matmul_f32(unsafe { &vtl.Tensor[f32](a) }, unsafe { &vtl.Tensor[f32](b) })!
+		return unsafe { &vtl.Tensor[T](res) }
 	}
 	ma := gate_matmul_data[T](a)
 	mb := gate_matmul_data[T](b)
@@ -20,6 +25,34 @@ fn gate_matmul[T](a &vtl.Tensor[T], b &vtl.Tensor[T]) !&vtl.Tensor[T] {
 		return unsafe { &vtl.Tensor[T](res.as_f32()) }
 	}
 	return unsafe { &vtl.Tensor[T](res) }
+}
+
+// gate_matmul_f32 performs f32 matrix multiplication directly through VSL's
+// packed AVX2+FMA sgemm without f32 -> f64 -> f32 round-trips, borrowing
+// row-major and transposed (col-major) contiguous operands in place.
+fn gate_matmul_f32(a &vtl.Tensor[f32], b &vtl.Tensor[f32]) !&vtl.Tensor[f32] {
+	m := a.shape[0]
+	k := a.shape[1]
+	n := b.shape[1]
+	if m == 0 || n == 0 || k == 0 {
+		return vtl.zeros[f32]([m, n])
+	}
+	a_data, trans_a, lda := gate_matmul_f32_operand(a, m)
+	b_data, trans_b, ldb := gate_matmul_f32_operand(b, k)
+	mut res := vtl.empty[f32]([m, n], memory: .row_major)
+	blas.sgemm(trans_a, trans_b, m, n, k, f32(1.0), a_data, lda, b_data, ldb, f32(0.0), mut
+		res.data.data, n)
+	return res
+}
+
+fn gate_matmul_f32_operand(t &vtl.Tensor[f32], rows int) ([]f32, blas.Transpose, int) {
+	if t.is_row_major_contiguous() && t.data.data.len == t.size {
+		return t.data.data[..t.size], blas.Transpose.no_trans, t.shape[1]
+	}
+	if t.is_col_major_contiguous() && t.data.data.len == t.size {
+		return t.data.data[..t.size], blas.Transpose.trans, rows
+	}
+	return t.to_array(), blas.Transpose.no_trans, t.shape[1]
 }
 
 // gate_matmul_data returns the logical values of a tensor as contiguous row-major f64 data.
