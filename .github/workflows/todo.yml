@@ -15,5 +15,5 @@ jobs:
 
       - name: TODO to Issue
         if: ${{ success() && !cancelled() && steps.begin_ci.outcome == 'success' }}
-        uses: alstr/todo-to-issue-action@4120fdbb02461dd1abf18756a7464b8e45347863 # v4
+        uses: alstr/todo-to-issue-action@37bb7b56e58569ef273b60678048030a7f0c261a # v5.1.15
         id: todo
