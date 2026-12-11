@@ -145,6 +145,15 @@ pub fn (v &BufferView[T]) metadata() BufferMetadata {
 	}
 }
 
+// from_metadata validates an ABI metadata record against `data` and returns the
+// described view. The element size must match T.
+pub fn from_metadata[T](data []T, metadata BufferMetadata) !BufferView[T] {
+	if metadata.element_size != int(sizeof(T)) {
+		return error('metadata element size ${metadata.element_size} does not match ${sizeof(T)}')
+	}
+	return borrow[T](data, metadata.shape, metadata.strides, metadata.offset, metadata.mutable)
+}
+
 // is_zero_copy_eligible reports whether the view can be wrapped without a
 // copy: it must cover the entire buffer, start at offset zero, and be row-major
 // contiguous.

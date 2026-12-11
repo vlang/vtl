@@ -18,3 +18,24 @@ pub fn from_borrowed[T](data []T, shape []int, strides []int, offset int, mutabl
 	view := storage.borrow[T](data, shape, strides, offset, mutable)!
 	return view.as_borrowed_tensor()
 }
+
+// buffer_metadata describes this tensor's layout in the ABI-friendly form used
+// by from_buffer_metadata. `mutable` records whether the caller's buffer may be
+// mutated through the described view.
+pub fn (t &Tensor[T]) buffer_metadata(mutable bool) BufferMetadata {
+	return BufferMetadata{
+		shape:        t.shape.clone()
+		strides:      t.strides.clone()
+		offset:       0
+		element_size: int(sizeof(T))
+		mutable:      mutable
+	}
+}
+
+// from_buffer_metadata validates metadata against a caller-owned buffer and
+// wraps it in a zero-copy tensor, like from_borrowed. The element size in the
+// metadata must match T.
+pub fn from_buffer_metadata[T](data []T, metadata BufferMetadata) !&Tensor[T] {
+	view := storage.from_metadata[T](data, metadata)!
+	return view.as_borrowed_tensor()
+}

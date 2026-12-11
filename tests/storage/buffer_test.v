@@ -169,6 +169,38 @@ fn root_view_shape(view vtl.BufferView[f64]) []int {
 	return view.shape()
 }
 
+fn test_metadata_round_trips_through_storage() ! {
+	backing := [f64(1), 2, 3, 4, 5, 6]
+	tensor := vtl.from_borrowed(backing, [2, 3], [3, 1], 0, true)!
+	metadata := tensor.buffer_metadata(true)
+	assert metadata.shape == [2, 3]
+	assert metadata.strides == [3, 1]
+	assert metadata.offset == 0
+	assert metadata.element_size == 8
+	assert metadata.mutable
+
+	other := [f64(10), 20, 30, 40, 50, 60]
+	restored := vtl.from_buffer_metadata(other, metadata)!
+	assert restored.shape == [2, 3]
+	assert restored.strides == [3, 1]
+	assert restored.to_array() == [f64(10), 20, 30, 40, 50, 60]
+}
+
+fn test_metadata_rejects_mismatched_element_size() ! {
+	metadata := vtl.BufferMetadata{
+		shape:        [1]
+		strides:      [1]
+		offset:       0
+		element_size: 4
+		mutable:      true
+	}
+	vtl.from_buffer_metadata([f64(1)], metadata) or {
+		assert err.msg().contains('element size')
+		return
+	}
+	assert false, 'mismatched element size should be rejected'
+}
+
 fn test_root_buffer_view_alias_exposes_storage_view() ! {
 	view := buffer.contiguous([f64(1), 2, 3, 4], [2, 2])!
 	assert root_view_shape(view) == [2, 2]
