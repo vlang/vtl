@@ -324,9 +324,20 @@ checkpoint load path checks the location and migrates bytes in memory, so a
 legacy payload can be loaded without writing a temporary file; see
 [#739](https://github.com/vlang-science/vtl/issues/739).
 
-**Next:** Add multi-version migration coverage beyond v0→v1, device remapping
-to accelerators, and broader hostile-payload fixtures. PyTorch pickle
-compatibility is not implied.
+Schema upgrades now run through a migration registry
+(`models.CheckpointMigration`, `register_checkpoint_migration`,
+`validate_checkpoint_migrations`, `migrate_checkpoint_with_migrations`):
+steps chain in version order, and gaps, duplicates, overshoots,
+non-advancing steps, and steps that do not set the version field fail
+closed. `migrate_checkpoint` delegates to the default registry, whose only
+built-in step remains v0→v1. Malformed and hostile payloads (empty or
+non-object roots, negative/fractional/string versions, ambiguous
+parameters, malformed layers, foreign formats, unknown fields) are
+rejected with regression fixtures in `checkpoint_migration_test.v`.
+
+**Next:** Register a step when a v2 schema lands, add device remapping to
+accelerators, and extend hostile-payload fixtures to future versions.
+PyTorch pickle compatibility is not implied.
 
 ### Compilation and execution
 
